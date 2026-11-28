@@ -1,5 +1,13 @@
 # Changelog
 
+## Feedback after Milestone 5 (2026-11-28)
+- Chain Gun tiers I to III never overheated (they cooled faster than they heated). Every tier now
+  overheats after about 6 to 7 seconds of continuous fire.
+- Pickups are tiles with a symbol (diamond for credits, cross for repair, shield, shell for ammo)
+  instead of glowing blobs; enemy mines are red.
+- Enemies can have several hit circles (`hitboxes` in the enemy data), so the wings, pylons and arms
+  of large enemies and bosses can be hit.
+
 ## Milestone 5: Set 1 "Frontier" complete (2026-11-28)
 - Five stages: Coastal Approach, Asteroid Belt, Shipyard, Ocean Descent, Fleet Blockade.
 - Mini-boss (Bastion Platform, four turrets, two phases) and boss (Dreadnought Halberd, six

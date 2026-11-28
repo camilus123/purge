@@ -293,13 +293,13 @@
     "proj.enemy.mine": {
       "color": [
         1.0,
-        0.75,
-        0.1
+        0.12,
+        0.05
       ],
-      "intensity": 2.4,
+      "intensity": 2.6,
       "width": 4.4,
       "length": 4.4,
-      "core": 0.3
+      "core": 0.25
     },
     "pickup.credits": {
       "color": [
