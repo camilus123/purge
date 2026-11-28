@@ -10,6 +10,8 @@ param(
 	[Parameter(ValueFromRemainingArguments = $true)][string[]]$GameArgs
 )
 $project = Join-Path $PSScriptRoot "..\game"
+# Register any new script classes first; a class the engine has not seen yet fails to compile.
+& $Godot --headless --path $project --import *> $null
 $engineArgs = @("--path", $project)
 if ($Driver -ne "") { $engineArgs += @("--rendering-driver", $Driver) }
 & $Godot @engineArgs "--" @GameArgs

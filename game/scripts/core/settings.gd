@@ -15,8 +15,10 @@ var values: Dictionary = {
 	"msaa": 1,                    # 0 off, 1 = 2x, 2 = 4x, 3 = 8x
 	"glow": true,
 	"screen_shake": 1.0,
+	"damage_numbers": true,
 	"volume_master": 0.8,
 	"volume_sfx": 0.7,
+	"volume_music": 0.5,
 }
 
 signal changed

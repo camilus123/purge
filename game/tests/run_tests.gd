@@ -31,6 +31,9 @@ func _init() -> void:
 	test_economy()
 	test_save_round_trip()
 	test_terrain_rules()
+	test_boss_parts_and_phases()
+	test_aura_and_carrier()
+	test_pickups()
 	print("\n%d passed, %d failed" % [_passed, _failed])
 	quit(1 if _failed > 0 else 0)
 
@@ -543,3 +546,88 @@ func test_terrain_rules() -> void:
 	check("no building on the highway that runs along the flight path", 1.0 if TerrainBackground.on_highway(-sin(100.0 * 0.006) * 12.0, 100.0) else 0.0, 1.0)
 	check("no building on a crossing highway", 1.0 if TerrainBackground.on_highway(60.0, 256.0) else 0.0, 1.0)
 	check("buildings allowed away from highways", 0.0 if TerrainBackground.on_highway(60.0, 100.0) else 1.0, 1.0)
+
+
+func test_boss_parts_and_phases() -> void:
+	print("boss parts and phases")
+	var sim := _make_sim()
+	sim.invincible = true
+	var boss := sim.spawn_enemy(sim._enemy_types["enemy.frontier.bastion"], 0.0)
+	check("the Bastion arrives with four turrets", float(boss.parts_alive), 4.0)
+	check("turrets are enemies of their own", float(sim.enemy_count), 5.0)
+	var hp := boss.hp
+	sim._damage_enemy(boss, 100.0, 0)
+	# energy resist 0.1, protected x0.25 while turrets live
+	check("core is armored while turrets live", hp - boss.hp, 100.0 * 0.9 * 0.25, 0.1)
+	for e in sim.enemies:
+		if e.alive and e.parent_slot == boss.slot:
+			sim._damage_enemy(e, 99999.0, 0)
+	check("all turrets destroyed", float(boss.parts_alive), 0.0)
+	hp = boss.hp
+	sim._damage_enemy(boss, 100.0, 0)
+	check("core takes full damage once exposed", hp - boss.hp, 90.0, 0.1)
+	check("starts in phase 0", float(boss.phase_index), 0.0)
+	boss.hp = boss.max_hp * 0.51
+	sim._damage_enemy(boss, boss.max_hp * 0.05, 0)
+	check("dropping below half health enters the second phase", float(boss.phase_index), 1.0)
+	check("the second phase has its own attacks", 1.0 if boss.attacks[0].id == "atk.spiral.dense" else 0.0, 1.0)
+	var boss2 := sim.spawn_enemy(sim._enemy_types["enemy.frontier.bastion"], 20.0)
+	var before := sim.enemy_count
+	sim._damage_enemy(boss2, 9999999.0, 0)
+	_steps(sim, 0.05)
+	check("parts go when the boss goes", float(before - sim.enemy_count), 5.0)
+
+
+func test_aura_and_carrier() -> void:
+	print("shield aura and carrier")
+	var sim := _make_sim()
+	sim.invincible = true
+	var tender := sim.spawn_enemy(sim._enemy_types["enemy.frontier.tender"], 0.0)
+	var aura_type := tender.type
+	var near := _dummy(sim, 5.0, -20.0)
+	var far := _dummy(sim, 40.0, 30.0)
+	_freeze(sim)
+	# _freeze swaps in a plain type; give the tender its projector back and park it.
+	tender.type.aura_radius = aura_type.aura_radius
+	tender.type.aura_mult = aura_type.aura_mult
+	tender.y = -20.0
+	_steps(sim, 0.02)
+	sim._damage_enemy(near, 100.0, 0)
+	sim._damage_enemy(far, 100.0, 0)
+	check("enemy inside the aura takes 35% damage", near.max_hp - near.hp, 35.0, 0.5)
+	check("enemy outside the aura takes full damage", far.max_hp - far.hp, 100.0, 0.5)
+
+	var sim2 := _make_sim()
+	sim2.invincible = true
+	var carrier := sim2.spawn_enemy(sim2._enemy_types["enemy.frontier.carrier"], 0.0)
+	carrier.y = -30.0
+	var count := sim2.enemy_count
+	sim2._enemy_fire(carrier, sim2._attack_patterns["atk.spawn.darts"], 0)
+	check("carrier launches two darts", float(sim2.enemy_count - count), 2.0)
+
+
+func test_pickups() -> void:
+	print("pickups")
+	var sim := _make_sim("shield.bulwark.t1", {"name": "t", "waves": []}, {"special": _item("tech/specials.json", "special.torpedo.t1"), "start_ammo": 1})
+	var p := sim.player
+	p.armor = 50.0
+	p.shield = 10.0
+	sim._spawn_pickup(p.x, p.y, EnemyType.DROP_CREDITS, 40.0)
+	sim._spawn_pickup(p.x, p.y, EnemyType.DROP_REPAIR, 20.0)
+	sim._spawn_pickup(p.x, p.y, EnemyType.DROP_SHIELD, 30.0)
+	sim._spawn_pickup(p.x, p.y, EnemyType.DROP_AMMO, 1.0)
+	_steps(sim, 0.1)
+	check("pickups are collected on touch", float(sim.pickup_count), 0.0)
+	check("credit pickup is counted", float(sim.pickup_credits), 40.0)
+	check("repair pickup restores armor", p.armor, 70.0)
+	check("shield pickup restores shield", 1.0 if p.shield >= 40.0 else 0.0, 1.0)
+	check("ammo pickup adds a use", float(p.special.ammo), 2.0)
+	sim._spawn_pickup(p.x + 10.0, p.y, EnemyType.DROP_CREDITS, 5.0)
+	_steps(sim, 0.6)
+	check("a nearby pickup is pulled in", float(sim.pickup_credits), 45.0)
+	var r := Economy.stage_results({"kills": 0, "spawned": 0, "kill_credits": 0, "pickup_credits": 45}, _json("economy.json"), {"credit_mult": 1.0})
+	var found := 0.0
+	for l: Array in r["lines"]:
+		if l[0] == "Pickups collected":
+			found = float(l[2])
+	check("pickup credits appear on the results screen", found, 45.0)

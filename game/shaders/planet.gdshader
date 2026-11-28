@@ -34,7 +34,7 @@ float vnoise3(vec3 p) {
 float fbm(vec3 p) {
 	float a = 0.5;
 	float s = 0.0;
-	for (int i = 0; i < 5; i++) {
+	for (int i = 0; i < 3; i++) {
 		s += a * vnoise3(p);
 		p = p * 2.03 + 11.7;
 		a *= 0.5;
@@ -69,7 +69,7 @@ void fragment() {
 	float ndl = dot(n, normalize(light_dir));
 	float day = smoothstep(-0.15, 0.35, ndl);
 	// City lights on the night side, only on land without cloud cover.
-	float cities = step(0.8, vnoise3(p * 170.0)) * land * (1.0 - clouds) * (1.0 - day);
+	float cities = 0.0;
 	vec3 col = surface * (day * 1.05 + 0.015) + vec3(1.0, 0.75, 0.4) * cities * 0.2;
 
 	float fres = pow(1.0 - clamp(dot(normalize(NORMAL), normalize(VIEW)), 0.0, 1.0), 2.5);

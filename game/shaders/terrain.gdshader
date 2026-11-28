@@ -17,6 +17,10 @@ uniform vec3 road : source_color = vec3(0.2, 0.2, 0.22);
 uniform vec3 pavement : source_color = vec3(0.4, 0.4, 0.41);
 uniform vec3 corruption : source_color = vec3(0.35, 0.05, 0.4);
 uniform float corruption_amount = 0.0;   // 0 = healthy; used by later level sets
+uniform float urban_bias = 0.0;          // added to the city mask: more or less built-up land
+uniform float ocean = 0.0;               // 1 = open sea with islands instead of a river through land
+uniform float cloud_cover = 0.0;         // 0..1 drifting cloud layer above the ground
+uniform vec3 light_tint : source_color = vec3(1.0);
 
 varying vec2 v_ground;
 
@@ -55,7 +59,7 @@ void vertex() {
 
 void fragment() {
 	vec2 p = v_ground;
-	float u = urban(p);
+	float u = urban(p) + urban_bias;
 	float city = smoothstep(0.7, 0.8, u);
 
 	// Countryside: grass with large colour drift, a patchwork of fields, dark forest patches.
@@ -93,6 +97,16 @@ void fragment() {
 	float dash_y = line_mask(p.y, 256.0, 0.15) * step(0.5, fract(p.x / 6.0));
 	col = mix(col, vec3(0.8, 0.75, 0.5), max(dash_x, dash_y));
 
+	// Open sea: only the high ground stays above water, ringed by sand.
+	if (ocean > 0.5) {
+		float h = fbm(p * 0.011 + 55.0);
+		float swell = vnoise(p * 0.12 + vec2(TIME * 0.3, TIME * 0.2)) * 0.5 + vnoise(p * 0.5 + vec2(0.0, TIME * 0.8)) * 0.5;
+		vec3 sea = mix(water * 0.55, water * 1.15, swell);
+		sea = mix(sea, vec3(0.1, 0.45, 0.5), smoothstep(0.5, 0.6, h) * 0.6);
+		vec3 land = mix(vec3(0.62, 0.58, 0.4), col, smoothstep(0.63, 0.67, h));
+		col = mix(sea, land, smoothstep(0.6, 0.63, h));
+	}
+
 	// Spreading corruption for infested or burning worlds (later sets).
 	float creep = smoothstep(1.0 - corruption_amount, 1.05 - corruption_amount, fbm(p * 0.02 + 300.0));
 	col = mix(col, corruption * (0.6 + 0.8 * vnoise(p * 0.5)), creep * step(0.001, corruption_amount));
@@ -100,5 +114,11 @@ void fragment() {
 	// Soft cloud shadows drifting across the ground.
 	float shade = smoothstep(0.45, 0.7, fbm(p * 0.006 + vec2(TIME * 0.01, 0.0)));
 	col *= mix(1.0, 0.6, shade);
-	ALBEDO = col * brightness;
+	// Clouds scroll faster than the ground, so they read as being closer to the camera.
+	if (cloud_cover > 0.0) {
+		vec2 cp = (p + vec2(0.0, -scroll * 0.9)) * 0.012 + vec2(TIME * 0.01, 0.0);
+		float c = smoothstep(1.0 - cloud_cover, 1.15 - cloud_cover, fbm(cp) * 0.7 + vnoise(cp * 3.1) * 0.3);
+		col = mix(col, vec3(0.92, 0.94, 0.97), c * 0.75);
+	}
+	ALBEDO = col * light_tint * brightness;
 }

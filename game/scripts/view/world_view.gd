@@ -30,10 +30,8 @@ var _add_mat: ShaderMaterial
 var _solid_mat: ShaderMaterial
 var _fx_mat: ShaderMaterial
 
-var _stars_mat: ShaderMaterial
-var _planet: MeshInstance3D
-var _planet_mat: ShaderMaterial
 var _terrain: TerrainBackground
+var _orbit: OrbitBackground
 var _bg_root: Node3D
 var _bg_type: String = ""
 
@@ -60,6 +58,8 @@ var _k_trail: int
 var _k_muzzle: int
 var _k_rail: int
 var _k_shock: int
+var _k_aura: int
+var _k_pickup: PackedInt32Array
 var _render_alpha: float = 1.0
 var _trail_acc: float = 0.0
 var _shake: float = 0.0
@@ -89,7 +89,7 @@ func setup(p_sim: GameSim) -> void:
 	_flash_mat = StandardMaterial3D.new()
 	_flash_mat.shading_mode = BaseMaterial3D.SHADING_MODE_UNSHADED
 	_flash_mat.blend_mode = BaseMaterial3D.BLEND_MODE_ADD
-	_flash_mat.albedo_color = Color(1.6, 1.6, 1.6)
+	_flash_mat.albedo_color = Color(0.45, 0.45, 0.45)
 
 
 func _build_camera() -> void:
@@ -134,6 +134,7 @@ func rebuild_background() -> void:
 	if _bg_root != null:
 		_bg_root.queue_free()
 	_terrain = null
+	_orbit = null
 	_build_background()
 
 
@@ -146,30 +147,9 @@ func _build_background() -> void:
 		_bg_root.add_child(_terrain)
 		_terrain.setup(sim.background)
 		return
-	var stars := MeshInstance3D.new()
-	var plane := PlaneMesh.new()
-	plane.size = Vector2(800, 1000)
-	stars.mesh = plane
-	_stars_mat = ShaderMaterial.new()
-	_stars_mat.shader = load("res://shaders/starfield.gdshader")
-	stars.material_override = _stars_mat
-	stars.position = Vector3(0, -300, -60)
-	stars.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
-	_bg_root.add_child(stars)
-
-	_planet = MeshInstance3D.new()
-	var sphere := SphereMesh.new()
-	sphere.radius = 110.0
-	sphere.height = 220.0
-	sphere.radial_segments = 96
-	sphere.rings = 48
-	_planet.mesh = sphere
-	_planet_mat = ShaderMaterial.new()
-	_planet_mat.shader = load("res://shaders/planet.gdshader")
-	_planet.material_override = _planet_mat
-	_planet.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
-	_planet.rotation_degrees = Vector3(20, 0, 15)
-	_bg_root.add_child(_planet)
+	_orbit = OrbitBackground.new()
+	_bg_root.add_child(_orbit)
+	_orbit.setup(sim.background)
 
 
 func _build_ship() -> void:
@@ -206,6 +186,9 @@ func _build_sprites() -> void:
 	_k_muzzle = sim.kind_of("fx.muzzle")
 	_k_rail = sim.kind_of("proj.rail.trace")
 	_k_shock = sim.kind_of("fx.shockwave")
+	_k_aura = sim.kind_of("fx.aura")
+	_k_pickup = PackedInt32Array([sim.kind_of("pickup.credits"), sim.kind_of("pickup.repair"),
+			sim.kind_of("pickup.shield"), sim.kind_of("pickup.ammo")])
 
 	_add_mat = ShaderMaterial.new()
 	_add_mat.shader = load("res://shaders/sprite_add.gdshader")
@@ -320,6 +303,16 @@ func handle_event(type: int, ex: float, ey: float, value: float) -> void:
 				_spawn_fx(_k_rail, ex, ey - d - 2.0, 0.0, -0.01, 0.22, 1.0)
 				d += 4.0
 			_shake = minf(1.0, _shake + 0.12)
+		GameSim.EV_PICKUP:
+			for i in 8:
+				var a := TAU * i / 8.0
+				_spawn_fx(_k_pickup[clampi(int(value), 0, 3)], ex, ey, cos(a) * 28.0, sin(a) * 28.0, 0.25, 0.35)
+		GameSim.EV_PHASE:
+			_spawn_fx(_k_flash, ex, ey, 0.0, 0.0, 0.4, value * 5.0)
+			for i in 48:
+				var a := TAU * i / 48.0
+				_spawn_fx(_k_spark, ex, ey, cos(a) * 90.0, sin(a) * 90.0, 0.5, 1.4)
+			_shake = minf(1.0, _shake + 0.6)
 		GameSim.EV_SHOCKWAVE:
 			_spawn_fx(_k_flash, ex, ey, 0.0, 0.0, 0.35, 40.0)
 			for i in 96:
@@ -398,13 +391,8 @@ func render(alpha: float, frame_dt: float, tick_dt: float, running: bool) -> voi
 	# Background
 	if _terrain != null:
 		_terrain.update(sim.scroll)
-	else:
-		_stars_mat.set_shader_parameter("scroll", sim.scroll)
-		var cycle := 700.0
-		var pz := fposmod(sim.scroll * 0.35 + 250.0, cycle) - cycle * 0.5
-		_planet.position = Vector3(-70.0, -190.0, pz - 30.0)
-		_planet_mat.set_shader_parameter("spin", sim.time * 0.006)
-		_planet_mat.set_shader_parameter("cloud_shift", sim.time * 0.004)
+	elif _orbit != null:
+		_orbit.update(sim.scroll, sim.time)
 
 	# Screen shake
 	var shake_amount: float = _shake * _shake * 1.6 * float(Settings.values["screen_shake"])
@@ -436,7 +424,7 @@ func _render_enemies(alpha: float) -> void:
 		var ex := lerpf(e.ox, e.x, alpha)
 		node.position = Vector3(ex, 0.0, lerpf(e.oy, e.y, alpha))
 		node.rotation.z = clampf((e.x - e.ox) * 3.0, -0.6, 0.6)
-		var flashing := 1 if now - e.hit_time < 0.05 else 0
+		var flashing := 1 if (now - e.hit_time < 0.05 and fmod(now, 0.12) < 0.06) else 0
 		if flashing != _enemy_flash[i]:
 			_enemy_flash[i] = flashing
 			_set_overlay(node, _flash_mat if flashing == 1 else null)
@@ -552,8 +540,52 @@ func _update_fx(dt: float) -> void:
 		i += 1
 		o += STRIDE
 	var n := _append_beams(buf, _fx_count)
+	n = _append_extras(buf, n)
 	_fx_mm.buffer = buf
 	_fx_mm.visible_instance_count = n
+
+
+## Pickups and shield auras, drawn each frame straight from the simulation state.
+func _append_extras(buf: PackedFloat32Array, start: int) -> int:
+	var n := start
+	var pulse := 1.0 + 0.2 * sin(sim.time * 9.0)
+	for i in sim.pickup_count:
+		if n >= FX_MAX:
+			return n
+		var o := n * STRIDE
+		buf[o] = pulse
+		buf[o + 10] = pulse
+		buf[o + 3] = sim.pickup_x[i]
+		buf[o + 11] = sim.pickup_y[i]
+		buf[o + 12] = _k_pickup[clampi(sim.pickup_type[i], 0, 3)]
+		buf[o + 13] = 1.0
+		buf[o + 14] = 0.0
+		buf[o + 15] = 0.0
+		n += 1
+	for e in sim.enemies:
+		if not e.alive or n >= FX_MAX:
+			continue
+		var scale := 0.0
+		var fade := 0.0
+		if e.type.aura_radius > 0.0:
+			# The projector itself: a wide, faint field.
+			scale = e.type.aura_radius * 0.75
+			fade = 0.16 + 0.04 * sin(sim.time * 4.0)
+		elif e.shield_mult < 1.0:
+			scale = e.radius * 1.1
+			fade = 0.55
+		if scale > 0.0:
+			var o := n * STRIDE
+			buf[o] = scale
+			buf[o + 10] = scale
+			buf[o + 3] = e.x
+			buf[o + 11] = e.y
+			buf[o + 12] = _k_aura
+			buf[o + 13] = fade
+			buf[o + 14] = 0.0
+			buf[o + 15] = 0.0
+			n += 1
+	return n
 
 
 ## Continuous beams are drawn each frame as a row of overlapping glow sprites behind the

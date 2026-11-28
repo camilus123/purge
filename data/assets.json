@@ -351,10 +351,10 @@
         0.8,
         1.0
       ],
-      "intensity": 1.2,
+      "intensity": 1.0,
       "width": 2.6,
       "length": 2.6,
-      "core": 0.0
+      "core": 0.01
     }
   },
   "sounds": {
@@ -434,19 +434,19 @@
       "volume": 0.7
     },
     "music.menu": {
-      "synth": "music_menu",
+      "file": "assets/audio/music_menu.wav",
       "volume": 1.0
     },
     "music.shop": {
-      "synth": "music_menu",
+      "file": "assets/audio/music_menu.wav",
       "volume": 1.0
     },
     "music.stage.frontier": {
-      "synth": "music_stage",
+      "file": "assets/audio/music_stage.wav",
       "volume": 1.0
     },
     "music.boss": {
-      "synth": "music_boss",
+      "file": "assets/audio/music_boss.wav",
       "volume": 1.0
     }
   },

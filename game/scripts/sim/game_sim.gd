@@ -63,6 +63,7 @@ var shots_fired: int = 0
 var shots_hit: int = 0
 var loop_index: int = 0
 var level_name: String = ""
+var music: String = ""           # asset id of the stage music
 var level_time: float = 0.0
 var level_length: float = 0.0   # time of the last spawn; 0 for looping levels
 var clear_time: float = 0.0     # seconds since the stage was cleared
@@ -222,6 +223,7 @@ func set_power_step(step: float) -> void:
 
 func _load_level(level: Dictionary) -> void:
 	level_name = level.get("name", "")
+	music = level.get("music", "")
 	boss_par_time = level.get("boss_par_time", 0.0)
 	_base_scroll_speed = level.get("scroll_speed", 12.0)
 	background = level.get("background", {})
