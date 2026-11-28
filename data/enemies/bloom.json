@@ -1,0 +1,567 @@
+{
+  "_comment": "Set 2 enemies: a biological swarm. Weak to kinetic and explosive damage, resistant to energy; several regenerate.",
+  "items": [
+    {
+      "id": "enemy.bloom.skitter",
+      "name": "Skitter",
+      "description": "The swarm itself: tiny, fast, harmless alone and never alone.",
+      "faction": "bloom",
+      "hp": 16,
+      "resist": {
+        "energy": 0.25,
+        "kinetic": -0.15,
+        "explosive": -0.3
+      },
+      "collision_damage": 16,
+      "speed": 58,
+      "radius": 1.8,
+      "credits": 8,
+      "movement": "move.swarm",
+      "attacks": [],
+      "model": "enemy.bloom.skitter"
+    },
+    {
+      "id": "enemy.bloom.flit",
+      "name": "Flit",
+      "description": "Winged spitter that weaves as it comes.",
+      "faction": "bloom",
+      "hp": 34,
+      "resist": {
+        "energy": 0.25,
+        "kinetic": -0.15,
+        "explosive": -0.3
+      },
+      "collision_damage": 30,
+      "speed": 44,
+      "radius": 2.4,
+      "credits": 22,
+      "movement": "move.swarm.wide",
+      "attacks": [
+        "atk.bloom.spit"
+      ],
+      "model": "enemy.bloom.flit",
+      "drops": [
+        {
+          "type": "credits",
+          "value": 15,
+          "chance": 0.1
+        }
+      ]
+    },
+    {
+      "id": "enemy.bloom.thrower",
+      "name": "Bile Thrower",
+      "description": "Hangs back and lobs pools of acid that linger where they land.",
+      "faction": "bloom",
+      "hp": 190,
+      "resist": {
+        "energy": 0.25,
+        "kinetic": -0.15,
+        "explosive": -0.3
+      },
+      "collision_damage": 40,
+      "speed": 30,
+      "radius": 4.0,
+      "credits": 110,
+      "movement": "move.swoop_hold.high",
+      "attacks": [
+        "atk.bloom.pool",
+        "atk.bloom.spit3"
+      ],
+      "model": "enemy.bloom.thrower",
+      "drops": [
+        {
+          "type": "credits",
+          "value": 40,
+          "chance": 0.4
+        },
+        {
+          "type": "repair",
+          "value": 12,
+          "chance": 0.25
+        }
+      ]
+    },
+    {
+      "id": "enemy.bloom.carapace",
+      "name": "Carapace",
+      "description": "Armored beetle. Its shell shrugs off bullets and beams; explosives crack it.",
+      "faction": "bloom",
+      "hp": 620,
+      "resist": {
+        "energy": 0.3,
+        "kinetic": 0.45,
+        "explosive": -0.25
+      },
+      "collision_damage": 60,
+      "speed": 20,
+      "radius": 5.5,
+      "credits": 180,
+      "movement": "move.straight",
+      "attacks": [
+        "atk.bloom.spray"
+      ],
+      "model": "enemy.bloom.carapace",
+      "hitboxes": [
+        [
+          0,
+          0,
+          5.0
+        ],
+        [
+          0,
+          -4.5,
+          3.6
+        ],
+        [
+          0,
+          4.5,
+          3.6
+        ]
+      ],
+      "drops": [
+        {
+          "type": "credits",
+          "value": 70,
+          "chance": 0.6
+        },
+        {
+          "type": "shield",
+          "value": 50,
+          "chance": 0.3
+        }
+      ]
+    },
+    {
+      "id": "enemy.bloom.pod",
+      "name": "Blister Pod",
+      "description": "Drifting sac. Bursts into a clutch of Skitters when it dies.",
+      "faction": "bloom",
+      "hp": 80,
+      "resist": {
+        "energy": 0.25,
+        "kinetic": -0.15,
+        "explosive": -0.3
+      },
+      "collision_damage": 30,
+      "speed": 18,
+      "radius": 4.0,
+      "credits": 40,
+      "movement": "move.straight",
+      "attacks": [],
+      "model": "enemy.bloom.pod",
+      "death_spawn": {
+        "enemy": "enemy.bloom.skitter",
+        "count": 6
+      }
+    },
+    {
+      "id": "enemy.bloom.wall",
+      "name": "Sinew Wall",
+      "description": "A living barrier that heals as fast as light weapons can hurt it. Needs sustained, heavy fire.",
+      "faction": "bloom",
+      "hp": 800,
+      "resist": {
+        "energy": 0.1,
+        "kinetic": 0.0,
+        "explosive": -0.2
+      },
+      "collision_damage": 70,
+      "speed": 13,
+      "radius": 6.0,
+      "credits": 200,
+      "movement": "move.straight",
+      "attacks": [],
+      "model": "enemy.bloom.wall",
+      "regen": 55,
+      "regen_delay": 1.0,
+      "hitboxes": [
+        [
+          -14,
+          0,
+          4.6
+        ],
+        [
+          -7,
+          0,
+          4.6
+        ],
+        [
+          0,
+          0,
+          4.6
+        ],
+        [
+          7,
+          0,
+          4.6
+        ],
+        [
+          14,
+          0,
+          4.6
+        ]
+      ],
+      "drops": [
+        {
+          "type": "credits",
+          "value": 90,
+          "chance": 1.0
+        }
+      ]
+    },
+    {
+      "id": "enemy.bloom.node",
+      "name": "Chorus Node",
+      "description": "Drives everything near it into a frenzy: faster attacks, tougher hides. Kill it first.",
+      "faction": "bloom",
+      "hp": 170,
+      "resist": {
+        "energy": 0.25,
+        "kinetic": -0.15,
+        "explosive": -0.3
+      },
+      "collision_damage": 30,
+      "speed": 28,
+      "radius": 3.6,
+      "credits": 120,
+      "movement": "move.hold.top",
+      "attacks": [],
+      "model": "enemy.bloom.node",
+      "aura": {
+        "radius": 24,
+        "damage_mult": 0.7,
+        "attack_rate_mult": 1.8
+      },
+      "drops": [
+        {
+          "type": "credits",
+          "value": 60,
+          "chance": 0.6
+        },
+        {
+          "type": "ammo",
+          "value": 1,
+          "chance": 0.4
+        }
+      ]
+    },
+    {
+      "id": "enemy.bloom.brood_sac",
+      "name": "Brood Sac",
+      "description": "Births Skitters until it is burst.",
+      "faction": "bloom",
+      "hp": 380,
+      "resist": {
+        "energy": 0.25,
+        "kinetic": -0.15,
+        "explosive": -0.3
+      },
+      "collision_damage": 40,
+      "speed": 0,
+      "radius": 3.4,
+      "credits": 70,
+      "movement": "move.straight",
+      "attacks": [
+        "atk.spawn.skitters"
+      ],
+      "model": "enemy.bloom.brood_sac"
+    },
+    {
+      "id": "enemy.bloom.brood_mother",
+      "name": "Brood Mother",
+      "description": "Flying brood carrier. Burst its four sacs to stop the swarm and open up the body.",
+      "faction": "bloom",
+      "hp": 4600,
+      "resist": {
+        "energy": 0.2,
+        "kinetic": 0.0,
+        "explosive": -0.2
+      },
+      "collision_damage": 90,
+      "speed": 22,
+      "radius": 10.0,
+      "credits": 1200,
+      "movement": "move.hive.hold",
+      "attacks": [
+        "atk.bloom.spray",
+        "atk.bloom.pool"
+      ],
+      "model": "enemy.bloom.brood_mother",
+      "stays": true,
+      "protected_mult": 0.3,
+      "regen": 20,
+      "parts": [
+        {
+          "enemy": "enemy.bloom.brood_sac",
+          "x": -13,
+          "y": -3
+        },
+        {
+          "enemy": "enemy.bloom.brood_sac",
+          "x": 13,
+          "y": -3
+        },
+        {
+          "enemy": "enemy.bloom.brood_sac",
+          "x": -8,
+          "y": 8
+        },
+        {
+          "enemy": "enemy.bloom.brood_sac",
+          "x": 8,
+          "y": 8
+        }
+      ],
+      "phases": [
+        {
+          "hp_below": 0.5,
+          "attacks": [
+            "atk.bloom.spiral",
+            "atk.bloom.pools3",
+            "atk.spawn.pods"
+          ],
+          "movement": "move.hive.sway"
+        }
+      ],
+      "hitboxes": [
+        [
+          0,
+          0,
+          9.0
+        ],
+        [
+          0,
+          -8,
+          6.0
+        ],
+        [
+          0,
+          9,
+          5.0
+        ],
+        [
+          -13,
+          -3,
+          3.6
+        ],
+        [
+          13,
+          -3,
+          3.6
+        ],
+        [
+          -8,
+          8,
+          3.6
+        ],
+        [
+          8,
+          8,
+          3.6
+        ]
+      ],
+      "drops": [
+        {
+          "type": "repair",
+          "value": 40,
+          "chance": 1.0
+        },
+        {
+          "type": "credits",
+          "value": 400,
+          "chance": 1.0
+        }
+      ]
+    },
+    {
+      "id": "enemy.bloom.root_eye",
+      "name": "Root Eye",
+      "description": "It watches, and it spits.",
+      "faction": "bloom",
+      "hp": 560,
+      "resist": {
+        "energy": 0.25,
+        "kinetic": -0.15,
+        "explosive": -0.3
+      },
+      "collision_damage": 40,
+      "speed": 0,
+      "radius": 3.4,
+      "credits": 100,
+      "movement": "move.straight",
+      "attacks": [
+        "atk.bloom.spit3"
+      ],
+      "model": "enemy.bloom.root_eye"
+    },
+    {
+      "id": "enemy.bloom.root_tendril",
+      "name": "Root Tendril",
+      "description": "Whips out spirals of acid.",
+      "faction": "bloom",
+      "hp": 620,
+      "resist": {
+        "energy": 0.25,
+        "kinetic": -0.15,
+        "explosive": -0.3
+      },
+      "collision_damage": 40,
+      "speed": 0,
+      "radius": 3.4,
+      "credits": 110,
+      "movement": "move.straight",
+      "attacks": [
+        "atk.bloom.spiral"
+      ],
+      "model": "enemy.bloom.root_tendril"
+    },
+    {
+      "id": "enemy.bloom.root_mind",
+      "name": "The Root Mind",
+      "description": "The mind of the swarm on this world. Blind it and cut its tendrils, then burn the heart.",
+      "faction": "bloom",
+      "hp": 13000,
+      "resist": {
+        "energy": 0.2,
+        "kinetic": 0.1,
+        "explosive": -0.15
+      },
+      "collision_damage": 110,
+      "speed": 18,
+      "radius": 12.0,
+      "credits": 4000,
+      "movement": "move.hive.hold",
+      "attacks": [
+        "atk.bloom.ring",
+        "atk.bloom.pool"
+      ],
+      "model": "enemy.bloom.root_mind",
+      "stays": true,
+      "protected_mult": 0.2,
+      "regen": 30,
+      "regen_delay": 2.5,
+      "parts": [
+        {
+          "enemy": "enemy.bloom.root_eye",
+          "x": -9,
+          "y": 9
+        },
+        {
+          "enemy": "enemy.bloom.root_eye",
+          "x": 9,
+          "y": 9
+        },
+        {
+          "enemy": "enemy.bloom.root_eye",
+          "x": 0,
+          "y": 13
+        },
+        {
+          "enemy": "enemy.bloom.root_tendril",
+          "x": -22,
+          "y": 0
+        },
+        {
+          "enemy": "enemy.bloom.root_tendril",
+          "x": 22,
+          "y": 0
+        },
+        {
+          "enemy": "enemy.bloom.root_tendril",
+          "x": -15,
+          "y": -9
+        },
+        {
+          "enemy": "enemy.bloom.root_tendril",
+          "x": 15,
+          "y": -9
+        }
+      ],
+      "phases": [
+        {
+          "hp_below": 0.7,
+          "attacks": [
+            "atk.bloom.ring",
+            "atk.bloom.pools3",
+            "atk.spawn.skitters"
+          ]
+        },
+        {
+          "hp_below": 0.4,
+          "attacks": [
+            "atk.bloom.spiral",
+            "atk.bloom.pools3",
+            "atk.spawn.pods",
+            "atk.spawn.flits"
+          ],
+          "movement": "move.hive.sway"
+        }
+      ],
+      "hitboxes": [
+        [
+          0,
+          0,
+          11.0
+        ],
+        [
+          0,
+          10,
+          6.0
+        ],
+        [
+          0,
+          -9,
+          7.0
+        ],
+        [
+          -9,
+          9,
+          3.8
+        ],
+        [
+          9,
+          9,
+          3.8
+        ],
+        [
+          -12,
+          0,
+          5.0
+        ],
+        [
+          12,
+          0,
+          5.0
+        ],
+        [
+          -19,
+          0,
+          4.5
+        ],
+        [
+          19,
+          0,
+          4.5
+        ],
+        [
+          -15,
+          -9,
+          4.0
+        ],
+        [
+          15,
+          -9,
+          4.0
+        ]
+      ],
+      "drops": [
+        {
+          "type": "credits",
+          "value": 900,
+          "chance": 1.0
+        }
+      ]
+    }
+  ]
+}

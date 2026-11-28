@@ -15,12 +15,15 @@ uniform vec3 forest : source_color = vec3(0.05, 0.17, 0.06);
 uniform vec3 water : source_color = vec3(0.06, 0.2, 0.36);
 uniform vec3 road : source_color = vec3(0.2, 0.2, 0.22);
 uniform vec3 pavement : source_color = vec3(0.4, 0.4, 0.41);
-uniform vec3 corruption : source_color = vec3(0.35, 0.05, 0.4);
+uniform vec3 corruption : source_color = vec3(0.2, 0.035, 0.23);
 uniform float corruption_amount = 0.0;   // 0 = healthy; used by later level sets
 uniform float urban_bias = 0.0;          // added to the city mask: more or less built-up land
 uniform float ocean = 0.0;               // 1 = open sea with islands instead of a river through land
 uniform float cloud_cover = 0.0;         // 0..1 drifting cloud layer above the ground
 uniform vec3 light_tint : source_color = vec3(1.0);
+uniform vec3 cloud_color : source_color = vec3(0.92, 0.94, 0.97);
+uniform vec3 creep_vein : source_color = vec3(0.3, 0.6, 0.1);
+uniform float hive = 0.0;                // 1 = inside a living structure: everything is tissue
 
 varying vec2 v_ground;
 
@@ -107,9 +110,27 @@ void fragment() {
 		col = mix(sea, land, smoothstep(0.6, 0.63, h));
 	}
 
-	// Spreading corruption for infested or burning worlds (later sets).
-	float creep = smoothstep(1.0 - corruption_amount, 1.05 - corruption_amount, fbm(p * 0.02 + 300.0));
-	col = mix(col, corruption * (0.6 + 0.8 * vnoise(p * 0.5)), creep * step(0.001, corruption_amount));
+	// Spreading corruption: creep that swallows fields, roads and city blocks alike, with glowing veins.
+	float cn = fbm(p * 0.02 + 300.0);
+	float creep = smoothstep(1.0 - corruption_amount, 1.06 - corruption_amount, cn + vnoise(p * 0.11) * 0.08) * step(0.001, corruption_amount);
+	vec3 tissue = corruption * (0.45 + 0.75 * vnoise(p * 0.45)) + vec3(0.1, 0.0, 0.03) * vnoise(p * 1.7);
+	// Veins: thin bright lines where two noise fields cross, pulsing slowly.
+	float vein = 1.0 - smoothstep(0.0, 0.02, abs(vnoise(p * 0.085 + 17.0) - 0.5));
+	vein *= 0.6 + 0.4 * sin(TIME * 1.6 + cn * 20.0);
+	tissue = mix(tissue, creep_vein, vein * 0.4);
+	// A sickly rim where the creep meets healthy ground.
+	float rim = creep * (1.0 - creep) * 4.0;
+	col = mix(col, tissue, creep);
+	col = mix(col, creep_vein * 0.5, rim * 0.35);
+	if (hive > 0.5) {
+		// Inside the hive: ribbed tissue running along the flight path, pulsing.
+		float rib = 0.5 + 0.5 * sin(p.y * 0.35 + sin(p.x * 0.08) * 3.0);
+		float pulse = 0.85 + 0.15 * sin(TIME * 2.0 + p.y * 0.05);
+		col = mix(tissue * 0.75, tissue * 1.25, rib) * pulse;
+		col = mix(col, creep_vein, vein * 0.45);
+		float wall_edge = smoothstep(46.0, 60.0, abs(p.x + sin(p.y * 0.02) * 6.0));
+		col = mix(col, vec3(0.05, 0.01, 0.05), wall_edge * 0.8);
+	}
 
 	// Soft cloud shadows drifting across the ground.
 	float shade = smoothstep(0.45, 0.7, fbm(p * 0.006 + vec2(TIME * 0.01, 0.0)));
@@ -118,7 +139,7 @@ void fragment() {
 	if (cloud_cover > 0.0) {
 		vec2 cp = (p + vec2(0.0, -scroll * 0.9)) * 0.012 + vec2(TIME * 0.01, 0.0);
 		float c = smoothstep(1.0 - cloud_cover, 1.15 - cloud_cover, fbm(cp) * 0.7 + vnoise(cp * 3.1) * 0.3);
-		col = mix(col, vec3(0.92, 0.94, 0.97), c * 0.75);
+		col = mix(col, cloud_color, c * 0.75);
 	}
 	ALBEDO = col * light_tint * brightness;
 }

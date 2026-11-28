@@ -179,6 +179,9 @@
           "spawn_movement": {
             "type": "string",
             "x-ref": "movement"
+          },
+          "persist": {
+            "type": "boolean"
           }
         },
         "required": [

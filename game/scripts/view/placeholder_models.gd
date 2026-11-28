@@ -41,6 +41,30 @@ static func get_mesh(id: String) -> Mesh:
 			parts = _bastion()
 		"halberd":
 			parts = _halberd()
+		"bloom_skitter":
+			parts = _b_skitter()
+		"bloom_flit":
+			parts = _b_flit()
+		"bloom_thrower":
+			parts = _b_thrower()
+		"bloom_carapace":
+			parts = _b_carapace()
+		"bloom_pod":
+			parts = _b_pod()
+		"bloom_wall":
+			parts = _b_wall()
+		"bloom_node":
+			parts = _b_node()
+		"bloom_brood_sac":
+			parts = _b_sac(3.2)
+		"bloom_brood_mother":
+			parts = _b_brood_mother()
+		"bloom_root_eye":
+			parts = _b_eye()
+		"bloom_root_tendril":
+			parts = _b_tendril()
+		"bloom_root_mind":
+			parts = _b_root_mind()
 		_:
 			# The visible "missing model" stand-in.
 			parts = [[_box(Vector3(4, 2, 4)), Transform3D.IDENTITY, _mat(Color(1, 0, 1), 0.0, 0.6, Color(1, 0, 1), 1.5)]]
@@ -326,4 +350,158 @@ static func _halberd() -> Array:
 	]
 	for i in 6:
 		parts.append([_box(Vector3(0.8, 0.4, 0.8)), _xf(Vector3(-5.0 + i * 2.0, 1.6, 7.0)), _f_glow(Color(1.0, 0.75, 0.3))])
+	return parts
+
+
+# ---------------------------------------------------------------- Bloom: organic shapes
+static func _b_flesh() -> StandardMaterial3D:
+	return _mat(Color(0.42, 0.16, 0.36), 0.0, 0.55)
+
+
+static func _b_dark() -> StandardMaterial3D:
+	return _mat(Color(0.16, 0.08, 0.18), 0.1, 0.6)
+
+
+static func _b_shell() -> StandardMaterial3D:
+	return _mat(Color(0.2, 0.3, 0.16), 0.35, 0.35)
+
+
+static func _b_glow(color: Color = Color(0.55, 1.0, 0.15)) -> StandardMaterial3D:
+	return _mat(color, 0.0, 0.4, color, 4.5)
+
+
+static func _b_skitter() -> Array:
+	return [
+		[_sphere(), _xf(Vector3(0, 0, 0.2), Vector3(0.9, 0.6, 1.5)), _b_flesh()],
+		[_sphere(), _xf(Vector3(0, 0.2, 1.3), Vector3(0.45, 0.35, 0.5)), _b_glow()],
+		[_box(Vector3(3.2, 0.15, 0.5)), _xf(Vector3(0, 0, -0.2), Vector3.ONE, Vector3(0, 0.4, 0)), _b_dark()],
+		[_box(Vector3(3.2, 0.15, 0.5)), _xf(Vector3(0, 0, -0.2), Vector3.ONE, Vector3(0, -0.4, 0)), _b_dark()],
+	]
+
+
+static func _b_flit() -> Array:
+	return [
+		[_sphere(), _xf(Vector3.ZERO, Vector3(1.1, 0.8, 2.0)), _b_flesh()],
+		[_sphere(), _xf(Vector3(0, 0.3, 1.7), Vector3(0.6, 0.45, 0.6)), _b_glow()],
+		[_sphere(), _xf(Vector3(-2.0, 0, -0.4), Vector3(1.9, 0.12, 1.1)), _b_dark()],
+		[_sphere(), _xf(Vector3(2.0, 0, -0.4), Vector3(1.9, 0.12, 1.1)), _b_dark()],
+		[_cyl(0.0, 0.35, 1.8), _xf(Vector3(0, 0, -2.4), Vector3.ONE, Vector3(-PI * 0.5, 0, 0)), _b_dark()],
+	]
+
+
+static func _b_thrower() -> Array:
+	var parts: Array = [
+		[_sphere(), _xf(Vector3(0, 0, -0.5), Vector3(3.2, 1.6, 3.6)), _b_flesh()],
+		[_sphere(), _xf(Vector3(0, 0.8, -1.2), Vector3(2.0, 1.4, 2.2)), _b_glow(Color(0.45, 0.95, 0.1))],
+		[_cyl(0.7, 1.1, 3.0), _xf(Vector3(0, 0, 3.4), Vector3.ONE, Vector3(PI * 0.5, 0, 0)), _b_dark()],
+	]
+	for i in 4:
+		var x := -3.0 + i * 2.0
+		parts.append([_cyl(0.0, 0.3, 2.2), _xf(Vector3(x, 0, 2.6), Vector3.ONE, Vector3(PI * 0.5, 0, 0)), _b_dark()])
+	return parts
+
+
+static func _b_carapace() -> Array:
+	var parts: Array = [
+		[_sphere(), _xf(Vector3(0, 0, 0), Vector3(4.6, 2.0, 7.4)), _b_shell()],
+		[_sphere(), _xf(Vector3(0, 0.9, -1.0), Vector3(3.6, 1.6, 5.0)), _mat(Color(0.14, 0.22, 0.12), 0.5, 0.25)],
+		[_sphere(), _xf(Vector3(0, 0.2, 6.6), Vector3(2.0, 1.1, 1.6)), _b_flesh()],
+		[_sphere(), _xf(Vector3(-0.9, 0.7, 7.4), Vector3(0.4, 0.4, 0.4)), _b_glow()],
+		[_sphere(), _xf(Vector3(0.9, 0.7, 7.4), Vector3(0.4, 0.4, 0.4)), _b_glow()],
+		[_box(Vector3(0.25, 0.6, 14.0)), _xf(Vector3(0, 1.9, -0.6)), _b_dark()],
+	]
+	for i in 3:
+		var z := -4.0 + i * 4.0
+		parts.append([_box(Vector3(12.0, 0.3, 0.6)), _xf(Vector3(0, -0.4, z)), _b_dark()])
+	return parts
+
+
+static func _b_pod() -> Array:
+	var parts: Array = [
+		[_sphere(), _xf(Vector3.ZERO, Vector3(3.8, 2.6, 3.8)), _mat(Color(0.5, 0.42, 0.2), 0.0, 0.3, Color(0.6, 0.7, 0.1), 0.6)],
+	]
+	for i in 6:
+		var a := TAU * i / 6.0
+		parts.append([_sphere(), _xf(Vector3(sin(a) * 2.2, 1.6, cos(a) * 2.2), Vector3(0.9, 0.7, 0.9)), _b_glow(Color(0.8, 1.0, 0.2))])
+	return parts
+
+
+static func _b_wall() -> Array:
+	var parts: Array = []
+	for i in 5:
+		var x := -14.0 + i * 7.0
+		parts.append([_sphere(), _xf(Vector3(x, 0, 0), Vector3(4.6, 2.4, 4.4)), _b_flesh()])
+		parts.append([_sphere(), _xf(Vector3(x, 1.7, 0.4), Vector3(1.4, 0.9, 1.4)), _b_glow(Color(1.0, 0.3, 0.5))])
+	parts.append([_box(Vector3(34.0, 1.0, 2.0)), _xf(Vector3(0, -0.6, -1.0)), _b_dark()])
+	return parts
+
+
+static func _b_node() -> Array:
+	var glow := _b_glow(Color(1.0, 0.85, 0.2))
+	var parts: Array = [
+		[_sphere(), _xf(Vector3.ZERO, Vector3(2.4, 1.8, 2.4)), _b_dark()],
+		[_sphere(), _xf(Vector3(0, 1.2, 0), Vector3(1.5, 1.2, 1.5)), glow],
+	]
+	for i in 6:
+		var a := TAU * i / 6.0
+		parts.append([_cyl(0.0, 0.35, 3.4), _xf(Vector3(sin(a) * 3.2, 0.2, cos(a) * 3.2), Vector3.ONE, Vector3(PI * 0.5, a, 0)), _b_flesh()])
+	return parts
+
+
+static func _b_sac(r: float) -> Array:
+	return [
+		[_sphere(), _xf(Vector3.ZERO, Vector3(r, r * 0.8, r)), _mat(Color(0.55, 0.3, 0.2), 0.0, 0.3, Color(0.9, 0.5, 0.1), 1.2)],
+		[_sphere(), _xf(Vector3(0, r * 0.6, 0), Vector3(r * 0.5, r * 0.4, r * 0.5)), _b_glow(Color(1.0, 0.7, 0.15))],
+	]
+
+
+static func _b_eye() -> Array:
+	return [
+		[_sphere(), _xf(Vector3.ZERO, Vector3(3.2, 2.2, 3.2)), _mat(Color(0.85, 0.8, 0.7), 0.0, 0.25)],
+		[_sphere(), _xf(Vector3(0, 1.5, 0.6), Vector3(1.7, 1.0, 1.7)), _b_glow(Color(1.0, 0.25, 0.1))],
+		[_sphere(), _xf(Vector3(0, 2.1, 0.8), Vector3(0.7, 0.5, 0.7)), _b_dark()],
+	]
+
+
+static func _b_tendril() -> Array:
+	var parts: Array = [[_sphere(), _xf(Vector3.ZERO, Vector3(3.0, 1.8, 3.0)), _b_flesh()]]
+	for i in 4:
+		parts.append([_sphere(), _xf(Vector3(0, 0.6 + i * 0.5, 1.6 + i * 1.5), Vector3(1.5 - i * 0.28, 1.0 - i * 0.18, 1.5 - i * 0.28)), _b_dark()])
+	parts.append([_sphere(), _xf(Vector3(0, 2.6, 7.4), Vector3(0.6, 0.6, 0.6)), _b_glow()])
+	return parts
+
+
+static func _b_brood_mother() -> Array:
+	var parts: Array = [
+		[_sphere(), _xf(Vector3(0, 0, 0), Vector3(9.0, 3.4, 9.0)), _b_flesh()],
+		[_sphere(), _xf(Vector3(0, 0.6, -8.0), Vector3(6.0, 2.6, 6.0)), _b_dark()],
+		[_sphere(), _xf(Vector3(0, 0.4, 9.0), Vector3(4.6, 2.2, 4.4)), _b_shell()],
+		[_sphere(), _xf(Vector3(-1.6, 1.6, 12.0), Vector3(0.9, 0.7, 0.9)), _b_glow()],
+		[_sphere(), _xf(Vector3(1.6, 1.6, 12.0), Vector3(0.9, 0.7, 0.9)), _b_glow()],
+		# Wings / membranes out to the sac mounts.
+		[_sphere(), _xf(Vector3(-11.0, -0.2, -2.0), Vector3(8.0, 0.5, 5.0)), _b_dark()],
+		[_sphere(), _xf(Vector3(11.0, -0.2, -2.0), Vector3(8.0, 0.5, 5.0)), _b_dark()],
+		[_sphere(), _xf(Vector3(-7.0, -0.2, 7.0), Vector3(5.0, 0.5, 4.0)), _b_dark()],
+		[_sphere(), _xf(Vector3(7.0, -0.2, 7.0), Vector3(5.0, 0.5, 4.0)), _b_dark()],
+	]
+	for i in 7:
+		parts.append([_sphere(), _xf(Vector3(0, 3.0, -6.0 + i * 2.0), Vector3(1.0, 0.7, 0.8)), _b_glow(Color(1.0, 0.5, 0.15))])
+	return parts
+
+
+static func _b_root_mind() -> Array:
+	var parts: Array = [
+		[_sphere(), _xf(Vector3(0, 0, 0), Vector3(11.0, 4.5, 11.0)), _b_flesh()],
+		[_sphere(), _xf(Vector3(0, 3.0, 0), Vector3(6.5, 3.0, 6.5)), _mat(Color(0.7, 0.35, 0.45), 0.0, 0.25, Color(1.0, 0.3, 0.5), 1.5)],
+		[_sphere(), _xf(Vector3(0, 0.4, -9.0), Vector3(7.0, 3.0, 7.0)), _b_dark()],
+		[_sphere(), _xf(Vector3(0, 0.2, 10.0), Vector3(6.0, 2.4, 6.0)), _b_dark()],
+		# Root arms out to the tendril mounts.
+		[_sphere(), _xf(Vector3(-15.5, -0.2, 0), Vector3(8.5, 1.4, 4.6)), _b_shell()],
+		[_sphere(), _xf(Vector3(15.5, -0.2, 0), Vector3(8.5, 1.4, 4.6)), _b_shell()],
+		[_sphere(), _xf(Vector3(-11.0, -0.2, -7.0), Vector3(7.0, 1.2, 4.0), Vector3(0, -0.6, 0)), _b_shell()],
+		[_sphere(), _xf(Vector3(11.0, -0.2, -7.0), Vector3(7.0, 1.2, 4.0), Vector3(0, 0.6, 0)), _b_shell()],
+	]
+	for i in 10:
+		var a := TAU * i / 10.0
+		parts.append([_sphere(), _xf(Vector3(sin(a) * 8.6, 2.4, cos(a) * 8.6), Vector3(0.9, 0.7, 0.9)), _b_glow(Color(0.6, 1.0, 0.15))])
 	return parts

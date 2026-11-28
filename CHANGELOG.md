@@ -1,5 +1,15 @@
 # Changelog
 
+## Milestone 6: Set 2 "Bloom" complete (2026-11-28)
+- Five stages over increasingly infested worlds, ending inside the living hive and at its heart.
+- Twelve swarm enemies: Skitters in large numbers, Flits, acid-lobbing Bile Throwers, armored
+  Carapaces, Blister Pods that burst into Skitters, regenerating Sinew Walls, Chorus Nodes that
+  drive their neighbours, the Brood Mother mini-boss and The Root Mind boss.
+- New abilities, all in data: regeneration, spawn-on-death, attack-rate auras, lingering acid pools.
+- Infested ground (creep with pulsing veins over the same towns and fields), spore clouds, a hive
+  interior, organic placeholder models, acid bullet sprites and a Bloom music track.
+- Long stage names fit the HUD; large enemies flash more gently when hit.
+
 ## Feedback after Milestone 5 (2026-11-28)
 - Boss turrets no longer slip under the wings: turrets are carried around the boss's roll axis, so they stay fixed to the hull while it banks.
 - Chain Gun tiers I to III never overheated (they cooled faster than they heated). Every tier now

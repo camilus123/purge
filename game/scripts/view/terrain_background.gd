@@ -18,6 +18,10 @@ var _building_tint: Color = Color.WHITE
 const THEMES := {
 	"frontier": {},
 	"ocean": {"ocean": 1.0, "urban_bias": -10.0, "cloud_cover": 0.45, "brightness": 0.6},
+	"bloom": {"brightness": 0.58, "light_tint": [0.95, 0.9, 1.0], "building_tint": [0.75, 0.55, 0.8], "cloud_cover": 0.15, "cloud_color": [0.32, 0.4, 0.16]},
+	"bloom_storm": {"brightness": 0.52, "light_tint": [0.85, 0.95, 0.75], "building_tint": [0.6, 0.5, 0.65], "cloud_cover": 0.42, "cloud_color": [0.3, 0.38, 0.12]},
+	"bloom_heart": {"brightness": 0.5, "light_tint": [1.0, 0.75, 0.9], "building_tint": [0.55, 0.3, 0.5], "cloud_cover": 0.25, "cloud_color": [0.5, 0.2, 0.4], "urban_bias": 0.3},
+	"hive": {"hive": 1.0, "urban_bias": -10.0, "brightness": 0.55},
 	"city_dusk": {"urban_bias": 0.55, "light_tint": [1.0, 0.72, 0.58], "brightness": 0.5, "cloud_cover": 0.18,
 		"building_tint": [1.0, 0.75, 0.62]},
 }
@@ -70,11 +74,14 @@ func setup(config: Dictionary) -> void:
 	_ground_mat.set_shader_parameter("corruption_amount", float(config.get("corruption", 0.0)))
 	_ground_mat.set_shader_parameter("map_offset", _offset)
 	var look: Dictionary = (THEMES.get(String(config.get("theme", "frontier")), {}) as Dictionary).duplicate()
-	for key: String in ["ocean", "urban_bias", "cloud_cover", "brightness", "light_tint", "building_tint"]:
+	for key: String in ["ocean", "urban_bias", "cloud_cover", "brightness", "light_tint", "building_tint", "hive", "cloud_color"]:
 		if config.has(key):
 			look[key] = config[key]
 	_urban_bias = look.get("urban_bias", 0.0)
-	for key: String in ["ocean", "urban_bias", "cloud_cover", "brightness"]:
+	if look.has("cloud_color"):
+		var cc: Array = look["cloud_color"]
+		_ground_mat.set_shader_parameter("cloud_color", Color(cc[0], cc[1], cc[2]))
+	for key: String in ["ocean", "urban_bias", "cloud_cover", "brightness", "hive"]:
 		if look.has(key):
 			_ground_mat.set_shader_parameter(key, float(look[key]))
 	if look.has("light_tint"):

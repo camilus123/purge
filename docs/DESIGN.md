@@ -120,6 +120,6 @@ game/scripts/
 3. Data systems (done 2026-11-26)
 4. Shop and tech tree (done 2026-11-26)
 5. Set 1 complete (done 2026-11-28)
-6. Set 2 complete
+6. Set 2 complete (done 2026-11-28)
 7. Set 3 complete
 8. Polish and performance

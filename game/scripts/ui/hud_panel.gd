@@ -117,6 +117,8 @@ func _spacer(h: float) -> void:
 func set_title(text: String) -> void:
 	if _title_label != null:
 		_title_label.text = text
+		# Long stage names get a smaller size so they fit the column.
+		_title_label.add_theme_font_size_override("font_size", 30 if text.length() <= 16 else (24 if text.length() <= 21 else 20))
 
 
 func _title(text: String) -> void:

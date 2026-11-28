@@ -34,6 +34,7 @@ var off_x: float = 0.0
 var off_y: float = 0.0
 var parts_alive: int = 0
 var shield_mult: float = 1.0 # < 1 while inside a shield projector's aura
+var rate_mult: float = 1.0   # > 1 while a nearby creature is driving it to attack faster
 var dmg_acc: float = 0.0     # damage taken since the last damage number was shown
 var dmg_timer: float = 0.0
 # Per attack pattern state

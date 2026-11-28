@@ -72,7 +72,8 @@ angular_speed, time), `path` (points as `[x offset from spawn, y]`).
 Attack types: `aimed` (fan of `count` over `spread_deg`, centred on the player), `ring` (`count`
 bullets all round; `rotate_deg` turns it into a spiral), `fan_down`, and `spawn` (launches `count`
 enemies of type `spawn`, optionally with `spawn_movement`). Any shooting attack can fire in volleys
-with `burst` and `burst_interval`; `bullet_lifetime` makes slow bullets linger (mines).
+with `burst` and `burst_interval`; `bullet_lifetime` makes slow bullets linger (mines), and `persist` turns a
+bullet into a hazard that stays and hurts for as long as the ship touches it (acid pools).
 `bullet_visual` names a sprite in the manifest.
 
 ### Special enemy features
@@ -80,8 +81,10 @@ with `burst` and `burst_interval`; `bullet_lifetime` makes slow bullets linger (
 | Field | Effect |
 |---|---|
 | `drops` | list of `{ "type": "credits" / "repair" / "shield" / "ammo", "value": n, "chance": 0..1 }` |
-| `aura` | `{ "radius": r, "damage_mult": m }`: other enemies within `r` take `m` times the damage |
+| `aura` | `{ "radius": r, "damage_mult": m, "attack_rate_mult": k }`: other enemies within `r` take `m` times the damage and attack `k` times as fast |
 | `hitboxes` | list of `[x offset, y offset, radius]` circles for large or wide enemies; without it the single `radius` is used |
+| `regen`, `regen_delay` | hit points regained per second, and the quiet time needed before it starts |
+| `death_spawn` | `{ "enemy": id, "count": n }`: released where it dies (pods) |
 | `stays` | never leaves the screen by itself (bosses) |
 | `parts` | list of `{ "enemy": id, "x": dx, "y": dy }`: enemies that ride along and die with it |
 | `protected_mult` | damage multiplier on the enemy itself while any part is alive |

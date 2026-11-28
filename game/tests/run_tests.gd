@@ -35,6 +35,7 @@ func _init() -> void:
 	test_aura_and_carrier()
 	test_pickups()
 	test_hit_shapes_and_heat()
+	test_bloom_abilities()
 	print("\n%d passed, %d failed" % [_passed, _failed])
 	quit(1 if _failed > 0 else 0)
 
@@ -663,3 +664,60 @@ func test_hit_shapes_and_heat() -> void:
 				overheated = s2.time
 				break
 		check("chain gun tier %d overheats within 4 to 10 s of holding the trigger" % tier, overheated, 7.0, 3.0)
+
+
+func _make_bloom_sim() -> GameSim:
+	var both: Array = _json("enemies/frontier.json")["items"] + _json("enemies/bloom.json")["items"]
+	var sim := _make_sim("shield.bulwark.t1", {"name": "t", "waves": []}, {"enemies": both})
+	return sim
+
+
+func test_bloom_abilities() -> void:
+	print("bloom abilities")
+	var sim := _make_bloom_sim()
+	sim.invincible = true
+	var wall := sim.spawn_enemy(sim._enemy_types["enemy.bloom.wall"], 0.0)
+	wall.y = -30.0
+	wall.type.speed = 0.0
+	sim._damage_enemy(wall, 300.0, 1)
+	var hurt := wall.hp
+	_steps(sim, 0.5)
+	check("no regeneration right after a hit", wall.hp, hurt, 0.5)
+	_steps(sim, 2.0)
+	check("regenerates once left alone (55 per second)", wall.hp - hurt, 55.0 * 1.5, 12.0)
+	check("a wide enemy can be hit at its end", 1.0 if sim._touches(wall, 16.0, wall.y, 1.0) else 0.0, 1.0)
+	wall.type.speed = 13.0
+
+	var sim2 := _make_bloom_sim()
+	sim2.invincible = true
+	var pod := sim2.spawn_enemy(sim2._enemy_types["enemy.bloom.pod"], 0.0)
+	pod.y = -20.0
+	sim2._damage_enemy(pod, 9999.0, 1)
+	sim2.step(1.0 / 240.0)
+	check("a burst pod releases six skitters", float(sim2.enemy_count), 6.0)
+
+	var sim3 := _make_bloom_sim()
+	sim3.invincible = true
+	var node := sim3.spawn_enemy(sim3._enemy_types["enemy.bloom.node"], 0.0)
+	var flit := sim3.spawn_enemy(sim3._enemy_types["enemy.bloom.flit"], 6.0)
+	node.y = -20.0
+	flit.y = -20.0
+	sim3.step(1.0 / 240.0)
+	check("a creature near a Chorus Node attacks 1.8 times as fast", flit.rate_mult, 1.8)
+	check("and takes 70% damage", flit.shield_mult, 0.7)
+
+	var sim4 := _make_bloom_sim()
+	var p := sim4.player
+	var thrower := sim4.spawn_enemy(sim4._enemy_types["enemy.bloom.thrower"], p.x)
+	thrower.y = p.y - 6.0
+	sim4._enemy_fire(thrower, sim4._attack_patterns["atk.bloom.pool"], 0)
+	check("an acid pool is one lingering bullet", float(sim4.ebul.count), 1.0)
+	sim4._free_enemy(thrower)
+	sim4.ebul.vx[0] = 0.0
+	sim4.ebul.vy[0] = 0.0
+	sim4.ebul.x[0] = p.x
+	sim4.ebul.y[0] = p.y
+	var shield := p.shield
+	_steps(sim4, 1.0)
+	check("the pool stays after touching the ship", float(sim4.ebul.count), 1.0)
+	check("standing in a pool costs about 30 shield a second", shield - p.shield, 30.0, 8.0)

@@ -208,3 +208,24 @@ with a 240 cap, tick/frame alignment) before bosses arrive in Milestone 5.
   three takes a few seconds.
 - **Orbit backdrop performance:** the planet shader was cut from 5 noise octaves to 3 and lost its
   city-light pass; asteroids and girders are instanced meshes kept well below the flight plane.
+
+## 2026-11-28: Milestone 6 decisions (Set 2 "Bloom")
+
+- **Owner feedback applied first:** chain gun heat fixed for every tier, pickups as symbol tiles,
+  several hit circles per large enemy (`hitboxes`), bosses bank with their turrets riding the roll.
+- **Names are our own:** Skitter, Flit, Bile Thrower, Carapace, Blister Pod, Sinew Wall, Chorus Node,
+  Brood Mother (stage 3 mini-boss) and The Root Mind (stage 5 boss) with Root Eyes and Root Tendrils.
+- **Weakness design:** most of the swarm takes +15% kinetic and +30% explosive damage and resists 25%
+  of energy damage. The Carapace is the exception (armored against bullets and beams, weak to
+  explosives). Sinew Walls regenerate 55 hp/s after one quiet second, so weak sustained fire cannot
+  kill them; the Brood Mother and Root Mind regenerate too.
+- **New reusable pieces in data:** `regen` / `regen_delay`, `death_spawn` (pods), `attack_rate_mult` on
+  an aura (Chorus Node), `persist` on an attack (acid pools: a lingering bullet that damages every
+  quarter second while touched and is cleared by the Shockwave Bomb), and `alpha` on a sprite.
+- **Stages:** First Contact (healthy world, 12% creep), Spreading Rot (50%), Spore Storm (70%, spore
+  clouds, Brood Mother), Living Hive (all tissue), Heart of the Swarm (95%, Root Mind). All five fly
+  low over the surface. Buildings, roads and fields are the same procedural world as Set 1 with the
+  creep growing over it, as the owner described.
+- **Balance is untested by a person.** The self-playing test clears every stage with top-tier flak
+  and chain gun; enemy health is roughly double Set 1 on the assumption that the player arrives
+  with about 25,000 credits of equipment. Single-set play starts with 26,000 credits.

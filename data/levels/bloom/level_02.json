@@ -1,0 +1,185 @@
+{
+  "name": "Spreading Rot",
+  "description": "The growth has reached the towns. Acid pools everywhere.",
+  "scroll_speed": 12,
+  "scroll_changes": [
+    {
+      "t": 45,
+      "speed": 16
+    }
+  ],
+  "background": {
+    "type": "terrain",
+    "theme": "bloom",
+    "ground_speed_scale": 2.5,
+    "corruption": 0.5,
+    "map_offset": [
+      0,
+      12800
+    ]
+  },
+  "music": "music.stage.bloom",
+  "waves": [
+    {
+      "t": 3,
+      "enemy": "enemy.bloom.flit",
+      "count": 8,
+      "x": -35,
+      "dx": 10,
+      "dt": 0.2
+    },
+    {
+      "t": 6,
+      "enemy": "enemy.bloom.skitter",
+      "count": 16,
+      "x": -38,
+      "dx": 5,
+      "dt": 0.09
+    },
+    {
+      "t": 11,
+      "enemy": "enemy.bloom.thrower",
+      "count": 2,
+      "x": -22,
+      "dx": 44,
+      "dt": 0.0
+    },
+    {
+      "t": 13,
+      "enemy": "enemy.bloom.pod",
+      "count": 3,
+      "x": -24,
+      "dx": 24,
+      "dt": 0.0
+    },
+    {
+      "t": 19,
+      "enemy": "enemy.bloom.carapace",
+      "count": 2,
+      "x": -20,
+      "dx": 40,
+      "dt": 0.0
+    },
+    {
+      "t": 24,
+      "enemy": "enemy.bloom.skitter",
+      "count": 20,
+      "x": 38,
+      "dx": -4,
+      "dt": 0.08,
+      "movement": "move.dive.fast"
+    },
+    {
+      "t": 25,
+      "enemy": "enemy.bloom.node",
+      "count": 1,
+      "x": 0,
+      "dx": 0,
+      "dt": 0.0
+    },
+    {
+      "t": 31,
+      "enemy": "enemy.bloom.thrower",
+      "count": 3,
+      "x": -30,
+      "dx": 30,
+      "dt": 0.0
+    },
+    {
+      "t": 33,
+      "enemy": "enemy.bloom.flit",
+      "count": 8,
+      "x": 35,
+      "dx": -10,
+      "dt": 0.2
+    },
+    {
+      "t": 40,
+      "enemy": "enemy.bloom.wall",
+      "count": 1,
+      "x": -12,
+      "dx": 0,
+      "dt": 0.0
+    },
+    {
+      "t": 42,
+      "enemy": "enemy.bloom.skitter",
+      "count": 16,
+      "x": -36,
+      "dx": 4.8,
+      "dt": 0.09
+    },
+    {
+      "t": 49,
+      "enemy": "enemy.bloom.pod",
+      "count": 5,
+      "x": -32,
+      "dx": 16,
+      "dt": 0.3
+    },
+    {
+      "t": 51,
+      "enemy": "enemy.bloom.carapace",
+      "count": 1,
+      "x": 18,
+      "dx": 0,
+      "dt": 0.0
+    },
+    {
+      "t": 57,
+      "enemy": "enemy.bloom.node",
+      "count": 1,
+      "x": -20,
+      "dx": 0,
+      "dt": 0.0
+    },
+    {
+      "t": 58,
+      "enemy": "enemy.bloom.thrower",
+      "count": 2,
+      "x": -6,
+      "dx": 30,
+      "dt": 0.0
+    },
+    {
+      "t": 59,
+      "enemy": "enemy.bloom.flit",
+      "count": 10,
+      "x": -36,
+      "dx": 8,
+      "dt": 0.15
+    },
+    {
+      "t": 66,
+      "enemy": "enemy.bloom.wall",
+      "count": 1,
+      "x": 12,
+      "dx": 0,
+      "dt": 0.0
+    },
+    {
+      "t": 67,
+      "enemy": "enemy.bloom.skitter",
+      "count": 24,
+      "x": -38,
+      "dx": 3.3,
+      "dt": 0.07
+    },
+    {
+      "t": 74,
+      "enemy": "enemy.bloom.carapace",
+      "count": 2,
+      "x": -22,
+      "dx": 44,
+      "dt": 0.0
+    },
+    {
+      "t": 75,
+      "enemy": "enemy.bloom.pod",
+      "count": 3,
+      "x": -24,
+      "dx": 24,
+      "dt": 0.0
+    }
+  ]
+}
