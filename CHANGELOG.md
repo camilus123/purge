@@ -1,5 +1,12 @@
 # Changelog
 
+## Saves, replay and weapon slots (2026-11-28)
+- A finished run stays saved. It can be loaded or continued, and the shop has a stage picker for
+  replaying any stage reached so far with the current ship and equipment.
+- One owned weapon can be fitted to both weapon slots.
+- "Low power" on the HUD cleared only when the weapon next fired; it now clears as soon as the
+  energy pool can pay for a shot.
+
 ## Milestone 6: Set 2 "Bloom" complete (2026-11-28)
 - Five stages over increasingly infested worlds, ending inside the living hive and at its heart.
 - Twelve swarm enemies: Skitters in large numbers, Flits, acid-lobbing Bile Throwers, armored

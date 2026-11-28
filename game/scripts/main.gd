@@ -271,12 +271,18 @@ func _build_screen() -> void:
 	ui.add_child(results)
 	shop = ShopScreen.new()
 	shop.launch_requested.connect(_on_launch)
+	shop.stage_selected.connect(_on_stage_selected)
 	shop.menu_requested.connect(func() -> void:
 		_save()
 		_go_menu())
 	ui.add_child(shop)
 	end_screen = EndScreen.new()
-	end_screen.done.connect(_go_menu)
+	# After the end screen the run goes back to its shop, where any stage can be replayed.
+	end_screen.done.connect(func() -> void:
+		if run != null and not _quick:
+			_open_shop()
+		else:
+			_go_menu())
 	ui.add_child(end_screen)
 	main_menu = MainMenu.new()
 	main_menu.new_game_requested.connect(_on_new_game)
@@ -437,6 +443,7 @@ func _on_load(slot: int) -> void:
 		return
 	run = r
 	_quick = false
+	_normalise_run()
 	_open_shop()
 
 
@@ -484,7 +491,11 @@ func _open_shop() -> void:
 	_save()
 	_show_backdrop(_current_set(), run.level_index)
 	_set_mode(Mode.SHOP)
-	shop.open(run, Data.items, economy, _stage_title())
+	var titles: Array = []
+	var stages := _stages()
+	for i in mini(run.furthest + 1, stages.size()):
+		titles.append(stages[i][2] + ("" if i >= run.furthest and not run.finished else "   (replay)"))
+	shop.open(run, Data.items, economy, _stage_title(), [] if _quick else titles, _stage_index())
 
 
 func _on_launch() -> void:
@@ -536,18 +547,78 @@ func _finish_stage() -> void:
 
 
 func _on_results_continue() -> void:
-	var s := _current_set()
-	var set_id: String = s.get("id", "")
-	var old_pos := run.set_pos
-	var more := run.advance((s.get("levels", []) as Array).size())
-	if run.set_pos != old_pos:
-		SaveSystem.mark_set_completed(set_id)
-	if not more:
-		_save()
-		_set_mode(Mode.END)
-		end_screen.open("CAMPAIGN COMPLETE" if run.mode == "campaign" else "%s COMPLETE" % String(s.get("name", "")).to_upper(), run)
-		return
+	var stages := _stages()
+	var idx := _stage_index()
+	var last_of_set: bool = idx + 1 >= stages.size() or stages[idx + 1][0] != stages[idx][0]
+	if last_of_set:
+		SaveSystem.mark_set_completed(run.current_set_id())
+	var first_clear := idx >= run.furthest
+	if first_clear:
+		run.furthest = idx + 1
 	run.shop_visit += 1
+	if idx + 1 < stages.size():
+		_goto_stage(idx + 1)
+		_open_shop()
+		return
+	# The last stage. The run is kept: it can be continued, and any stage replayed, from the shop.
+	var just_finished := not run.finished
+	run.finished = true
+	run.furthest = stages.size() - 1
+	_save()
+	if just_finished:
+		_set_mode(Mode.END)
+		end_screen.open("CAMPAIGN COMPLETE" if run.mode == "campaign" else "%s COMPLETE" % String(_current_set().get("name", "")).to_upper(), run)
+	else:
+		_open_shop()
+
+
+## Every stage of the run in order, as [set id, level index, title].
+func _stages() -> Array:
+	var out: Array = []
+	for set_id: String in run.set_ids:
+		var s := Data.find_set(set_id)
+		var files: Array = s.get("levels", [])
+		for i in files.size():
+			var level := Data.load_level(s, i)
+			out.append([set_id, i, "%s %d: %s" % [s.get("name", ""), i + 1, level.get("name", "")]])
+	return out
+
+
+func _stage_index() -> int:
+	var stages := _stages()
+	for i in stages.size():
+		if stages[i][0] == run.current_set_id() and stages[i][1] == run.level_index:
+			return i
+	return 0
+
+
+func _goto_stage(index: int) -> void:
+	var stages := _stages()
+	index = clampi(index, 0, stages.size() - 1)
+	run.set_pos = run.set_ids.find(stages[index][0])
+	run.level_index = stages[index][1]
+
+
+## Brings a loaded run in line with the current data: older saves had no `furthest`, a finished
+## version 1 save pointed past the last stage, and a set may have gained stages since.
+func _normalise_run() -> void:
+	var stages := _stages()
+	if stages.is_empty():
+		return
+	if run.set_pos >= run.set_ids.size() or run.set_pos < 0:
+		run.set_pos = run.set_ids.size() - 1
+		run.level_index = 9999
+	run.level_index = clampi(run.level_index, 0, maxi((_current_set().get("levels", []) as Array).size() - 1, 0))
+	if run.furthest < 0:
+		run.furthest = stages.size() - 1 if run.finished else _stage_index()
+	run.furthest = clampi(maxi(run.furthest, _stage_index()), 0, stages.size() - 1)
+	# A finished campaign that has since gained stages is no longer finished.
+	if run.finished and run.furthest < stages.size() - 1 and run.stats["stages_cleared"] < stages.size():
+		run.finished = false
+
+
+func _on_stage_selected(index: int) -> void:
+	_goto_stage(mini(index, run.furthest))
 	_open_shop()
 
 
@@ -611,8 +682,10 @@ func _step_flow_test(delta: float) -> void:
 ## For screenshots and checks: --screen=menu|shop|results|end opens that screen with a sample run.
 func _debug_screen(which: String) -> void:
 	run = RunState.create("campaign", _visible_set_ids(), "normal", economy, {})
-	run.slot = -1
-	_quick = true
+	run.slot = -1   # never saved
+	_quick = false
+	run.furthest = 6
+	_goto_stage(6)
 	ShopRules.buy(run, Data.items, "shield.bulwark.t1")
 	ShopRules.buy(run, Data.items, "weapon.chaingun.t1")
 	ShopRules.buy(run, Data.items, "special.seeker.t1")
