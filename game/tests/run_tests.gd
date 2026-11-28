@@ -34,6 +34,7 @@ func _init() -> void:
 	test_boss_parts_and_phases()
 	test_aura_and_carrier()
 	test_pickups()
+	test_hit_shapes_and_heat()
 	print("\n%d passed, %d failed" % [_passed, _failed])
 	quit(1 if _failed > 0 else 0)
 
@@ -104,6 +105,9 @@ func _freeze(sim: GameSim) -> void:
 			t.hp = e.type.hp
 			t.resist = e.type.resist
 			t.radius = e.type.radius
+			t.hit = e.type.hit
+			t.hit_count = e.type.hit_count
+			t.extent = e.type.extent
 			t.speed = 0.0
 			t.move = MovePattern.new()
 			e.type = t
@@ -631,3 +635,31 @@ func test_pickups() -> void:
 		if l[0] == "Pickups collected":
 			found = float(l[2])
 	check("pickup credits appear on the results screen", found, 45.0)
+
+
+func test_hit_shapes_and_heat() -> void:
+	print("hit shapes and chain gun heat")
+	var sim := _make_sim()
+	sim.invincible = true
+	var boss := sim.spawn_enemy(sim._enemy_types["enemy.frontier.halberd"], 0.0)
+	boss.y = -20.0
+	check("a shot at the wing tip pylon hits", 1.0 if sim._touches(boss, 24.0, -18.0, 1.0) else 0.0, 1.0)
+	check("a shot at the hull hits", 1.0 if sim._touches(boss, 0.0, -20.0, 1.0) else 0.0, 1.0)
+	check("a shot between wing and tail misses", 0.0 if sim._touches(boss, 24.0, -32.0, 1.0) else 1.0, 1.0)
+	check("a shot far off to the side misses", 0.0 if sim._touches(boss, 36.0, -18.0, 1.0) else 1.0, 1.0)
+	var hits := sim._line_hits(24.0, 30.0, 0.0, -1.0, 100.0, 0.4)
+	var found := 0.0
+	for h: Array in hits:
+		if h[1] == boss.slot:
+			found = 1.0
+	check("a rail shot under the wing tip hits the boss", found, 1.0)
+	for tier in [1, 2, 3, 4, 5]:
+		var s2 := _make_sim("", {"name": "t", "waves": []}, {"weapon1": {}, "weapon2": _item("tech/weapons.json", "weapon.chaingun.t%d" % tier)})
+		s2.in_fire_2 = true
+		var overheated := 0.0
+		for i in 240 * 12:
+			s2.step(1.0 / 240.0)
+			if s2.player.weapons[1].overheated:
+				overheated = s2.time
+				break
+		check("chain gun tier %d overheats within 4 to 10 s of holding the trigger" % tier, overheated, 7.0, 3.0)

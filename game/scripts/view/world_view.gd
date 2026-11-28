@@ -60,6 +60,8 @@ var _k_rail: int
 var _k_shock: int
 var _k_aura: int
 var _k_pickup: PackedInt32Array
+var _pickup_mm: MultiMesh
+var _pickup_buf: PackedFloat32Array
 var _render_alpha: float = 1.0
 var _trail_acc: float = 0.0
 var _shake: float = 0.0
@@ -541,27 +543,34 @@ func _update_fx(dt: float) -> void:
 		o += STRIDE
 	var n := _append_beams(buf, _fx_count)
 	n = _append_extras(buf, n)
+	_draw_pickups()
 	_fx_mm.buffer = buf
 	_fx_mm.visible_instance_count = n
 
 
-## Pickups and shield auras, drawn each frame straight from the simulation state.
-func _append_extras(buf: PackedFloat32Array, start: int) -> int:
-	var n := start
-	var pulse := 1.0 + 0.2 * sin(sim.time * 9.0)
+## Pickups are tiles with a symbol (see pickup.gdshader), gently pulsing.
+func _draw_pickups() -> void:
+	if _pickup_mm == null:
+		var mat := ShaderMaterial.new()
+		mat.shader = load("res://shaders/pickup.gdshader")
+		mat.render_priority = 4
+		_pickup_buf = _make_buffer(GameSim.MAX_PICKUPS)
+		_pickup_mm = _make_multimesh(GameSim.MAX_PICKUPS, mat)
+	var buf := _pickup_buf
+	var size := 6.4 * (1.0 + 0.08 * sin(sim.time * 7.0))
 	for i in sim.pickup_count:
-		if n >= FX_MAX:
-			return n
-		var o := n * STRIDE
-		buf[o] = pulse
-		buf[o + 10] = pulse
+		var o := i * STRIDE
 		buf[o + 3] = sim.pickup_x[i]
 		buf[o + 11] = sim.pickup_y[i]
-		buf[o + 12] = _k_pickup[clampi(sim.pickup_type[i], 0, 3)]
-		buf[o + 13] = 1.0
-		buf[o + 14] = 0.0
-		buf[o + 15] = 0.0
-		n += 1
+		buf[o + 12] = sim.pickup_type[i]
+		buf[o + 13] = size
+	_pickup_mm.buffer = buf
+	_pickup_mm.visible_instance_count = sim.pickup_count
+
+
+## Shield auras, drawn each frame straight from the simulation state.
+func _append_extras(buf: PackedFloat32Array, start: int) -> int:
+	var n := start
 	for e in sim.enemies:
 		if not e.alive or n >= FX_MAX:
 			continue

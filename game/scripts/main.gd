@@ -66,6 +66,7 @@ var _next_after: float = 0.0
 var _force_windowed: bool = false
 var _loadout_arg: PackedStringArray = []   # quick play: item ids to fit instead of QUICK_LOADOUT
 var _special_at: float = -1.0              # demo: fire the special at this time
+var _show_pickups: bool = false           # screenshots: drop one of each pickup at the start of the stage
 var _flow_test: bool = false               # plays a whole campaign by itself at 4x speed, then quits
 var _flow_timer: float = 0.0
 
@@ -123,6 +124,8 @@ func _parse_args() -> void:
 			_loadout_arg = arg.get_slice("=", 1).split(",")
 		elif arg.begins_with("--special-at="):
 			_special_at = float(arg.get_slice("=", 1))
+		elif arg == "--show-pickups":
+			_show_pickups = true
 		elif arg == "--flow-test":
 			_flow_test = true
 			_demo = true
@@ -505,6 +508,9 @@ func _start_stage() -> void:
 	_banner.text = "%s  -  STAGE %d\n%s" % [String(s.get("name", "")).to_upper(), run.level_index + 1, sim.level_name.to_upper()]
 	_banner_time = 3.5
 	_set_mode(Mode.PLAY)
+	if _show_pickups:
+		for k in 4:
+			sim._spawn_pickup(-24.0 + k * 16.0, -34.0, k, 10.0)
 
 
 ## The stage is cleared: bank the results into the run and show them.

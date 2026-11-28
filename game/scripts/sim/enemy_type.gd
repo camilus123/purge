@@ -27,6 +27,9 @@ var phases: Array = []           # [hp fraction, Array[AttackPattern], MovePatte
 var aura_radius: float = 0.0     # shield projector: enemies within this radius take reduced damage
 var aura_mult: float = 1.0
 var drops: Array = []            # [drop type, value, chance]
+var hit: PackedFloat32Array      # hit circles as x offset, y offset, radius triples (one circle = the radius)
+var hit_count: int = 1
+var extent: float = 3.0          # farthest any hit circle reaches from the centre
 
 
 ## movement and attack are dictionaries of pattern id -> MovePattern / AttackPattern.
@@ -63,6 +66,17 @@ static func from_def(d: Dictionary, damage_types: Array, movement: Dictionary, a
 			mv = movement[ph["movement"]]
 		t.phases.append([float(ph.get("hp_below", 0.5)), _attack_list(t.id, ph.get("attacks", []), attack), mv])
 	t.phases.sort_custom(func(a: Array, b: Array) -> bool: return a[0] > b[0])
+	# Large or oddly shaped enemies list several circles so wings and arms can be hit.
+	var boxes: Array = d.get("hitboxes", [])
+	if boxes.is_empty():
+		boxes = [[0.0, 0.0, t.radius]]
+	t.extent = 0.0
+	for hb: Array in boxes:
+		t.hit.append(float(hb[0]))
+		t.hit.append(float(hb[1]))
+		t.hit.append(float(hb[2]))
+		t.extent = maxf(t.extent, maxf(absf(float(hb[0])), absf(float(hb[1]))) + float(hb[2]))
+	t.hit_count = boxes.size()
 	var aura: Dictionary = d.get("aura", {})
 	t.aura_radius = aura.get("radius", 0.0)
 	t.aura_mult = aura.get("damage_mult", 1.0)

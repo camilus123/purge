@@ -81,6 +81,7 @@ with `burst` and `burst_interval`; `bullet_lifetime` makes slow bullets linger (
 |---|---|
 | `drops` | list of `{ "type": "credits" / "repair" / "shield" / "ammo", "value": n, "chance": 0..1 }` |
 | `aura` | `{ "radius": r, "damage_mult": m }`: other enemies within `r` take `m` times the damage |
+| `hitboxes` | list of `[x offset, y offset, radius]` circles for large or wide enemies; without it the single `radius` is used |
 | `stays` | never leaves the screen by itself (bosses) |
 | `parts` | list of `{ "enemy": id, "x": dx, "y": dy }`: enemies that ride along and die with it |
 | `protected_mult` | damage multiplier on the enemy itself while any part is alive |

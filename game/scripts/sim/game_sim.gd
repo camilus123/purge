@@ -691,6 +691,24 @@ func _step_rail(w: WeaponState, firing: bool, slot: int, weapon_share: float, dt
 	_emit(EV_SHOT, ox, oy, slot)
 
 
+## True if a circle of radius r at (x, y) touches any of the enemy's hit circles.
+func _touches(e: Enemy, x: float, y: float, r: float) -> bool:
+	var t := e.type
+	if t.hit_count == 1:
+		var dx := e.x + t.hit[0] - x
+		var dy := e.y + t.hit[1] - y
+		var rr := t.hit[2] + r
+		return dx * dx + dy * dy <= rr * rr
+	var h := t.hit
+	for k in t.hit_count:
+		var dx2 := e.x + h[k * 3] - x
+		var dy2 := e.y + h[k * 3 + 1] - y
+		var rr2 := h[k * 3 + 2] + r
+		if dx2 * dx2 + dy2 * dy2 <= rr2 * rr2:
+			return true
+	return false
+
+
 ## Enemies touched by a line from (ox, oy) along the unit direction (dx, dy), nearest first,
 ## as [distance along the line, slot] pairs. half_width widens the line.
 func _line_hits(ox: float, oy: float, dx: float, dy: float, reach: float, half_width: float) -> Array:
@@ -698,14 +716,19 @@ func _line_hits(ox: float, oy: float, dx: float, dy: float, reach: float, half_w
 	for e in enemies:
 		if not e.alive:
 			continue
-		var rx := e.x - ox
-		var ry := e.y - oy
-		var along := rx * dx + ry * dy
-		if along < -e.radius or along > reach + e.radius:
-			continue
-		var side := absf(rx * dy - ry * dx)
-		if side <= e.radius + half_width:
-			_beam_hits.append([maxf(along - e.radius * 0.5, 0.0), e.slot])
+		var h := e.type.hit
+		var nearest := INF
+		for k in e.type.hit_count:
+			var rad := h[k * 3 + 2]
+			var rx := e.x + h[k * 3] - ox
+			var ry := e.y + h[k * 3 + 1] - oy
+			var along := rx * dx + ry * dy
+			if along < -rad or along > reach + rad:
+				continue
+			if absf(rx * dy - ry * dx) <= rad + half_width:
+				nearest = minf(nearest, maxf(along - rad * 0.5, 0.0))
+		if nearest < INF:
+			_beam_hits.append([nearest, e.slot])
 	if _beam_hits.size() > 1:
 		_beam_hits.sort_custom(func(a: Array, b: Array) -> bool: return a[0] < b[0])
 	return _beam_hits
@@ -941,18 +964,15 @@ func _step_enemies(dt: float) -> void:
 
 		# Body collision with the player
 		if p.alive:
-			var dx := e.x - p.x
-			var dy := e.y - p.y
-			var rr := e.radius + p.radius
-			if dx * dx + dy * dy <= rr * rr:
+			if _touches(e, p.x, p.y, p.radius):
 				damage_player(t.collision_damage * _d_damage, 1, e.slot)
 				_damage_enemy(e, p.ram_damage, 1)
 				if not e.alive:
 					continue
 
 		# Broadphase registration
-		var c0 := int((e.x - e.radius - 2.0 - COL_X0) / COL_W)
-		var c1 := int((e.x + e.radius + 2.0 - COL_X0) / COL_W)
+		var c0 := int((e.x - t.extent - 2.0 - COL_X0) / COL_W)
+		var c1 := int((e.x + t.extent + 2.0 - COL_X0) / COL_W)
 		if c0 < 0:
 			c0 = 0
 		if c1 >= NCOL:
@@ -1083,10 +1103,7 @@ func _explode(x: float, y: float, radius: float, dmg: float, dtype: int) -> void
 	for e in enemies:
 		if not e.alive:
 			continue
-		var dx := e.x - x
-		var dy := e.y - y
-		var rr := radius + e.radius
-		if dx * dx + dy * dy <= rr * rr:
+		if _touches(e, x, y, radius):
 			_damage_enemy(e, dmg, dtype)
 	_emit(EV_SPLASH, x, y, radius)
 
@@ -1164,13 +1181,9 @@ func _step_extra(i: int, dt: float) -> bool:
 	if b.prox[i] > 0.0:
 		var r := b.prox[i]
 		for e in enemies:
-			if e.alive:
-				var dx := e.x - b.x[i]
-				var dy := e.y - b.y[i]
-				var rr := r + e.radius
-				if dx * dx + dy * dy <= rr * rr:
-					_detonate(i)
-					return true
+			if e.alive and _touches(e, b.x[i], b.y[i], r):
+				_detonate(i)
+				return true
 	return false
 
 
@@ -1320,10 +1333,7 @@ func _step_player_bullets(dt: float) -> void:
 						var e := enemies[slot]
 						if not e.alive:
 							continue
-						var ddx := e.x - nx
-						var ddy := e.y - ny
-						var rr := e.radius + r
-						if ddx * ddx + ddy * ddy <= rr * rr:
+						if _touches(e, nx, ny, r):
 							if bextra[i] != 2 and blast[i] == -1:
 								shots_hit += 1
 							_emit(EV_HIT, nx, ny, bdtype[i])
