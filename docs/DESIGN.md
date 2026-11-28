@@ -123,3 +123,18 @@ game/scripts/
 6. Set 2 complete (done 2026-11-28)
 7. Set 3 complete (done 2026-11-28)
 8. Polish and performance (done 2026-11-29)
+
+## 8. To consider later
+
+Ideas the owner asked to keep in view; none is scheduled.
+
+- **A planet in more stages.** The photographed planet is only visible in the two orbit stages
+  (Frontier 2 and 3). Candidates: the main menu backdrop, and one high-altitude stage each for
+  Bloom and Pyre with the same globe tinted to look infested or burning. Needs a decision on
+  which low-altitude stages would change, since it alters the look of the campaign.
+- **Sharper clouds.** The cloud map is 2048x1024, the largest NASA currently serves; an 8192x4096
+  version existed on NASA's old image server, which was not reachable on 2026-11-29.
+- **Night lights** on the dark side of the planet (`planet_night` is already supported).
+- **Art plan steps 2 and 3:** real models for Frontier as a trial, then Bloom, Pyre and bosses.
+- Buildings, ground textures and the ground hazards (fire, acid) still use the plain look.
+- Replaying cleared stages pays full credits; a perfect campaign pays about 157,000.

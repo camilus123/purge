@@ -1,5 +1,10 @@
 # Changelog
 
+## Sharper Earth (2026-11-29)
+- The planet's surface map is now 8192x4096 (from NASA's 21600x10800 original), about one image
+  pixel per screen pixel at 1440p with 150% render scale.
+- `docs/DESIGN.md` has a "To consider later" list, starting with a planet in more stages.
+
 ## Earth from orbit (2026-11-29)
 - The two orbit stages show NASA's Blue Marble map of Earth with a real cloud layer drifting over
   it (credits in `assets/CREDITS.md`).
