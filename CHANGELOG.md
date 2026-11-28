@@ -1,5 +1,9 @@
 # Changelog
 
+## Earth from orbit (2026-11-29)
+- The two orbit stages show NASA's Blue Marble map of Earth with a real cloud layer drifting over
+  it (credits in `assets/CREDITS.md`).
+
 ## Planet from a photograph (2026-11-29)
 - Orbit stages can wrap a 2:1 world-map image round the planet (`planet_texture` in the level's
   background, a `textures` entry in the asset manifest), with optional cloud and night-light maps.
