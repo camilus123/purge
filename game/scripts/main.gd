@@ -778,7 +778,7 @@ func _update_overlays(delta: float, playing: bool) -> void:
 	if show_boss:
 		var hp := clampf(b.hp / maxf(b.max_hp, 1.0), 0.0, 1.0)
 		_boss_fill.size = Vector2(_boss_bar.size.x * hp, 12)
-		var note := "   -   destroy its turrets" if b.parts_alive > 0 else ""
+		var note := "   -   armored until its outer parts are destroyed" if b.parts_alive > 0 else ""
 		var title := b.type.name.to_upper() + note
 		if _boss_name.text != title:
 			_boss_name.text = title

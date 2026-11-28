@@ -59,6 +59,11 @@
             "type": "number",
             "minimum": 0,
             "maximum": 1
+          },
+          "alpha": {
+            "type": "number",
+            "minimum": 0,
+            "maximum": 1
           }
         },
         "required": [

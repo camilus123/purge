@@ -1,0 +1,225 @@
+{
+  "name": "Living Hive",
+  "description": "Inside the hive in orbit. The walls are alive and they close in.",
+  "scroll_speed": 12,
+  "scroll_changes": [
+    {
+      "t": 30,
+      "speed": 17
+    },
+    {
+      "t": 75,
+      "speed": 12
+    }
+  ],
+  "background": {
+    "type": "terrain",
+    "theme": "hive",
+    "ground_speed_scale": 2.5,
+    "corruption": 1.0,
+    "map_offset": [
+      0,
+      19200
+    ]
+  },
+  "music": "music.stage.bloom",
+  "waves": [
+    {
+      "t": 3,
+      "enemy": "enemy.bloom.wall",
+      "count": 1,
+      "x": -16,
+      "dx": 0,
+      "dt": 0.0
+    },
+    {
+      "t": 5,
+      "enemy": "enemy.bloom.skitter",
+      "count": 20,
+      "x": 10,
+      "dx": 1.6,
+      "dt": 0.08,
+      "movement": "move.dive.fast"
+    },
+    {
+      "t": 10,
+      "enemy": "enemy.bloom.wall",
+      "count": 1,
+      "x": 16,
+      "dx": 0,
+      "dt": 0.0
+    },
+    {
+      "t": 12,
+      "enemy": "enemy.bloom.flit",
+      "count": 10,
+      "x": -36,
+      "dx": 3,
+      "dt": 0.15
+    },
+    {
+      "t": 17,
+      "enemy": "enemy.bloom.node",
+      "count": 1,
+      "x": 0,
+      "dx": 0,
+      "dt": 0.0
+    },
+    {
+      "t": 18,
+      "enemy": "enemy.bloom.thrower",
+      "count": 3,
+      "x": -30,
+      "dx": 30,
+      "dt": 0.0
+    },
+    {
+      "t": 24,
+      "enemy": "enemy.bloom.pod",
+      "count": 6,
+      "x": -35,
+      "dx": 14,
+      "dt": 0.2
+    },
+    {
+      "t": 25,
+      "enemy": "enemy.bloom.carapace",
+      "count": 2,
+      "x": -22,
+      "dx": 44,
+      "dt": 0.0
+    },
+    {
+      "t": 31,
+      "enemy": "enemy.bloom.wall",
+      "count": 1,
+      "x": -16,
+      "dx": 0,
+      "dt": 0.0
+    },
+    {
+      "t": 32,
+      "enemy": "enemy.bloom.wall",
+      "count": 1,
+      "x": 16,
+      "dx": 0,
+      "dt": 0.0,
+      "movement": "move.straight"
+    },
+    {
+      "t": 34,
+      "enemy": "enemy.bloom.skitter",
+      "count": 24,
+      "x": -6,
+      "dx": 0.5,
+      "dt": 0.07,
+      "movement": "move.dive.fast"
+    },
+    {
+      "t": 41,
+      "enemy": "enemy.bloom.node",
+      "count": 2,
+      "x": -28,
+      "dx": 56,
+      "dt": 0.0
+    },
+    {
+      "t": 42,
+      "enemy": "enemy.bloom.flit",
+      "count": 12,
+      "x": -36,
+      "dx": 6.5,
+      "dt": 0.15
+    },
+    {
+      "t": 48,
+      "enemy": "enemy.bloom.carapace",
+      "count": 3,
+      "x": -28,
+      "dx": 28,
+      "dt": 0.0
+    },
+    {
+      "t": 50,
+      "enemy": "enemy.bloom.thrower",
+      "count": 2,
+      "x": -24,
+      "dx": 48,
+      "dt": 0.0
+    },
+    {
+      "t": 56,
+      "enemy": "enemy.bloom.pod",
+      "count": 8,
+      "x": -36,
+      "dx": 10,
+      "dt": 0.15
+    },
+    {
+      "t": 58,
+      "enemy": "enemy.bloom.skitter",
+      "count": 24,
+      "x": 38,
+      "dx": -3.3,
+      "dt": 0.07
+    },
+    {
+      "t": 65,
+      "enemy": "enemy.bloom.wall",
+      "count": 1,
+      "x": 0,
+      "dx": 0,
+      "dt": 0.0
+    },
+    {
+      "t": 66,
+      "enemy": "enemy.bloom.node",
+      "count": 1,
+      "x": 0,
+      "dx": 0,
+      "dt": 0.0,
+      "movement": "move.hold.low"
+    },
+    {
+      "t": 67,
+      "enemy": "enemy.bloom.thrower",
+      "count": 2,
+      "x": -32,
+      "dx": 64,
+      "dt": 0.0
+    },
+    {
+      "t": 74,
+      "enemy": "enemy.bloom.carapace",
+      "count": 2,
+      "x": -20,
+      "dx": 40,
+      "dt": 0.0
+    },
+    {
+      "t": 75,
+      "enemy": "enemy.bloom.flit",
+      "count": 14,
+      "x": -37,
+      "dx": 5.6,
+      "dt": 0.12
+    },
+    {
+      "t": 82,
+      "enemy": "enemy.bloom.skitter",
+      "count": 30,
+      "x": -38,
+      "dx": 2.6,
+      "dt": 0.06,
+      "movement": "move.dive.fast"
+    },
+    {
+      "t": 84,
+      "enemy": "enemy.bloom.pod",
+      "count": 4,
+      "x": -24,
+      "dx": 16,
+      "dt": 0.0
+    }
+  ]
+}

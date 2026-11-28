@@ -166,11 +166,14 @@
                 "type": "number",
                 "minimum": 0,
                 "maximum": 1
+              },
+              "attack_rate_mult": {
+                "type": "number",
+                "minimum": 0.1
               }
             },
             "required": [
-              "radius",
-              "damage_mult"
+              "radius"
             ],
             "additionalProperties": false
           },
@@ -188,6 +191,33 @@
               "minItems": 3,
               "maxItems": 3
             }
+          },
+          "regen": {
+            "type": "number",
+            "minimum": 0
+          },
+          "regen_delay": {
+            "type": "number",
+            "minimum": 0
+          },
+          "death_spawn": {
+            "type": "object",
+            "properties": {
+              "enemy": {
+                "type": "string",
+                "x-ref": "enemy"
+              },
+              "count": {
+                "type": "integer",
+                "minimum": 1,
+                "maximum": 32
+              }
+            },
+            "required": [
+              "enemy",
+              "count"
+            ],
+            "additionalProperties": false
           }
         },
         "required": [

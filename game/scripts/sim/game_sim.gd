@@ -136,7 +136,9 @@ var _d_hp: float = 1.0
 var _d_damage: float = 1.0
 var _d_bullet_speed: float = 1.0
 var _d_fire_rate: float = 1.0
-var _auras: PackedFloat32Array          # x, y, radius squared, multiplier, slot per shield projector
+var _auras: PackedFloat32Array          # x, y, radius squared, damage multiplier, slot, attack rate multiplier per aura
+var _pending_spawns: Array = []         # [EnemyType, x, y, count]: released after the step (burst pods)
+const POOL_TICK := 0.25                 # seconds between damage ticks of a lingering hazard
 var _pickup_radius: float = 3.5
 var _magnet_radius: float = 13.0
 
@@ -362,6 +364,7 @@ func restart() -> void:
 	pickup_credits = 0
 	pickup_count = 0
 	boss = null
+	_pending_spawns.clear()
 	_pending_bursts.clear()
 	in_move = Vector2.ZERO
 	_emit(EV_RESTART, p.x, p.y, 0.0)
@@ -461,6 +464,8 @@ func step(dt: float) -> void:
 	_step_pickups(dt)
 	_step_player_bullets(dt)
 	_step_enemy_bullets(dt)
+	if not _pending_spawns.is_empty():
+		_release_pending_spawns()
 
 
 # ---------------------------------------------------------------- player
@@ -906,7 +911,8 @@ func _step_enemies(dt: float) -> void:
 			_auras.append(e.type.aura_radius * e.type.aura_radius)
 			_auras.append(e.type.aura_mult)
 			_auras.append(e.slot)
-	var aura_n := _auras.size() / 5
+			_auras.append(e.type.aura_rate)
+	var aura_n := _auras.size() / 6
 	for e in enemies:
 		if not e.alive:
 			continue
@@ -916,12 +922,17 @@ func _step_enemies(dt: float) -> void:
 		e.oy = e.y
 		e.t += dt
 		e.shield_mult = 1.0
+		e.rate_mult = 1.0
 		for k in aura_n:
-			if int(_auras[k * 5 + 4]) != e.slot:
-				var ax := _auras[k * 5] - e.x
-				var ay := _auras[k * 5 + 1] - e.y
-				if ax * ax + ay * ay <= _auras[k * 5 + 2]:
-					e.shield_mult = minf(e.shield_mult, _auras[k * 5 + 3])
+			if int(_auras[k * 6 + 4]) != e.slot:
+				var ax := _auras[k * 6] - e.x
+				var ay := _auras[k * 6 + 1] - e.y
+				if ax * ax + ay * ay <= _auras[k * 6 + 2]:
+					e.shield_mult = minf(e.shield_mult, _auras[k * 6 + 3])
+					e.rate_mult = maxf(e.rate_mult, _auras[k * 6 + 5])
+		# Regeneration starts a moment after the last hit.
+		if t.regen > 0.0 and e.hp < e.max_hp and time - e.hit_time > t.regen_delay:
+			e.hp = minf(e.max_hp, e.hp + t.regen * dt)
 		if e.dmg_acc > 0.0:
 			e.dmg_timer -= dt
 			if e.dmg_timer <= 0.0:
@@ -957,9 +968,9 @@ func _step_enemies(dt: float) -> void:
 						if e.burst_left[k] <= 0:
 							e.burst_left[k] = a.burst
 						e.burst_left[k] -= 1
-						cd += a.burst_interval if e.burst_left[k] > 0 else a.interval / _d_fire_rate
+						cd += a.burst_interval if e.burst_left[k] > 0 else a.interval / (_d_fire_rate * e.rate_mult)
 					else:
-						cd += a.interval / _d_fire_rate
+						cd += a.interval / (_d_fire_rate * e.rate_mult)
 				e.attack_cd[k] = cd
 
 		# Body collision with the player
@@ -1095,7 +1106,27 @@ func _enemy_fire(e: Enemy, a: AttackPattern, k: int) -> void:
 	var dmg := a.damage * _d_damage
 	for i in count:
 		var ang := base + step * i
-		ebul.spawn(e.x, e.y, cos(ang) * spd, sin(ang) * spd, a.bullet_radius, dmg, a.dtype, a.bullet_kind, a.bullet_lifetime, e.slot)
+		var bi := ebul.spawn(e.x, e.y, cos(ang) * spd, sin(ang) * spd, a.bullet_radius, dmg, a.dtype, a.bullet_kind, a.bullet_lifetime, e.slot)
+		if bi >= 0 and a.persist:
+			# A lingering hazard: `fuse` counts down to its next damage tick.
+			ebul.has_extra[bi] = 1
+			ebul.fuse[bi] = 0.0
+
+
+## Pods that burst: their brood appears where the pod died, scattering outwards.
+func _release_pending_spawns() -> void:
+	for ps: Array in _pending_spawns:
+		var count: int = ps[3]
+		for k in count:
+			var a := TAU * k / float(count)
+			var c := spawn_enemy(ps[0], clampf(float(ps[1]) + cos(a) * 4.0, -HALF_W + 3.0, HALF_W - 3.0))
+			if c == null:
+				break
+			c.y = float(ps[2]) + sin(a) * 3.0
+			c.oy = c.y
+			c.t = _rng.randf() * 2.0   # desynchronise their weaving
+			spawned_total += 1
+	_pending_spawns.clear()
 
 
 ## A weapon explosion: damages every enemy within radius of (x, y).
@@ -1213,6 +1244,8 @@ func _damage_enemy(e: Enemy, amount: float, dtype: int) -> void:
 		for d: Array in t.drops:
 			if _rng.randf() < float(d[2]):
 				_spawn_pickup(e.x, e.y, d[0], d[1])
+		if t.death_spawn_count > 0 and _enemy_types.has(t.death_spawn):
+			_pending_spawns.append([_enemy_types[t.death_spawn], e.x, e.y, t.death_spawn_count])
 		_emit(EV_EXPLOSION, e.x, e.y, e.radius)
 		_free_enemy(e)
 		return
@@ -1386,7 +1419,14 @@ func _step_enemy_bullets(dt: float) -> void:
 			var ddx := nx - px
 			var ddy := ny - py
 			var rr := brad[i] + pr
-			if ddx * ddx + ddy * ddy <= rr * rr:
+			if b.has_extra[i] != 0:
+				# Lingering hazard (acid pool): hurts every POOL_TICK while the ship is inside, and stays.
+				b.fuse[i] -= dt
+				if b.fuse[i] <= 0.0 and ddx * ddx + ddy * ddy <= rr * rr:
+					b.fuse[i] = POOL_TICK
+					damage_player(b.damage[i] * POOL_TICK, b.dtype[i], b.pierce[i])
+					can_hit = p.alive
+			elif ddx * ddx + ddy * ddy <= rr * rr:
 				# For enemy bullets the pierce field carries the slot of the enemy that fired.
 				damage_player(b.damage[i], b.dtype[i], b.pierce[i])
 				can_hit = p.alive

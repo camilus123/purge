@@ -1,0 +1,17 @@
+{
+  "id": "bloom",
+  "name": "Bloom",
+  "theme": "bloom",
+  "order": 2,
+  "description": "A hive mind is eating the garden worlds. Its creatures fear bullets and blasts, shrug off beams, and heal.",
+  "levels": [
+    "level_01.json",
+    "level_02.json",
+    "level_03.json",
+    "level_04.json",
+    "level_05.json"
+  ],
+  "single_set": {
+    "credits": 26000
+  }
+}

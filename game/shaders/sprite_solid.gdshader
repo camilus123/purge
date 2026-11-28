@@ -8,6 +8,7 @@ uniform vec4 shapes[32];
 uniform float lag = 0.0;
 
 varying vec3 v_col;
+varying float v_alpha;
 varying float v_core;
 
 void vertex() {
@@ -20,6 +21,7 @@ void vertex() {
 	vec2 w = perp * (VERTEX.x * sh.x) + d * (VERTEX.z * sh.y) - vel * lag;
 	VERTEX = vec3(w.x, 0.0, w.y);
 	v_col = colors[k].rgb;
+	v_alpha = colors[k].a;
 	v_core = sh.z;
 }
 
@@ -31,5 +33,5 @@ void fragment() {
 	vec3 c = mix(v_col, vec3(1.8), core);
 	c = mix(c, vec3(0.03, 0.0, 0.04), rim);
 	ALBEDO = c;
-	ALPHA = smoothstep(1.0, 0.9, d);
+	ALPHA = smoothstep(1.0, 0.9, d) * v_alpha;
 }

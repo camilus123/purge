@@ -45,6 +45,42 @@
     },
     "enemy.frontier.halberd_emitter": {
       "placeholder": "halberd_emitter"
+    },
+    "enemy.bloom.skitter": {
+      "placeholder": "bloom_skitter"
+    },
+    "enemy.bloom.flit": {
+      "placeholder": "bloom_flit"
+    },
+    "enemy.bloom.thrower": {
+      "placeholder": "bloom_thrower"
+    },
+    "enemy.bloom.carapace": {
+      "placeholder": "bloom_carapace"
+    },
+    "enemy.bloom.pod": {
+      "placeholder": "bloom_pod"
+    },
+    "enemy.bloom.wall": {
+      "placeholder": "bloom_wall"
+    },
+    "enemy.bloom.node": {
+      "placeholder": "bloom_node"
+    },
+    "enemy.bloom.brood_sac": {
+      "placeholder": "bloom_brood_sac"
+    },
+    "enemy.bloom.brood_mother": {
+      "placeholder": "bloom_brood_mother"
+    },
+    "enemy.bloom.root_eye": {
+      "placeholder": "bloom_root_eye"
+    },
+    "enemy.bloom.root_tendril": {
+      "placeholder": "bloom_root_tendril"
+    },
+    "enemy.bloom.root_mind": {
+      "placeholder": "bloom_root_mind"
     }
   },
   "sprites": {
@@ -355,6 +391,40 @@
       "width": 2.6,
       "length": 2.6,
       "core": 0.01
+    },
+    "proj.bloom.spit": {
+      "color": [
+        0.55,
+        1.0,
+        0.1
+      ],
+      "intensity": 2.6,
+      "width": 3.0,
+      "length": 3.0,
+      "core": 0.4
+    },
+    "proj.bloom.glob": {
+      "color": [
+        0.9,
+        1.0,
+        0.15
+      ],
+      "intensity": 2.6,
+      "width": 2.3,
+      "length": 3.6,
+      "core": 0.4
+    },
+    "proj.bloom.pool": {
+      "color": [
+        0.35,
+        0.8,
+        0.08
+      ],
+      "intensity": 1.0,
+      "width": 10.4,
+      "length": 10.4,
+      "core": 0.01,
+      "alpha": 0.42
     }
   },
   "sounds": {
@@ -447,6 +517,10 @@
     },
     "music.boss": {
       "file": "assets/audio/music_boss.wav",
+      "volume": 1.0
+    },
+    "music.stage.bloom": {
+      "file": "assets/audio/music_bloom.wav",
       "volume": 1.0
     }
   },

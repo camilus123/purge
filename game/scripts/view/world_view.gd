@@ -40,6 +40,7 @@ var _enemy_uid: PackedInt32Array
 var _enemy_flash: PackedByteArray
 var _node_pool: Dictionary = {}   # model id -> Array of free Node3D
 var _flash_mat: StandardMaterial3D
+var _flash_mat_big: StandardMaterial3D
 
 # Effects are purely visual, so they run on frame time, not simulation time.
 var _fx_count: int = 0
@@ -92,6 +93,9 @@ func setup(p_sim: GameSim) -> void:
 	_flash_mat.shading_mode = BaseMaterial3D.SHADING_MODE_UNSHADED
 	_flash_mat.blend_mode = BaseMaterial3D.BLEND_MODE_ADD
 	_flash_mat.albedo_color = Color(0.45, 0.45, 0.45)
+	# Large enemies are under fire almost all the time; a gentler flash keeps them recognisable.
+	_flash_mat_big = _flash_mat.duplicate()
+	_flash_mat_big.albedo_color = Color(0.16, 0.16, 0.16)
 
 
 func _build_camera() -> void:
@@ -231,7 +235,7 @@ func refresh_sprite_table() -> void:
 		var s := Assets.sprite(id)
 		var c: Array = s["color"]
 		var i: float = s.get("intensity", 2.0)
-		colors[k] = Vector4(c[0] * i, c[1] * i, c[2] * i, 1.0)
+		colors[k] = Vector4(c[0] * i, c[1] * i, c[2] * i, s.get("alpha", 1.0))
 		shapes[k] = Vector4(s["width"], s["length"], s.get("core", 0.3), 0.0)
 	for m: ShaderMaterial in [_add_mat, _fx_mat, _solid_mat]:
 		m.set_shader_parameter("colors", colors)
@@ -440,7 +444,7 @@ func _render_enemies(alpha: float) -> void:
 		var flashing := 1 if (now - e.hit_time < 0.05 and fmod(now, 0.12) < 0.06) else 0
 		if flashing != _enemy_flash[i]:
 			_enemy_flash[i] = flashing
-			_set_overlay(node, _flash_mat if flashing == 1 else null)
+			_set_overlay(node, (_flash_mat_big if e.radius > 7.0 else _flash_mat) if flashing == 1 else null)
 
 
 func _acquire_node(model: String) -> Node3D:
