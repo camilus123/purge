@@ -699,6 +699,25 @@ func _step_rail(w: WeaponState, firing: bool, slot: int, weapon_share: float, dt
 	_emit(EV_SHOT, ox, oy, slot)
 
 
+## Parts (turrets) sit on top of their parent's hull. A shot that is over the hull but on its way
+## to one of the parts keeps going, so every turret can be hit by every weapon, front or rear.
+func _heading_for_part(e: Enemy, x: float, y: float, vx: float, vy: float, r: float) -> bool:
+	var sp := sqrt(vx * vx + vy * vy)
+	if sp < 0.001:
+		return false
+	var dx := vx / sp
+	var dy := vy / sp
+	for slot in e.part_slots:
+		var c := enemies[slot]
+		if not c.alive or c.parent_slot != e.slot or c.parent_uid != e.uid:
+			continue
+		var rx := c.x - x
+		var ry := c.y - y
+		if rx * dx + ry * dy >= -c.radius and absf(rx * dy - ry * dx) <= c.radius + r:
+			return true
+	return false
+
+
 ## True if a circle of radius r at (x, y) touches any of the enemy's hit circles.
 func _touches(e: Enemy, x: float, y: float, r: float) -> bool:
 	var t := e.type
@@ -738,6 +757,22 @@ func _line_hits(ox: float, oy: float, dx: float, dy: float, reach: float, half_w
 		if nearest < INF:
 			_beam_hits.append([nearest, e.slot])
 	if _beam_hits.size() > 1:
+		# A hull does not shield its own parts: if the line also crosses one of an enemy's parts,
+		# the part takes the hit and the hull underneath is left out.
+		var k := 0
+		while k < _beam_hits.size():
+			var owner := enemies[_beam_hits[k][1]]
+			var covered := false
+			if owner.parts_alive > 0:
+				for other: Array in _beam_hits:
+					var c := enemies[other[1]]
+					if c.parent_slot == owner.slot and c.parent_uid == owner.uid:
+						covered = true
+						break
+			if covered:
+				_beam_hits.remove_at(k)
+			else:
+				k += 1
 		_beam_hits.sort_custom(func(a: Array, b: Array) -> bool: return a[0] < b[0])
 	return _beam_hits
 
@@ -819,6 +854,7 @@ func spawn_enemy(type: EnemyType, sx: float, move_override: MovePattern = null) 
 	e.phase_index = 0
 	e.parent_slot = -1
 	e.parts_alive = 0
+	e.part_slots.clear()
 	e.shield_mult = 1.0
 	e.dmg_acc = 0.0
 	e.dmg_timer = 0.0
@@ -834,6 +870,7 @@ func spawn_enemy(type: EnemyType, sx: float, move_override: MovePattern = null) 
 			break
 		c.parent_slot = e.slot
 		c.parent_uid = e.uid
+		e.part_slots.append(c.slot)
 		c.off_x = part[1]
 		c.off_y = part[2]
 		c.y = e.y + c.off_y
@@ -1370,6 +1407,8 @@ func _step_player_bullets(dt: float) -> void:
 						if not e.alive:
 							continue
 						if _touches(e, nx, ny, r):
+							if e.parts_alive > 0 and _heading_for_part(e, nx, ny, bvx[i], bvy[i], r):
+								continue
 							if bextra[i] != 2 and blast[i] == -1:
 								shots_hit += 1
 							_emit(EV_HIT, nx, ny, bdtype[i])

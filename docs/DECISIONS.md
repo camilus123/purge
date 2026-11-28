@@ -242,3 +242,14 @@ with a 240 cap, tick/frame alignment) before bosses arrive in Milestone 5.
   saves load fine: `furthest` is worked out from their position, and a finished version 1 save
   opens with every stage available.
 - An owned weapon may be equipped in both weapon slots (owner request); it is still one purchase.
+
+## 2026-11-28: Save on every change; turrets are on top of the hull (owner feedback)
+
+- Saves used to happen only when the shop opened, on Launch and on "Save and quit". Closing the game
+  on the results screen lost the cleared stage, and closing it in the shop lost purchases. Now
+  every shop action saves, clearing a stage banks and saves before the results are shown (the run
+  already stands at the next stage), and every quit route saves. Quitting in the middle of a stage
+  still returns to the shop before that stage, with everything owned at that point.
+- Rear turrets could only be hit by the railgun because other shots stopped on the hull circles in
+  front of them. Rule added: a shot touching a hull that still has parts keeps going if its path
+  leads to one of those parts; a beam that crosses a part ignores the hull of that part's owner.
