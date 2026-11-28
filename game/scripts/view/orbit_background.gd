@@ -10,6 +10,7 @@ const TILE := 420.0          # props repeat along the flight direction after thi
 var _stars_mat: ShaderMaterial
 var _planet: MeshInstance3D
 var _planet_mat: ShaderMaterial
+var _spin_start: float = 0.0
 var _props: MultiMesh
 var _prop_base: Array[Transform3D] = []
 var _prop_speed: PackedFloat32Array
@@ -43,6 +44,18 @@ func setup(config: Dictionary) -> void:
 	_planet.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
 	_planet.rotation_degrees = Vector3(20, 0, 15)
 	add_child(_planet)
+	# Photographs for the planet, named in the level and looked up in the asset manifest.
+	for pair: Array in [["planet_texture", "surface_map"], ["planet_clouds", "cloud_map"], ["planet_night", "night_map"]]:
+		var tex := Assets.texture(String(config.get(pair[0], "")))
+		if tex != null:
+			_planet_mat.set_shader_parameter(pair[1], tex)
+			_planet_mat.set_shader_parameter("use_" + pair[1], true)
+	if config.has("planet_texture") and Assets.texture(String(config["planet_texture"])) != null:
+		# A real map: turn the globe so the chosen latitude is below the camera instead of the pole,
+		# and the planet turns under the ship like ground passing below.
+		_planet.rotation_degrees = Vector3(90.0 + float(config.get("planet_latitude", 25.0)), 0, 0)
+	_planet_mat.set_shader_parameter("map_brightness", float(config.get("planet_brightness", 1.0)))
+	_spin_start = float(config.get("planet_longitude", 0.0)) / 360.0 * TAU
 
 	match _theme:
 		"asteroids":
@@ -116,7 +129,7 @@ func update(scroll: float, time: float) -> void:
 	var cycle := 700.0
 	var pz := fposmod(scroll * 0.35 + 250.0, cycle) - cycle * 0.5
 	_planet.position = Vector3(-90.0, -230.0, pz - 30.0)
-	_planet_mat.set_shader_parameter("spin", time * 0.006)
+	_planet_mat.set_shader_parameter("spin", _spin_start + time * 0.006)
 	_planet_mat.set_shader_parameter("cloud_shift", time * 0.004)
 	if _props == null:
 		return

@@ -10,7 +10,8 @@
   ],
   "background": {
     "type": "orbit",
-    "theme": "asteroids"
+    "theme": "asteroids",
+    "planet_texture": "tex.planet.surface"
   },
   "music": "music.stage.frontier",
   "waves": [
