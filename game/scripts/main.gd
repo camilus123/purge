@@ -120,6 +120,18 @@ func _ready() -> void:
 		var back := SaveSystem.load_slot(2)
 		print("SAVECHECK test_run=", _test_run, " file=", FileAccess.file_exists(SaveSystem.slot_path(2)), " credits=", back.credits if back != null else -1, " note=", _save_note)
 		SaveSystem.delete_slot(2)
+		# A campaign finished before the last set existed must open on that set's first stage.
+		_on_new_game("campaign", "", "normal", 2)
+		run.set_ids = ["frontier", "bloom"]
+		run.finished = true
+		run.furthest = 9
+		_goto_stage(9)
+		SaveSystem.save(run)
+		_go_menu()
+		_on_load(2)
+		print("OLDSAVE stage=", _stage_title(), " furthest=", run.furthest, " finished=", run.finished, " stages=", _stages().size())
+		_go_menu()
+		SaveSystem.delete_slot(2)
 		get_tree().quit()
 
 
@@ -642,6 +654,22 @@ func _goto_stage(index: int) -> void:
 ## Brings a loaded run in line with the current data: older saves had no `furthest`, a finished
 ## version 1 save pointed past the last stage, and a set may have gained stages since.
 func _normalise_run() -> void:
+	# A campaign saved before a level set existed gets that set added at the end; if the campaign
+	# was already finished, the first new stage opens straight away.
+	if run.mode == "campaign":
+		var old_count := _stages().size()
+		var grew := false
+		for id: String in _visible_set_ids():
+			if not run.set_ids.has(id):
+				run.set_ids.append(id)
+				grew = true
+		if grew:
+			print("Save updated: campaign now has %d stages (was %d)" % [_stages().size(), old_count])
+			if run.finished:
+				run.finished = false
+				run.furthest = old_count
+				run.set_pos = run.set_ids.size()   # resolved below
+				_goto_stage(old_count)
 	var stages := _stages()
 	if stages.is_empty():
 		return

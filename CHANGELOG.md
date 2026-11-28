@@ -1,5 +1,9 @@
 # Changelog
 
+## Old campaign saves reach Pyre (2026-11-28)
+- A campaign saved before Pyre existed kept its two-set stage list, so it ended after Bloom.
+  Loading such a save now adds the missing sets; a finished one opens on the first new stage.
+
 ## Milestone 7: Set 3 "Pyre" (2026-11-28)
 - Third level set, five stages: The First Rift, Burning Continents, Iron Citadel (mini-boss:
   The Gatekeeper), Through the Rift, The Throne World (final boss: The Furnace King). The campaign
