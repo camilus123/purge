@@ -328,16 +328,24 @@ func test_railgun() -> void:
 		targets.append(_dummy(sim, sim.player.x + 1.6, 10.0 - k * 12.0))
 	_freeze(sim)
 	sim.in_fire_2 = true
-	_steps(sim, 0.4)
-	check("no shot before the charge time", targets[0].max_hp - targets[0].hp, 0.0)
-	_steps(sim, 0.1)
+	_steps(sim, 1.0)
+	check("holding the button does not fire by itself", targets[0].max_hp - targets[0].hp, 0.0)
+	sim.in_fire_2 = false
+	_steps(sim, 0.05)
 	var hit := 0
 	for e: Enemy in targets:
 		if e.hp < e.max_hp:
 			hit += 1
-	check("one rail shot hits pierce + 1 = 4 enemies in a line", float(hit), 4.0)
-	check("rail damage per target", targets[0].max_hp - targets[0].hp, 110.0, 15.0)
-
+	check("releasing a full charge hits pierce + 1 = 4 enemies in a line", float(hit), 4.0)
+	check("full charge deals full damage", targets[0].max_hp - targets[0].hp, 110.0, 15.0)
+	# Partial charge: 75% of the charge time gives 50% of the power.
+	var before: float = targets[0].hp
+	_steps(sim, 1.5)
+	sim.in_fire_2 = true
+	_steps(sim, 0.45 * 0.75)
+	sim.in_fire_2 = false
+	_steps(sim, 0.05)
+	check("75% charge deals 50% damage", before - targets[0].hp, 55.0, 8.0)
 
 func test_splash_weapon() -> void:
 	print("splash")

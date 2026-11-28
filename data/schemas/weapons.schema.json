@@ -209,6 +209,10 @@
           "charge_time": {
             "type": "number",
             "minimum": 0
+          },
+          "charge_exponent": {
+            "type": "number",
+            "minimum": 0.1
           }
         },
         "required": [

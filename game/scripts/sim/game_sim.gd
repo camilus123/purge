@@ -516,7 +516,7 @@ func _step_weapon(w: WeaponState, firing: bool, slot: int, weapon_share: float, 
 		_step_beam(w, firing and not w.overheated, slot, weapon_share, dt)
 		return
 	if w.behaviour == WeaponState.RAIL:
-		_step_rail(w, firing and not w.overheated, slot, weapon_share, dt)
+		_step_rail(w, firing and not w.overheated, slot, weapon_share, dt, stress)
 		return
 	if not firing or w.overheated:
 		if w.cooldown < 0.0:
@@ -614,37 +614,48 @@ func _step_beam(w: WeaponState, firing: bool, slot: int, weapon_share: float, dt
 		w.accuracy_hit = false
 
 
-## Railgun: hold to charge, then an instant straight shot hits up to pierce + 1 enemies in a line.
-func _step_rail(w: WeaponState, firing: bool, slot: int, weapon_share: float, dt: float) -> void:
+## Railgun: hold to charge, release to fire an instant straight shot. A full charge gives full
+## power; letting go early still fires, but weaker (power = charge fraction ^ charge_exponent,
+## so with the default exponent 75% charge gives 50% power). Power scales damage, the number
+## of enemies pierced and the energy used. `auto` fires as soon as it is charged (stress test).
+func _step_rail(w: WeaponState, firing: bool, slot: int, weapon_share: float, dt: float, auto: bool = false) -> void:
 	var p := player
-	if not firing:
-		w.charge = maxf(0.0, w.charge - dt * 2.0)
+	if firing:
+		# Charging only starts once the weapon has cycled from the previous shot.
+		if w.cooldown <= 0.0:
+			w.charge = minf(w.charge + dt, w.charge_time)
+		if not (auto and w.charge >= w.charge_time):
+			return
+	if w.charge <= 0.0:
 		return
-	w.charge = minf(w.charge + dt, w.charge_time)
-	if w.charge < w.charge_time or w.cooldown > 0.0:
+	var frac := clampf(w.charge / maxf(w.charge_time, 0.001), 0.0, 1.0)
+	w.charge = 0.0
+	if frac < 0.05:
 		return
+	var power := pow(frac, w.charge_exponent)
 	var rate := w.current_rate(weapon_share)
-	if p.pool >= w.energy_per_shot:
-		p.pool -= w.energy_per_shot
+	var cost := w.energy_per_shot * power
+	if p.pool >= cost:
+		p.pool -= cost
 		w.starved = false
 	else:
 		rate *= _starved_mult
 		w.starved = true
 	w.cooldown = 1.0 / maxf(rate, 0.01)
-	w.charge = 0.0
 	var ox := p.x + w.muzzle_x
 	var oy := p.y + w.muzzle_y
 	var reach := oy + HALF_H + 4.0
 	var hits := _line_hits(ox, oy, 0.0, -1.0, reach, w.beam_width * 0.5)
-	var limit := mini(hits.size(), w.pierce + 1)
-	var dmg := w.current_damage(weapon_share)
+	var pierce := roundi(w.pierce * power)
+	var limit := mini(hits.size(), pierce + 1)
+	var dmg := w.current_damage(weapon_share) * power
 	for k in limit:
 		var e := enemies[hits[k][1]]
 		_emit(EV_HIT, e.x, e.y + e.radius * 0.5, w.dtype)
 		_damage_enemy(e, dmg, w.dtype)
 	var length := reach
-	if hits.size() > w.pierce:
-		length = hits[w.pierce][0]
+	if hits.size() > pierce:
+		length = hits[pierce][0]
 	shots_fired += 1
 	if limit > 0:
 		shots_hit += 1
