@@ -54,7 +54,9 @@ var _number_next: int = 0
 var _alarm_timer: float = 0.0
 var _elapsed: float = 0.0
 var _last_usec: int = 0
-var _no_save: bool = false          # command-line overrides must not end up in the saved settings
+var _no_save: bool = false          # settings were overridden on the command line: do not write them back
+var _test_run: bool = false         # automated run (benchmark, demo, screenshot, flow test): never touches saves or the profile
+var _save_note: String = ""         # shown in the shop: when and where the run was last saved, or why not
 
 # Command-line modes
 var _demo: bool = false
@@ -107,11 +109,27 @@ func _ready() -> void:
 		_debug_screen(_screen_arg)
 	else:
 		_go_menu()
+	# Self-check of the save path through the real game flow, in a separate test folder: starts a
+	# new game, buys a shield, returns to the menu and reports what is on disk.
+	if OS.get_environment("PURGE_SAVE_CHECK") == "1":
+		SaveSystem.base_dir = "user://test_saves"   # never the player's real slots
+		_on_new_game("campaign", "", "normal", 2)
+		ShopRules.buy(run, Data.items, "shield.flicker.t1")
+		shop.changed.emit()
+		_go_menu()
+		var back := SaveSystem.load_slot(2)
+		print("SAVECHECK test_run=", _test_run, " file=", FileAccess.file_exists(SaveSystem.slot_path(2)), " credits=", back.credits if back != null else -1, " note=", _save_note)
+		SaveSystem.delete_slot(2)
+		get_tree().quit()
 
 
 func _parse_args() -> void:
 	for arg in OS.get_cmdline_user_args():
 		_no_save = true
+		if arg == "--demo" or arg == "--stress" or arg == "--flow-test" or arg == "--show-pickups" \
+				or arg.begins_with("--bench") or arg.begins_with("--shot") or arg.begins_with("--screen=") \
+				or arg.begins_with("--level=") or arg.begins_with("--next-after="):
+			_test_run = true
 		if arg == "--windowed":
 			_force_windowed = true
 		elif arg == "--demo":
@@ -420,9 +438,22 @@ func _quit() -> void:
 	get_tree().quit()
 
 
+## Saves the run. Every outcome is logged and shown in the shop, so a save that did not happen
+## is never silent.
 func _save() -> void:
-	if run != null and not _quick and not _no_save:
-		SaveSystem.save(run)
+	if run == null:
+		return
+	if _quick or _test_run:
+		_save_note = "Not saved (quick play or test run)"
+		return
+	if SaveSystem.save(run):
+		_save_note = "Saved to slot %d at %s" % [run.slot + 1, Time.get_time_string_from_system()]
+		print("SAVE ok: slot %d, %s, stage %d/%d, %d credits" % [run.slot + 1, run.mode, _stage_index() + 1, _stages().size(), run.credits])
+	else:
+		_save_note = "SAVE FAILED (slot %d): see the log" % (run.slot + 1)
+		push_error("SAVE FAILED: slot %d" % run.slot)
+	if shop != null:
+		shop.set_save_note(_save_note)
 
 
 # ---------------------------------------------------------------- run flow
@@ -554,7 +585,7 @@ func _finish_stage() -> void:
 	var stages := _stages()
 	var idx := _stage_index()
 	var last_of_set: bool = idx + 1 >= stages.size() or stages[idx + 1][0] != stages[idx][0]
-	if last_of_set:
+	if last_of_set and not _test_run:
 		SaveSystem.mark_set_completed(run.current_set_id())
 	run.shop_visit += 1
 	_show_end_after_results = false

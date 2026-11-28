@@ -22,6 +22,7 @@ var _tree: TechTreeView
 var _credits: Label
 var _header: Label
 var _stage_pick: OptionButton
+var _save_label: Label
 var _cat_buttons: Dictionary = {}
 var _slot_buttons: Dictionary = {}
 var _hull_label: Label
@@ -70,6 +71,11 @@ func _ready() -> void:
 	var gap := Control.new()
 	gap.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 	top.add_child(gap)
+	_save_label = UiTheme.label("", 14, UiTheme.DIM)
+	top.add_child(_save_label)
+	var gap2 := Control.new()
+	gap2.custom_minimum_size = Vector2(24, 0)
+	top.add_child(gap2)
 	_message = UiTheme.label("", 18, UiTheme.WARN)
 	top.add_child(_message)
 	var spacer := Control.new()
@@ -225,6 +231,13 @@ func _select_slot(slot: String) -> void:
 	if id == "":
 		_selected = ""
 		_refresh()
+
+
+## Shown next to the stage picker: when the run was last saved, or why it was not.
+func set_save_note(text: String) -> void:
+	if _save_label != null:
+		_save_label.text = text
+		_save_label.add_theme_color_override("font_color", UiTheme.BAD if text.contains("FAILED") or text.begins_with("Not") else UiTheme.DIM)
 
 
 func _flash(text: String) -> void:

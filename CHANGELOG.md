@@ -1,5 +1,12 @@
 # Changelog
 
+## Saves that cannot be silently off (2026-11-28)
+- Starting the game with any command-line switch (for example `--windowed`) used to switch off
+  saving of the run as well as of the settings. Now only automated test runs skip saving.
+- The shop shows when and where the run was last saved, or why it was not; the Continue button
+  shows which save it opens; every save is written to the log, and 30 log files are kept.
+- Automated test runs no longer mark level sets as completed in the player's profile.
+
 ## Saving and rear turrets (2026-11-28)
 - The run is saved after every purchase, sale, fitting, repair, restock and stage pick, when a stage
   is cleared (before the results screen), and on quitting by any route.
