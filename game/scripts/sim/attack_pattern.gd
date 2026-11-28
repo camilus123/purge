@@ -5,8 +5,9 @@ extends RefCounted
 const AIMED := 0      # fan of `count` bullets centred on the player
 const RING := 1       # `count` bullets evenly around the enemy; rotate_deg turns it into a spiral
 const FAN_DOWN := 2   # fan of `count` bullets centred straight down
+const SPAWN := 3      # launches `count` enemies of type `spawn` (carriers)
 
-const TYPES := {"aimed": AIMED, "ring": RING, "fan_down": FAN_DOWN}
+const TYPES := {"aimed": AIMED, "ring": RING, "fan_down": FAN_DOWN, "spawn": SPAWN}
 
 var id: String = ""
 var type: int = AIMED
@@ -22,6 +23,9 @@ var damage: float = 10.0
 var dtype: int = 0
 var bullet_radius: float = 1.0
 var bullet_kind: int = 0
+var bullet_lifetime: float = 8.0
+var spawn_id: String = ""      # spawn: enemy id to launch
+var spawn_move: String = ""    # spawn: movement pattern id for the launched enemies (optional)
 
 
 static func from_def(d: Dictionary, damage_types: Array, sim: GameSim) -> AttackPattern:
@@ -40,4 +44,7 @@ static func from_def(d: Dictionary, damage_types: Array, sim: GameSim) -> Attack
 	a.dtype = maxi(damage_types.find(d.get("damage_type", "energy")), 0)
 	a.bullet_radius = d.get("bullet_radius", a.bullet_radius)
 	a.bullet_kind = sim.kind_of(d.get("bullet_visual", "proj.enemy.orb"))
+	a.bullet_lifetime = d.get("bullet_lifetime", 8.0)
+	a.spawn_id = d.get("spawn", "")
+	a.spawn_move = d.get("spawn_movement", "")
 	return a

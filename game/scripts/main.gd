@@ -538,8 +538,15 @@ func _step_flow_test(delta: float) -> void:
 	match mode:
 		Mode.SHOP:
 			_flow_timer = 0.0
-			ShopRules.buy(run, Data.items, "weapon.chaingun.t1")
-			ShopRules.buy(run, Data.items, "special.cluster.t1")
+			# The test pilot flies badly, so it gets strong gear to be sure every stage can be finished.
+			for id: String in ["weapon.laser.t5", "weapon.autocannon.t5", "shield.bulwark.t3", "special.cluster.t1"]:
+				if not run.owned.has(id):
+					run.owned[id] = run.shop_visit
+			run.equipped["weapon1"] = "weapon.laser.t5"
+			run.equipped["weapon2"] = "weapon.autocannon.t5"
+			run.equipped["shield"] = "shield.bulwark.t3"
+			run.equipped["special"] = "special.cluster.t1"
+			run.ammo["special.cluster.t1"] = 5
 			print("FLOW launch ", _stage_title(), " loadout ", run.equipped, " credits ", run.credits)
 			_on_launch()
 		Mode.PLAY:
@@ -548,7 +555,7 @@ func _step_flow_test(delta: float) -> void:
 				get_tree().quit(1)
 		Mode.RESULTS:
 			_flow_timer = 0.0
-			print("FLOW results: credits now ", run.credits, " hull damage ", run.hull_damage, " ammo ", run.ammo)
+			print("FLOW results: time ", snappedf(sim.level_time, 0.1), " kills ", sim.kills, "/", sim.spawned_total, " boss killed ", sim.boss_killed, " pickups ", sim.pickup_credits, " credits now ", run.credits)
 			_on_results_continue()
 		Mode.END:
 			print("FLOW end: ", run.stats)

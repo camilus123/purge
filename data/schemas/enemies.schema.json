@@ -67,8 +67,115 @@
           "drops": {
             "type": "array",
             "items": {
-              "type": "object"
+              "type": "object",
+              "properties": {
+                "type": {
+                  "type": "string",
+                  "enum": [
+                    "credits",
+                    "repair",
+                    "shield",
+                    "ammo"
+                  ]
+                },
+                "value": {
+                  "type": "number",
+                  "minimum": 0
+                },
+                "chance": {
+                  "type": "number",
+                  "minimum": 0,
+                  "maximum": 1
+                }
+              },
+              "required": [
+                "type",
+                "value"
+              ],
+              "additionalProperties": false
             }
+          },
+          "stays": {
+            "type": "boolean"
+          },
+          "protected_mult": {
+            "type": "number",
+            "minimum": 0,
+            "maximum": 1
+          },
+          "parts": {
+            "type": "array",
+            "items": {
+              "type": "object",
+              "properties": {
+                "enemy": {
+                  "type": "string",
+                  "x-ref": "enemy"
+                },
+                "x": {
+                  "type": "number"
+                },
+                "y": {
+                  "type": "number"
+                }
+              },
+              "required": [
+                "enemy"
+              ],
+              "additionalProperties": false
+            }
+          },
+          "phases": {
+            "type": "array",
+            "items": {
+              "type": "object",
+              "properties": {
+                "hp_below": {
+                  "type": "number",
+                  "minimum": 0,
+                  "maximum": 1
+                },
+                "attacks": {
+                  "type": "array",
+                  "items": {
+                    "type": "string",
+                    "x-ref": "attack"
+                  },
+                  "maxItems": 4
+                },
+                "movement": {
+                  "type": "string",
+                  "x-ref": "movement"
+                }
+              },
+              "required": [
+                "hp_below",
+                "attacks"
+              ],
+              "additionalProperties": false
+            }
+          },
+          "aura": {
+            "type": "object",
+            "properties": {
+              "radius": {
+                "type": "number",
+                "minimum": 1
+              },
+              "damage_mult": {
+                "type": "number",
+                "minimum": 0,
+                "maximum": 1
+              }
+            },
+            "required": [
+              "radius",
+              "damage_mult"
+            ],
+            "additionalProperties": false
+          },
+          "description": {
+            "type": "string"
           }
         },
         "required": [

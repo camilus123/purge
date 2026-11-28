@@ -47,4 +47,5 @@ static func stage_stats(sim: GameSim) -> Dictionary:
 		"hull_damage": sim.hull_damage_taken, "armor_start": sim.player.armor_start,
 		"boss_spawned": sim.boss_spawned, "boss_killed": sim.boss_killed,
 		"boss_kill_time": sim.boss_kill_time, "boss_par_time": sim.boss_par_time,
+		"pickup_credits": sim.pickup_credits,
 	}

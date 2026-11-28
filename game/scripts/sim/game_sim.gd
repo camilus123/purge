@@ -34,6 +34,11 @@ const EV_STAGE_CLEAR := 10
 const EV_SPLASH := 11       # value = radius of a weapon explosion
 const EV_RAIL := 12         # x, y = muzzle, value = length of the shot
 const EV_SHOCKWAVE := 13    # value = radius
+const EV_PICKUP := 14       # value = drop type
+const EV_DAMAGE := 15       # value = damage dealt to an enemy at x, y (for damage numbers)
+const EV_PHASE := 16        # a boss entered a new phase; value = radius
+const MAX_PICKUPS := 64
+const PICKUP_DRIFT := 16.0  # units/s down the screen
 const MAX_EVENTS := 512
 
 var player := PlayerShip.new()
@@ -68,6 +73,14 @@ var boss_spawned: bool = false
 var boss_killed: bool = false
 var boss_kill_time: float = 0.0  # seconds from the boss appearing to its death
 var boss_par_time: float = 0.0
+var pickup_credits: int = 0
+var boss: Enemy = null           # the boss on screen, if any (for the health bar)
+# Pickups: parallel arrays, packed in [0, pickup_count).
+var pickup_count: int = 0
+var pickup_x: PackedFloat32Array
+var pickup_y: PackedFloat32Array
+var pickup_type: PackedInt32Array
+var pickup_value: PackedFloat32Array
 
 # Input, written by the game loop before each step.
 var in_move: Vector2 = Vector2.ZERO     # relative aim movement in playfield units, consumed each step
@@ -122,10 +135,17 @@ var _d_hp: float = 1.0
 var _d_damage: float = 1.0
 var _d_bullet_speed: float = 1.0
 var _d_fire_rate: float = 1.0
+var _auras: PackedFloat32Array          # x, y, radius squared, multiplier, slot per shield projector
+var _pickup_radius: float = 3.5
+var _magnet_radius: float = 13.0
 
 
 func _init() -> void:
 	events.resize(MAX_EVENTS * 4)
+	pickup_x.resize(MAX_PICKUPS)
+	pickup_y.resize(MAX_PICKUPS)
+	pickup_type.resize(MAX_PICKUPS)
+	pickup_value.resize(MAX_PICKUPS)
 	_col_count.resize(NCOL)
 	_col_items.resize(NCOL * MAX_PER_COL)
 	_free.resize(MAX_ENEMIES)
@@ -246,6 +266,8 @@ func setup_player() -> void:
 	p.radius = ship.get("hitbox_radius", 1.5)
 	p.ram_damage = ship.get("ram_damage", 60.0)
 	ship_model = ship.get("model", "")
+	_pickup_radius = ship.get("pickup_radius", 3.5)
+	_magnet_radius = ship.get("magnet_radius", 13.0)
 	_respawn_invuln = ship.get("respawn_invulnerable_time", 2.0)
 
 	p.armor_max = armor.get("hp", 100.0)
@@ -335,6 +357,9 @@ func restart() -> void:
 	boss_spawned = false
 	boss_killed = false
 	boss_kill_time = 0.0
+	pickup_credits = 0
+	pickup_count = 0
+	boss = null
 	_pending_bursts.clear()
 	in_move = Vector2.ZERO
 	_emit(EV_RESTART, p.x, p.y, 0.0)
@@ -431,6 +456,7 @@ func step(dt: float) -> void:
 	_step_player(dt)
 	_step_spawner(dt)
 	_step_enemies(dt)
+	_step_pickups(dt)
 	_step_player_bullets(dt)
 	_step_enemy_bullets(dt)
 
@@ -757,12 +783,39 @@ func spawn_enemy(type: EnemyType, sx: float, move_override: MovePattern = null) 
 	e.hit_time = -10.0
 	e.is_boss = false
 	e.spawn_time = level_time
-	for k in type.attacks.size():
-		e.attack_cd[k] = type.attacks[k].first_delay
+	e.phase_index = 0
+	e.parent_slot = -1
+	e.parts_alive = 0
+	e.shield_mult = 1.0
+	e.dmg_acc = 0.0
+	e.dmg_timer = 0.0
+	_set_attacks(e, type.attacks)
+	enemy_count += 1
+	# Destructible parts (turrets, weak points) are enemies of their own that ride along.
+	for part: Array in type.parts:
+		if not _enemy_types.has(part[0]):
+			push_warning("Enemy %s: unknown part '%s'" % [type.id, part[0]])
+			continue
+		var c := spawn_enemy(_enemy_types[part[0]], sx + float(part[1]))
+		if c == null:
+			break
+		c.parent_slot = e.slot
+		c.parent_uid = e.uid
+		c.off_x = part[1]
+		c.off_y = part[2]
+		c.y = e.y + c.off_y
+		c.oy = c.y
+		e.parts_alive += 1
+		spawned_total += 1
+	return e
+
+
+func _set_attacks(e: Enemy, list: Array[AttackPattern]) -> void:
+	e.attacks = list
+	for k in list.size():
+		e.attack_cd[k] = list[k].first_delay
 		e.attack_angle[k] = PI * 0.5
 		e.burst_left[k] = 0
-	enemy_count += 1
-	return e
 
 
 func _free_enemy(e: Enemy) -> void:
@@ -779,7 +832,7 @@ func _step_spawner(dt: float) -> void:
 			var e := spawn_enemy(t, _rng.randf_range(-HALF_W + 5.0, HALF_W - 5.0))
 			if e == null:
 				break
-			for k in t.attacks.size():
+			for k in e.attacks.size():
 				e.attack_cd[k] = _rng.randf_range(0.2, 1.4)
 		return
 	level_time += dt
@@ -797,6 +850,7 @@ func _step_spawner(dt: float) -> void:
 			if s[4]:
 				e.is_boss = true
 				boss_spawned = true
+				boss = e
 		_spawn_ptr += 1
 	if _loop:
 		if level_time >= _loop_length:
@@ -818,6 +872,16 @@ func _step_enemies(dt: float) -> void:
 	var p := player
 	for c in NCOL:
 		_col_count[c] = 0
+	# Shield projectors: collect them first, then every enemy checks whether it is covered.
+	_auras.clear()
+	for e in enemies:
+		if e.alive and e.type.aura_radius > 0.0:
+			_auras.append(e.x)
+			_auras.append(e.y)
+			_auras.append(e.type.aura_radius * e.type.aura_radius)
+			_auras.append(e.type.aura_mult)
+			_auras.append(e.slot)
+	var aura_n := _auras.size() / 5
 	for e in enemies:
 		if not e.alive:
 			continue
@@ -826,90 +890,43 @@ func _step_enemies(dt: float) -> void:
 		e.ox = e.x
 		e.oy = e.y
 		e.t += dt
+		e.shield_mult = 1.0
+		for k in aura_n:
+			if int(_auras[k * 5 + 4]) != e.slot:
+				var ax := _auras[k * 5] - e.x
+				var ay := _auras[k * 5 + 1] - e.y
+				if ax * ax + ay * ay <= _auras[k * 5 + 2]:
+					e.shield_mult = minf(e.shield_mult, _auras[k * 5 + 3])
+		if e.dmg_acc > 0.0:
+			e.dmg_timer -= dt
+			if e.dmg_timer <= 0.0:
+				_emit(EV_DAMAGE, e.x, e.y - e.radius, e.dmg_acc)
+				e.dmg_acc = 0.0
+				e.dmg_timer = 0.25
 
-		match m.type:
-			MovePattern.SINE:
-				e.y += t.speed * dt
-				e.x = e.spawn_x + m.amplitude * sin(e.t * m.frequency * TAU)
-			MovePattern.ZIGZAG:
-				e.y += t.speed * dt
-				# Triangle wave between -width and +width.
-				var ph := fposmod(e.t / m.period, 1.0)
-				e.x = e.spawn_x + m.width * (4.0 * absf(ph - 0.5) - 1.0)
-			MovePattern.SWOOP_HOLD:
-				if e.phase == 0:
-					# Arrive fast, ease into the hold line.
-					var remaining := m.hold_y - e.y
-					e.y += t.speed * clampf(remaining * 0.12, 0.15, 1.6) * dt
-					if remaining <= 0.3:
-						e.phase = 1
-						e.phase_t = 0.0
-				elif e.phase == 1:
-					e.phase_t += dt
-					e.x = e.spawn_x + m.drift * sin(e.phase_t * 0.7)
-					if e.phase_t >= m.hold_time and not stress:
-						e.phase = 2
-				else:
-					e.y += t.speed * 1.5 * dt
-			MovePattern.DIVE:
-				if e.phase == 0:
-					e.y += t.speed * dt
-					if e.t >= m.delay:
-						# Commit to a straight run at where the player is right now.
-						var ddx := p.x - e.x
-						var ddy := maxf(p.y - e.y, 10.0)
-						var dl := sqrt(ddx * ddx + ddy * ddy)
-						e.vx = ddx / dl * m.dive_speed
-						e.vy = ddy / dl * m.dive_speed
-						e.phase = 1
-				else:
-					e.x += e.vx * dt
-					e.y += e.vy * dt
-			MovePattern.CIRCLE:
-				if e.phase == 0:
-					e.y += t.speed * dt
-					if e.y >= m.center_y:
-						e.phase = 1
-						e.phase_t = 0.0
-				elif e.phase == 1:
-					e.phase_t += dt
-					var ang := e.phase_t * m.angular_speed
-					e.x = e.spawn_x + m.radius * sin(ang)
-					e.y = m.center_y + m.radius * (1.0 - cos(ang))
-					if e.phase_t >= m.time and not stress:
-						e.phase = 2
-				else:
-					e.y += t.speed * 1.5 * dt
-			MovePattern.PATH:
-				if e.path_i < m.points.size():
-					var target := m.points[e.path_i]
-					var tx := e.spawn_x + target.x - e.x
-					var ty := target.y - e.y
-					var dist := sqrt(tx * tx + ty * ty)
-					var step_len := t.speed * dt
-					if dist <= step_len:
-						e.x += tx
-						e.y += ty
-						e.path_i += 1
-					else:
-						e.x += tx / dist * step_len
-						e.y += ty / dist * step_len
-				else:
-					e.y += t.speed * dt
-			_:
-				e.y += t.speed * dt
+		if e.parent_slot >= 0:
+			# A part: glued to its parent, and it goes when the parent goes.
+			var parent := enemies[e.parent_slot]
+			if not parent.alive or parent.uid != e.parent_uid:
+				_emit(EV_EXPLOSION, e.x, e.y, e.radius)
+				_free_enemy(e)
+				continue
+			e.x = parent.x + e.off_x
+			e.y = parent.y + e.off_y
+		else:
+			_move_enemy(e, t, m, p, dt)
 
-		if e.y > HALF_H + e.radius + 4.0 or absf(e.x) > HALF_W + 30.0:
+		if not t.stays and e.parent_slot < 0 and (e.y > HALF_H + e.radius + 4.0 or absf(e.x) > HALF_W + 30.0):
 			escaped += 1
 			_free_enemy(e)
 			continue
 
 		# Attacks
 		if p.alive and e.y > -HALF_H:
-			for k in t.attacks.size():
+			for k in e.attacks.size():
 				var cd := e.attack_cd[k] - dt
 				if cd <= 0.0:
-					var a := t.attacks[k]
+					var a := e.attacks[k]
 					_enemy_fire(e, a, k)
 					if a.burst > 1:
 						if e.burst_left[k] <= 0:
@@ -945,7 +962,94 @@ func _step_enemies(dt: float) -> void:
 				_col_count[c] = cn + 1
 
 
+func _move_enemy(e: Enemy, t: EnemyType, m: MovePattern, p: PlayerShip, dt: float) -> void:
+	match m.type:
+		MovePattern.SINE:
+			e.y += t.speed * dt
+			e.x = e.spawn_x + m.amplitude * sin(e.t * m.frequency * TAU)
+		MovePattern.ZIGZAG:
+			e.y += t.speed * dt
+			# Triangle wave between -width and +width.
+			var ph := fposmod(e.t / m.period, 1.0)
+			e.x = e.spawn_x + m.width * (4.0 * absf(ph - 0.5) - 1.0)
+		MovePattern.SWOOP_HOLD:
+			if e.phase == 0:
+				# Arrive fast, ease into the hold line.
+				var remaining := m.hold_y - e.y
+				e.y += t.speed * clampf(remaining * 0.12, 0.15, 1.6) * dt
+				if remaining <= 0.3:
+					e.phase = 1
+					e.phase_t = 0.0
+			elif e.phase == 1:
+				e.phase_t += dt
+				e.x = e.spawn_x + m.drift * sin(e.phase_t * 0.7)
+				if e.phase_t >= m.hold_time and not stress and not t.stays:
+					e.phase = 2
+			else:
+				e.y += t.speed * 1.5 * dt
+		MovePattern.DIVE:
+			if e.phase == 0:
+				e.y += t.speed * dt
+				if e.t >= m.delay:
+					# Commit to a straight run at where the player is right now.
+					var ddx := p.x - e.x
+					var ddy := maxf(p.y - e.y, 10.0)
+					var dl := sqrt(ddx * ddx + ddy * ddy)
+					e.vx = ddx / dl * m.dive_speed
+					e.vy = ddy / dl * m.dive_speed
+					e.phase = 1
+			else:
+				e.x += e.vx * dt
+				e.y += e.vy * dt
+		MovePattern.CIRCLE:
+			if e.phase == 0:
+				e.y += t.speed * dt
+				if e.y >= m.center_y:
+					e.phase = 1
+					e.phase_t = 0.0
+			elif e.phase == 1:
+				e.phase_t += dt
+				var ang := e.phase_t * m.angular_speed
+				e.x = e.spawn_x + m.radius * sin(ang)
+				e.y = m.center_y + m.radius * (1.0 - cos(ang))
+				if e.phase_t >= m.time and not stress and not t.stays:
+					e.phase = 2
+			else:
+				e.y += t.speed * 1.5 * dt
+		MovePattern.PATH:
+			if e.path_i < m.points.size():
+				var target := m.points[e.path_i]
+				var tx := e.spawn_x + target.x - e.x
+				var ty := target.y - e.y
+				var dist := sqrt(tx * tx + ty * ty)
+				var step_len := t.speed * dt
+				if dist <= step_len:
+					e.x += tx
+					e.y += ty
+					e.path_i += 1
+				else:
+					e.x += tx / dist * step_len
+					e.y += ty / dist * step_len
+			else:
+				e.y += t.speed * dt
+		_:
+			e.y += t.speed * dt
+
+
 func _enemy_fire(e: Enemy, a: AttackPattern, k: int) -> void:
+	if a.type == AttackPattern.SPAWN:
+		# Carriers: launch other enemies from where the carrier is.
+		if not _enemy_types.has(a.spawn_id):
+			return
+		for i in a.count:
+			var c := spawn_enemy(_enemy_types[a.spawn_id], e.x + (i - (a.count - 1) * 0.5) * 7.0,
+					_move_patterns.get(a.spawn_move, null))
+			if c == null:
+				return
+			c.y = e.y + e.radius
+			c.oy = c.y
+			spawned_total += 1
+		return
 	var count := a.count
 	var base := 0.0
 	var step := 0.0
@@ -969,7 +1073,7 @@ func _enemy_fire(e: Enemy, a: AttackPattern, k: int) -> void:
 	var dmg := a.damage * _d_damage
 	for i in count:
 		var ang := base + step * i
-		ebul.spawn(e.x, e.y, cos(ang) * spd, sin(ang) * spd, a.bullet_radius, dmg, a.dtype, a.bullet_kind, 8.0, e.slot)
+		ebul.spawn(e.x, e.y, cos(ang) * spd, sin(ang) * spd, a.bullet_radius, dmg, a.dtype, a.bullet_kind, a.bullet_lifetime, e.slot)
 
 
 ## A weapon explosion: damages every enemy within radius of (x, y).
@@ -1069,17 +1173,102 @@ func _step_extra(i: int, dt: float) -> bool:
 
 
 func _damage_enemy(e: Enemy, amount: float, dtype: int) -> void:
-	e.hp -= amount * (1.0 - e.type.resist[dtype])
+	if not e.alive:
+		return
+	var t := e.type
+	var dealt := amount * (1.0 - t.resist[dtype]) * e.shield_mult
+	if e.parts_alive > 0:
+		dealt *= t.protected_mult
+	e.hp -= dealt
+	e.dmg_acc += dealt
 	e.hit_time = time
-	if e.hp <= 0.0 and e.alive:
+	if e.hp <= 0.0:
+		if e.dmg_acc > 0.0:
+			_emit(EV_DAMAGE, e.x, e.y - e.radius, e.dmg_acc)
 		if e.is_boss:
 			boss_killed = true
 			boss_kill_time = level_time - e.spawn_time
+		if e == boss:
+			boss = null
+		if e.parent_slot >= 0 and enemies[e.parent_slot].alive and enemies[e.parent_slot].uid == e.parent_uid:
+			enemies[e.parent_slot].parts_alive -= 1
 		kills += 1
-		score += e.type.credits * 10
-		credits += e.type.credits
+		score += t.credits * 10
+		credits += t.credits
+		for d: Array in t.drops:
+			if _rng.randf() < float(d[2]):
+				_spawn_pickup(e.x, e.y, d[0], d[1])
 		_emit(EV_EXPLOSION, e.x, e.y, e.radius)
 		_free_enemy(e)
+		return
+	# Boss phases: crossing a health threshold swaps the attack set (and optionally the movement).
+	while e.phase_index < t.phases.size() and e.hp <= e.max_hp * float(t.phases[e.phase_index][0]):
+		var ph: Array = t.phases[e.phase_index]
+		e.phase_index += 1
+		_set_attacks(e, ph[1])
+		if ph[2] != null:
+			e.move = ph[2]
+			e.phase = 0
+			e.phase_t = 0.0
+			e.spawn_x = e.x
+		_emit(EV_PHASE, e.x, e.y, e.radius)
+
+
+# ---------------------------------------------------------------- pickups
+
+func _spawn_pickup(x: float, y: float, type: int, value: float) -> void:
+	if pickup_count >= MAX_PICKUPS:
+		return
+	var i := pickup_count
+	pickup_x[i] = clampf(x + _rng.randf_range(-2.0, 2.0), -HALF_W + 3.0, HALF_W - 3.0)
+	pickup_y[i] = y
+	pickup_type[i] = type
+	pickup_value[i] = value
+	pickup_count += 1
+
+
+## Pickups drift down the screen, slide towards a nearby ship and are collected on touch.
+func _step_pickups(dt: float) -> void:
+	var p := player
+	var i := 0
+	while i < pickup_count:
+		pickup_y[i] += PICKUP_DRIFT * dt
+		var gone := pickup_y[i] > HALF_H + 6.0
+		if not gone and p.alive:
+			var dx := p.x - pickup_x[i]
+			var dy := p.y - pickup_y[i]
+			var d := sqrt(dx * dx + dy * dy)
+			if d <= _pickup_radius + p.radius:
+				_collect(pickup_type[i], pickup_value[i])
+				_emit(EV_PICKUP, pickup_x[i], pickup_y[i], pickup_type[i])
+				gone = true
+			elif d < _magnet_radius:
+				var pull := 70.0 * dt / maxf(d, 0.01)
+				pickup_x[i] += dx * pull
+				pickup_y[i] += dy * pull
+		if gone:
+			var last := pickup_count - 1
+			pickup_x[i] = pickup_x[last]
+			pickup_y[i] = pickup_y[last]
+			pickup_type[i] = pickup_type[last]
+			pickup_value[i] = pickup_value[last]
+			pickup_count = last
+		else:
+			i += 1
+
+
+func _collect(type: int, value: float) -> void:
+	var p := player
+	match type:
+		EnemyType.DROP_CREDITS:
+			pickup_credits += int(value)
+		EnemyType.DROP_REPAIR:
+			p.armor = minf(p.armor_max, p.armor + value)
+		EnemyType.DROP_SHIELD:
+			p.shield = minf(p.shield_max, p.shield + value)
+		EnemyType.DROP_AMMO:
+			if p.special != null:
+				p.special.ammo = mini(p.special.ammo_max, p.special.ammo + int(value))
 
 
 # ---------------------------------------------------------------- bullets

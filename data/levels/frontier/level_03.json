@@ -1,0 +1,166 @@
+{
+  "name": "Shipyard",
+  "description": "Through the docks, past rows of turrets, to the Bastion.",
+  "scroll_speed": 12,
+  "scroll_changes": [
+    {
+      "t": 70,
+      "speed": 6
+    }
+  ],
+  "background": {
+    "type": "orbit",
+    "theme": "shipyard"
+  },
+  "music": "music.stage.frontier",
+  "boss_par_time": 75,
+  "waves": [
+    {
+      "t": 3,
+      "enemy": "enemy.frontier.turret",
+      "count": 3,
+      "x": -30,
+      "dx": 30,
+      "dt": 0.0
+    },
+    {
+      "t": 7,
+      "enemy": "enemy.frontier.turret",
+      "count": 2,
+      "x": -18,
+      "dx": 36,
+      "dt": 0.0
+    },
+    {
+      "t": 8,
+      "enemy": "enemy.frontier.lancer",
+      "count": 5,
+      "x": -36,
+      "dx": 0,
+      "dt": 0.4,
+      "movement": "move.path.cross_right"
+    },
+    {
+      "t": 14,
+      "enemy": "enemy.frontier.turret",
+      "count": 4,
+      "x": -36,
+      "dx": 24,
+      "dt": 0.0
+    },
+    {
+      "t": 15,
+      "enemy": "enemy.frontier.drone",
+      "count": 8,
+      "x": -28,
+      "dx": 8,
+      "dt": 0.2
+    },
+    {
+      "t": 21,
+      "enemy": "enemy.frontier.gunship",
+      "count": 2,
+      "x": -24,
+      "dx": 48,
+      "dt": 0.0
+    },
+    {
+      "t": 22,
+      "enemy": "enemy.frontier.tender",
+      "count": 1,
+      "x": 0,
+      "dx": 0,
+      "dt": 0.0
+    },
+    {
+      "t": 28,
+      "enemy": "enemy.frontier.turret",
+      "count": 3,
+      "x": -30,
+      "dx": 30,
+      "dt": 0.0
+    },
+    {
+      "t": 29,
+      "enemy": "enemy.frontier.dart",
+      "count": 8,
+      "x": -32,
+      "dx": 9,
+      "dt": 0.2
+    },
+    {
+      "t": 35,
+      "enemy": "enemy.frontier.carrier",
+      "count": 1,
+      "x": -16,
+      "dx": 0,
+      "dt": 0.0
+    },
+    {
+      "t": 37,
+      "enemy": "enemy.frontier.turret",
+      "count": 2,
+      "x": 10,
+      "dx": 24,
+      "dt": 0.0
+    },
+    {
+      "t": 44,
+      "enemy": "enemy.frontier.sower",
+      "count": 2,
+      "x": -24,
+      "dx": 48,
+      "dt": 0.0
+    },
+    {
+      "t": 45,
+      "enemy": "enemy.frontier.lancer",
+      "count": 5,
+      "x": 36,
+      "dx": 0,
+      "dt": 0.4,
+      "movement": "move.path.cross_left"
+    },
+    {
+      "t": 52,
+      "enemy": "enemy.frontier.turret",
+      "count": 4,
+      "x": -36,
+      "dx": 24,
+      "dt": 0.0
+    },
+    {
+      "t": 53,
+      "enemy": "enemy.frontier.sentry",
+      "count": 1,
+      "x": 0,
+      "dx": 0,
+      "dt": 0.0
+    },
+    {
+      "t": 60,
+      "enemy": "enemy.frontier.tender",
+      "count": 2,
+      "x": -22,
+      "dx": 44,
+      "dt": 0.0
+    },
+    {
+      "t": 61,
+      "enemy": "enemy.frontier.gunship",
+      "count": 3,
+      "x": -30,
+      "dx": 30,
+      "dt": 0.0
+    },
+    {
+      "t": 74,
+      "enemy": "enemy.frontier.bastion",
+      "count": 1,
+      "x": 0,
+      "dx": 0,
+      "dt": 0.0,
+      "boss": true
+    }
+  ]
+}

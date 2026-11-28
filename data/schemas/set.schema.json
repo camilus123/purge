@@ -75,6 +75,9 @@
         "credits"
       ],
       "additionalProperties": false
+    },
+    "description": {
+      "type": "string"
     }
   },
   "required": [

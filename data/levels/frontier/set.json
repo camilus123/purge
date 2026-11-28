@@ -1,11 +1,15 @@
 {
-  "_comment": "Set 1. More levels arrive in Milestone 5.",
   "id": "frontier",
   "name": "Frontier",
   "theme": "frontier",
   "order": 1,
+  "description": "A technological fleet holds the skies over the frontier worlds.",
   "levels": [
-    "level_01.json"
+    "level_01.json",
+    "level_02.json",
+    "level_03.json",
+    "level_04.json",
+    "level_05.json"
   ],
   "single_set": {
     "credits": 3000

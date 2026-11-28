@@ -1,0 +1,140 @@
+{
+  "name": "Fleet Blockade",
+  "description": "The blockade over the capital. Break the Dreadnought Halberd.",
+  "scroll_speed": 12,
+  "scroll_changes": [
+    {
+      "t": 62,
+      "speed": 5
+    }
+  ],
+  "background": {
+    "type": "terrain",
+    "theme": "city_dusk",
+    "ground_speed_scale": 2.5,
+    "corruption": 0.0,
+    "map_offset": [
+      0,
+      6400
+    ]
+  },
+  "music": "music.stage.frontier",
+  "boss_par_time": 110,
+  "waves": [
+    {
+      "t": 3,
+      "enemy": "enemy.frontier.gunship",
+      "count": 3,
+      "x": -30,
+      "dx": 30,
+      "dt": 0.0
+    },
+    {
+      "t": 4,
+      "enemy": "enemy.frontier.tender",
+      "count": 1,
+      "x": 0,
+      "dx": 0,
+      "dt": 0.0
+    },
+    {
+      "t": 10,
+      "enemy": "enemy.frontier.lancer",
+      "count": 8,
+      "x": -36,
+      "dx": 0,
+      "dt": 0.3,
+      "movement": "move.path.cross_right"
+    },
+    {
+      "t": 15,
+      "enemy": "enemy.frontier.carrier",
+      "count": 2,
+      "x": -24,
+      "dx": 48,
+      "dt": 0.0
+    },
+    {
+      "t": 22,
+      "enemy": "enemy.frontier.turret",
+      "count": 5,
+      "x": -36,
+      "dx": 18,
+      "dt": 0.0
+    },
+    {
+      "t": 23,
+      "enemy": "enemy.frontier.dart",
+      "count": 10,
+      "x": -36,
+      "dx": 8,
+      "dt": 0.15
+    },
+    {
+      "t": 29,
+      "enemy": "enemy.frontier.sentry",
+      "count": 2,
+      "x": -22,
+      "dx": 44,
+      "dt": 0.0
+    },
+    {
+      "t": 30,
+      "enemy": "enemy.frontier.tender",
+      "count": 2,
+      "x": -30,
+      "dx": 60,
+      "dt": 0.0
+    },
+    {
+      "t": 37,
+      "enemy": "enemy.frontier.sower",
+      "count": 4,
+      "x": -36,
+      "dx": 24,
+      "dt": 0.4
+    },
+    {
+      "t": 42,
+      "enemy": "enemy.frontier.gunship",
+      "count": 4,
+      "x": -36,
+      "dx": 24,
+      "dt": 0.0
+    },
+    {
+      "t": 44,
+      "enemy": "enemy.frontier.lancer",
+      "count": 8,
+      "x": 36,
+      "dx": 0,
+      "dt": 0.3,
+      "movement": "move.path.cross_left"
+    },
+    {
+      "t": 51,
+      "enemy": "enemy.frontier.carrier",
+      "count": 1,
+      "x": 0,
+      "dx": 0,
+      "dt": 0.0
+    },
+    {
+      "t": 52,
+      "enemy": "enemy.frontier.turret",
+      "count": 4,
+      "x": -30,
+      "dx": 20,
+      "dt": 0.0
+    },
+    {
+      "t": 66,
+      "enemy": "enemy.frontier.halberd",
+      "count": 1,
+      "x": 0,
+      "dx": 0,
+      "dt": 0.0,
+      "boss": true
+    }
+  ]
+}

@@ -51,6 +51,14 @@
     "model": {
       "type": "string",
       "x-ref": "model"
+    },
+    "pickup_radius": {
+      "type": "number",
+      "minimum": 0.1
+    },
+    "magnet_radius": {
+      "type": "number",
+      "minimum": 0
     }
   },
   "required": [

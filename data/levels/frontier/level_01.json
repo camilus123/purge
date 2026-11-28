@@ -1,14 +1,14 @@
 {
-  "_comment": "First real timeline: a short stage that ends when the last wave is destroyed or has left.",
   "name": "Coastal Approach",
+  "description": "A first sweep over the coast. Light resistance.",
   "scroll_speed": 10,
   "scroll_changes": [
     {
       "t": 30,
-      "speed": 16
+      "speed": 14
     },
     {
-      "t": 55,
+      "t": 62,
       "speed": 10
     }
   ],
@@ -22,6 +22,7 @@
       0
     ]
   },
+  "music": "music.stage.frontier",
   "waves": [
     {
       "t": 3,
@@ -60,7 +61,9 @@
       "t": 24,
       "enemy": "enemy.frontier.gunship",
       "count": 1,
-      "x": -15
+      "x": -15,
+      "dx": 0,
+      "dt": 0.0
     },
     {
       "t": 30,
@@ -73,21 +76,40 @@
     },
     {
       "t": 36,
+      "enemy": "enemy.frontier.lancer",
+      "count": 4,
+      "x": -34,
+      "dx": 0,
+      "dt": 0.45,
+      "movement": "move.path.cross_right"
+    },
+    {
+      "t": 41,
       "enemy": "enemy.frontier.dart",
-      "count": 8,
+      "count": 6,
       "x": 30,
-      "dx": -8,
+      "dx": -10,
       "dt": 0.2
     },
     {
-      "t": 42,
+      "t": 46,
       "enemy": "enemy.frontier.gunship",
       "count": 2,
       "x": -20,
-      "dx": 40
+      "dx": 40,
+      "dt": 0.0
     },
     {
-      "t": 48,
+      "t": 52,
+      "enemy": "enemy.frontier.lancer",
+      "count": 4,
+      "x": 34,
+      "dx": 0,
+      "dt": 0.45,
+      "movement": "move.path.cross_left"
+    },
+    {
+      "t": 57,
       "enemy": "enemy.frontier.drone",
       "count": 8,
       "x": 20,
@@ -96,10 +118,12 @@
       "movement": "move.path.s_curve"
     },
     {
-      "t": 56,
+      "t": 64,
       "enemy": "enemy.frontier.sentry",
       "count": 1,
-      "x": 0
+      "x": 0,
+      "dx": 0,
+      "dt": 0.0
     }
   ]
 }
