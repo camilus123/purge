@@ -56,6 +56,7 @@ var _elapsed: float = 0.0
 var _last_usec: int = 0
 var _no_save: bool = false          # settings were overridden on the command line: do not write them back
 var _test_run: bool = false         # automated run (benchmark, demo, screenshot, flow test): never touches saves or the profile
+var _look_applied: Array = []
 var _save_note: String = ""         # shown in the shop: when and where the run was last saved, or why not
 
 # Command-line modes
@@ -92,6 +93,7 @@ func _ready() -> void:
 	_build_screen()
 	get_viewport().size_changed.connect(_layout)
 	Settings.changed.connect(_on_settings_changed)
+	UiTheme.colorblind = String(Settings.values["palette"]) == "colorblind"
 	_layout()
 	_last_usec = Time.get_ticks_usec()
 
@@ -112,6 +114,7 @@ func _ready() -> void:
 	# Self-check of the save path through the real game flow, in a separate test folder: starts a
 	# new game, buys a shield, returns to the menu and reports what is on disk.
 	if OS.get_environment("PURGE_SAVE_CHECK") == "1":
+		_no_save = true   # this check must not write the player's settings
 		SaveSystem.base_dir = "user://test_saves"   # never the player's real slots
 		_on_new_game("campaign", "", "normal", 2)
 		ShopRules.buy(run, Data.items, "shield.flicker.t1")
@@ -120,6 +123,16 @@ func _ready() -> void:
 		var back := SaveSystem.load_slot(2)
 		print("SAVECHECK test_run=", _test_run, " file=", FileAccess.file_exists(SaveSystem.slot_path(2)), " credits=", back.credits if back != null else -1, " note=", _save_note)
 		SaveSystem.delete_slot(2)
+		# Rebinding: a new key takes effect, and taking another action's button swaps the two.
+		Settings.set_binding("special", "key", KEY_SPACE)
+		Settings.set_binding("fire_1", "mouse", MOUSE_BUTTON_RIGHT)
+		var space := InputEventKey.new()
+		space.physical_keycode = KEY_SPACE
+		space.pressed = true
+		print("BINDCHECK special=", Settings.binding_text("special"), " fire_1=", Settings.binding_text("fire_1"), " fire_2=", Settings.binding_text("fire_2"),
+				" space_fires_special=", space.is_action_pressed("special"), " pause_events=", InputMap.action_get_events("pause").size())
+		Settings.reset_bindings()
+		print("BINDCHECK reset fire_1=", Settings.binding_text("fire_1"), " special=", Settings.binding_text("special"))
 		# A campaign finished before the last set existed must open on that set's first stage.
 		_on_new_game("campaign", "", "normal", 2)
 		run.set_ids = ["frontier", "bloom"]
@@ -137,11 +150,13 @@ func _ready() -> void:
 
 func _parse_args() -> void:
 	for arg in OS.get_cmdline_user_args():
-		_no_save = true
+		if arg == "--windowed" or arg.begins_with("--set=") or arg.begins_with("--bench"):
+			_no_save = true
 		if arg == "--demo" or arg == "--stress" or arg == "--flow-test" or arg == "--show-pickups" \
 				or arg.begins_with("--bench") or arg.begins_with("--shot") or arg.begins_with("--screen=") \
 				or arg.begins_with("--level=") or arg.begins_with("--next-after="):
 			_test_run = true
+			_no_save = true
 		if arg == "--windowed":
 			_force_windowed = true
 		elif arg == "--demo":
@@ -373,11 +388,23 @@ func _layout() -> void:
 func _apply_display() -> void:
 	Settings.apply_display()
 	view.environment.glow_enabled = bool(Settings.values["glow"])
+	world_viewport.msaa_3d = int(Settings.values["msaa"]) as Viewport.MSAA
 	_layout()
 
 
 func _on_settings_changed() -> void:
+	UiTheme.colorblind = String(Settings.values["palette"]) == "colorblind"
 	_update_mouse_mode()
+	if view == null:
+		return
+	# Looks that depend on the settings: sprite colours (palette) and the scenery.
+	var look := [Settings.values["palette"], Settings.values["background_detail"], Settings.values["background_brightness"]]
+	if look != _look_applied:
+		var scenery_changed: bool = _look_applied.size() == 3 and (look[1] != _look_applied[1] or look[2] != _look_applied[2])
+		_look_applied = look
+		view.refresh_sprite_table()
+		if scenery_changed:
+			view.rebuild_background()
 
 
 # ---------------------------------------------------------------- modes
@@ -758,6 +785,14 @@ func _debug_screen(which: String) -> void:
 	ShopRules.buy(run, Data.items, "weapon.chaingun.t1")
 	ShopRules.buy(run, Data.items, "special.seeker.t1")
 	run.hull_damage = 35.0
+	if which.begins_with("options"):
+		# --screen=options or options1..3: the options page of the main menu on that tab.
+		run = null
+		_set_mode(Mode.MENU)
+		main_menu.show_page("settings")
+		for panel: Node in main_menu.find_children("", "SettingsPanel", true, false):
+			(panel as SettingsPanel)._show_tab(int(which.trim_prefix("options")))
+		return
 	match which:
 		"shop":
 			_open_shop()

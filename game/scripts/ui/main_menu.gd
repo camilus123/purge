@@ -75,7 +75,7 @@ func _page_home() -> Control:
 	box.add_child(_continue)
 	box.add_child(UiTheme.button("New game", func() -> void: show_page("new"), 48))
 	box.add_child(UiTheme.button("Load game", func() -> void: show_page("load"), 48))
-	box.add_child(UiTheme.button("Settings", func() -> void: show_page("settings"), 48))
+	box.add_child(UiTheme.button("Options", func() -> void: show_page("settings"), 48))
 	if OS.is_debug_build():
 		box.add_child(UiTheme.button("Test range (debug)", func() -> void: test_range_requested.emit(), 40))
 	box.add_child(UiTheme.button("Quit", func() -> void: quit_requested.emit(), 44))
@@ -223,9 +223,9 @@ func _refresh_load() -> void:
 
 
 func _page_settings() -> Control:
-	var p := _panel(520.0)
+	var p := _panel(620.0)
 	var box: VBoxContainer = p[1]
-	box.add_child(UiTheme.label("SETTINGS", 30, UiTheme.ACCENT))
+	box.add_child(UiTheme.label("OPTIONS", 30, UiTheme.ACCENT))
 	var s := SettingsPanel.new()
 	s.display_changed.connect(func() -> void: display_changed.emit())
 	box.add_child(s)

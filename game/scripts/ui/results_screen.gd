@@ -28,7 +28,7 @@ func _ready() -> void:
 	_grid.add_theme_constant_override("v_separation", 8)
 	box.add_child(_grid)
 	box.add_child(HSeparator.new())
-	_total = UiTheme.label("", 30, UiTheme.GOOD)
+	_total = UiTheme.label("", 30, UiTheme.good())
 	_total.horizontal_alignment = HORIZONTAL_ALIGNMENT_RIGHT
 	box.add_child(_total)
 	_continue = UiTheme.button("Continue", func() -> void: continue_requested.emit(), 52)
@@ -59,7 +59,7 @@ func _process(delta: float) -> void:
 		_grid.add_child(UiTheme.label(l[0], 18))
 		_grid.add_child(UiTheme.label(l[1], 18, UiTheme.DIM))
 		var amount := UiTheme.label(("+" if int(l[2]) >= 0 else "") + UiTheme.format_int(int(l[2])), 18,
-				UiTheme.GOOD if int(l[2]) > 0 else UiTheme.DIM)
+				UiTheme.good() if int(l[2]) > 0 else UiTheme.DIM)
 		amount.horizontal_alignment = HORIZONTAL_ALIGNMENT_RIGHT
 		amount.custom_minimum_size = Vector2(110, 0)
 		_grid.add_child(amount)

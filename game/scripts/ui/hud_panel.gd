@@ -20,6 +20,10 @@ const TEXT_INTERVAL := 0.1   # seconds between number/text refreshes
 
 var sim: GameSim
 var is_left: bool = true
+var _help: Label
+var _keys_shown: Array = []
+var _hint_left: Label
+var _hint_right: Label
 var power_flash: float = 0.0   # set to 1 when the split changes, fades out
 var data_errors: int = 0       # shown on the right panel when the validator found problems
 
@@ -54,6 +58,7 @@ var _title_label: Label
 
 
 func _ready() -> void:
+	Settings.changed.connect(_refresh_keys)
 	mouse_filter = Control.MOUSE_FILTER_IGNORE
 	clip_contents = true
 	var bg := ColorRect.new()
@@ -218,7 +223,10 @@ func _build_left() -> void:
 	_split_left.add_theme_font_size_override("font_size", 18)
 	_split_left.add_theme_color_override("font_color", C_SHIELD)
 	_split_right = pr[1]
-	var hint := _row("wheel down", "wheel up", null, 12)
+	var hint := _row("", "", null, 12)
+	_hint_left = hint[0]
+	_hint_right = hint[1]
+	_refresh_keys()
 	(hint[0] as Label).add_theme_font_size_override("font_size", 12)
 	(hint[0] as Label).add_theme_color_override("font_color", C_DIM)
 	_spacer(16)
@@ -230,7 +238,7 @@ func _build_left() -> void:
 	_weapon_box.add_theme_constant_override("separation", 3)
 	_column.add_child(_weapon_box)
 	_spacer(10)
-	var sr2 := _row("MMB  SPECIAL", "not fitted")
+	var sr2 := _row("SPECIAL", "not fitted")
 	_special_name = sr2[0]
 	_special_val = sr2[1]
 
@@ -251,19 +259,34 @@ func _build_right() -> void:
 	var fill := Control.new()
 	fill.size_flags_vertical = Control.SIZE_EXPAND_FILL
 	_column.add_child(fill)
-	var help := _label("\n".join([
+	_help = _label("", 13, C_DIM)
+	_help.add_theme_constant_override("line_spacing", 6)
+	_column.add_child(_help)
+	_refresh_keys()
+
+
+## Key names shown on the panel follow the bindings in the options.
+func _refresh_keys() -> void:
+	if _hint_left != null:
+		var swap: bool = Settings.values["invert_wheel"]
+		_hint_left.text = Settings.binding_text("power_weapons" if swap else "power_shields").to_lower()
+		_hint_right.text = Settings.binding_text("power_shields" if swap else "power_weapons").to_lower()
+		var keys := [Settings.binding_text("fire_1"), Settings.binding_text("fire_2"), Settings.binding_text("special")]
+		if keys != _keys_shown:
+			_keys_shown = keys
+			refresh_loadout()
+	if _help == null:
+		return
+	var lines := [
 		"Mouse  -  fly",
-		"LMB / RMB  -  weapon 1 / weapon 2",
-		"Wheel  -  shift power",
-		"MMB  -  special",
-		"Esc  -  pause and settings",
+		"%s / %s  -  weapon 1 / weapon 2" % [Settings.binding_text("fire_1"), Settings.binding_text("fire_2")],
+		"%s  -  special" % Settings.binding_text("special"),
+		"Esc  -  pause and options",
 		"F3  -  performance overlay",
-		"",
-		"Debug: F4 stress test, F5 invincible,",
-		"F6 reload data, PgUp / PgDn change level",
-	]), 13, C_DIM)
-	help.add_theme_constant_override("line_spacing", 6)
-	_column.add_child(help)
+	]
+	if OS.is_debug_build():
+		lines.append_array(["", "Debug: F4 stress test, F5 invincible,", "F6 reload data, PgUp / PgDn change level"])
+	_help.text = "\n".join(lines)
 
 
 ## Rebuilds the parts that depend on the equipped items. Call after a loadout change.
@@ -273,7 +296,7 @@ func refresh_loadout() -> void:
 	for c in _weapon_box.get_children():
 		c.queue_free()
 	_weapon_rows.clear()
-	var buttons := ["LMB", "RMB"]
+	var buttons := [Settings.binding_text("fire_1"), Settings.binding_text("fire_2")]
 	for i in 2:
 		var wp := sim.player.weapons[i]
 		var title := "%s  %s" % [buttons[i], wp.name.to_upper() if wp != null else "(empty)"]
@@ -289,7 +312,7 @@ func refresh_loadout() -> void:
 		_weapon_box.add_child(note)
 		_weapon_rows.append([r[0], r[1], bar, note])
 	var sp := sim.player.special
-	_special_name.text = "MMB  " + (sp.name.to_upper() if sp != null else "SPECIAL")
+	_special_name.text = Settings.binding_text("special") + "  " + (sp.name.to_upper() if sp != null else "SPECIAL")
 	_shield_name.text = "SHIELD  " + sim.player.shield_name.to_upper()
 	_reactor_val.text = "%d MW" % int(sim.player.reactor_output)
 	_text_timer = 0.0

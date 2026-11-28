@@ -17,7 +17,7 @@ func _ready() -> void:
 
 
 func reload() -> void:
-	manifest = {"models": {}, "sprites": {}, "sounds": {}, "shield_visuals": {}}
+	manifest = {"models": {}, "sprites": {}, "sounds": {}, "shield_visuals": {}, "palettes": {}}
 	_merge(DataStore.read_json(Data.root_dir.path_join("data/assets.json")))
 	var mod_path := Data.root_dir.path_join("mods/assets.json")
 	if FileAccess.file_exists(mod_path):
@@ -100,6 +100,13 @@ func _load_model(id: String) -> Variant:
 func sprite(id: String) -> Dictionary:
 	var sprites: Dictionary = manifest["sprites"]
 	if sprites.has(id):
+		# The chosen palette (options, accessibility) may override parts of a sprite's look.
+		var palette: Dictionary = (manifest["palettes"] as Dictionary).get(String(Settings.values["palette"]), {})
+		var swap: Dictionary = palette.get("sprites", {})
+		if swap.has(id):
+			var merged: Dictionary = (sprites[id] as Dictionary).duplicate()
+			merged.merge(swap[id], true)
+			return merged
 		return sprites[id]
 	_warn_once("sprite:" + id, "No sprite entry for asset id '%s', using placeholder" % id)
 	return FALLBACK_SPRITE

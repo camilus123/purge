@@ -120,7 +120,7 @@ func _build_left() -> Control:
 	box.add_child(UiTheme.label("LOADOUT", 16, UiTheme.DIM))
 	for s: String in ["weapon1", "weapon2", "special", "shield", "reactor", "armor"]:
 		var slot_name := s
-		box.add_child(UiTheme.label(SLOT_TITLES[s], 13, UiTheme.DIM))
+		box.add_child(UiTheme.label(_slot_title(s), 13, UiTheme.DIM))
 		var b := UiTheme.button("", func() -> void: _select_slot(slot_name), 34)
 		b.alignment = HORIZONTAL_ALIGNMENT_LEFT
 		b.add_theme_font_size_override("font_size", 15)
@@ -237,7 +237,7 @@ func _select_slot(slot: String) -> void:
 func set_save_note(text: String) -> void:
 	if _save_label != null:
 		_save_label.text = text
-		_save_label.add_theme_color_override("font_color", UiTheme.BAD if text.contains("FAILED") or text.begins_with("Not") else UiTheme.DIM)
+		_save_label.add_theme_color_override("font_color", UiTheme.bad() if text.contains("FAILED") or text.begins_with("Not") else UiTheme.DIM)
 
 
 func _flash(text: String) -> void:
@@ -335,7 +335,14 @@ func _refresh_details() -> void:
 
 
 func _short(slot: String) -> String:
-	return {"weapon1": "on LMB", "weapon2": "on RMB"}.get(slot, "")
+	return {"weapon1": "on " + Settings.binding_text("fire_1"), "weapon2": "on " + Settings.binding_text("fire_2")}.get(slot, "")
+
+
+## Slot heading with the key it is bound to.
+func _slot_title(slot: String) -> String:
+	var action: String = {"weapon1": "fire_1", "weapon2": "fire_2", "special": "special"}.get(slot, "")
+	var title := String(SLOT_TITLES[slot]).get_slice(" (", 0)
+	return "%s (%s)" % [title, Settings.binding_text(action)] if action != "" else title
 
 
 func _action(text: String, cb: Callable) -> Button:

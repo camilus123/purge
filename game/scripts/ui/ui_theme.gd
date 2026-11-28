@@ -12,6 +12,18 @@ const BAD := Color(1.0, 0.35, 0.3)
 const WARN := Color(1.0, 0.75, 0.3)
 
 
+static var colorblind: bool = false   # set from the options by main.gd
+
+
+## Good and bad as colours; the colour-blind palette uses blue and orange instead of green and red.
+static func good() -> Color:
+	return Color(0.4, 0.75, 1.0) if colorblind else GOOD
+
+
+static func bad() -> Color:
+	return Color(1.0, 0.62, 0.1) if colorblind else BAD
+
+
 static func box(fill: Color, border: Color = Color(0, 0, 0, 0), width: int = 0, radius: int = 4, pad: float = 10.0) -> StyleBoxFlat:
 	var s := StyleBoxFlat.new()
 	s.bg_color = fill
