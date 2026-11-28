@@ -11,6 +11,14 @@ uniform vec3 atmosphere : source_color = vec3(0.3, 0.6, 1.0);
 uniform float spin = 0.0;
 uniform float cloud_shift = 0.0;
 uniform float sea_level = 0.52;
+// Optional photographs wrapped round the globe (2:1 world maps). Without them the planet is painted.
+uniform bool use_surface_map = false;
+uniform sampler2D surface_map : source_color, filter_linear_mipmap, repeat_enable;
+uniform bool use_cloud_map = false;
+uniform sampler2D cloud_map : source_color, filter_linear_mipmap, repeat_enable;
+uniform bool use_night_map = false;
+uniform sampler2D night_map : source_color, filter_linear_mipmap, repeat_enable;
+uniform float map_brightness = 1.0;
 
 varying vec3 v_obj;
 varying vec3 v_world_n;
@@ -48,6 +56,19 @@ vec3 rot_y(vec3 p, float a) {
 	return vec3(c * p.x + s * p.z, p.y, -s * p.x + c * p.z);
 }
 
+// Longitude and latitude of a point on the unit sphere, as texture coordinates of a world map.
+vec2 globe_uv(vec3 p) {
+	return vec2(atan(p.z, p.x) / 6.2831853 + 0.5, 1.0 - acos(clamp(p.y, -1.0, 1.0)) / 3.14159265);
+}
+
+// Samples a world map without the streak that the jump in longitude would otherwise cause.
+vec4 globe_sample(sampler2D map, vec2 uv) {
+	vec2 alt = vec2(fract(uv.x + 0.5) - 0.5, uv.y);
+	vec2 dx = abs(dFdx(uv.x)) < abs(dFdx(alt.x)) ? dFdx(uv) : dFdx(alt);
+	vec2 dy = abs(dFdy(uv.x)) < abs(dFdy(alt.x)) ? dFdy(uv) : dFdy(alt);
+	return textureGrad(map, uv, dx, dy);
+}
+
 void vertex() {
 	v_obj = normalize(VERTEX);
 	v_world_n = normalize((MODEL_MATRIX * vec4(NORMAL, 0.0)).xyz);
@@ -63,6 +84,18 @@ void fragment() {
 	vec3 surface = mix(mix(ocean, ground, land), vec3(0.55, 0.58, 0.62), polar);
 
 	float clouds = smoothstep(0.58, 0.82, fbm(rot_y(p, cloud_shift) * 5.0 + 20.0));
+	vec3 night = vec3(0.0);
+	if (use_surface_map) {
+		surface = globe_sample(surface_map, globe_uv(p)).rgb * map_brightness;
+		// A photograph usually has no clouds in it; the painted ones are thinned so the land shows.
+		clouds *= 0.55;
+		if (use_night_map) {
+			night = globe_sample(night_map, globe_uv(p)).rgb;
+		}
+	}
+	if (use_cloud_map) {
+		clouds = globe_sample(cloud_map, globe_uv(rot_y(p, cloud_shift))).r;
+	}
 	surface = mix(surface, vec3(0.8), clouds * 0.6);
 
 	vec3 n = normalize(v_world_n);
@@ -71,6 +104,7 @@ void fragment() {
 	// City lights on the night side, only on land without cloud cover.
 	float cities = 0.0;
 	vec3 col = surface * (day * 1.05 + 0.015) + vec3(1.0, 0.75, 0.4) * cities * 0.2;
+	col += night * (1.0 - day) * (1.0 - clouds * 0.7) * 1.6;
 
 	float fres = pow(1.0 - clamp(dot(normalize(NORMAL), normalize(VIEW)), 0.0, 1.0), 2.5);
 	col += atmosphere * fres * (day * 1.4 + 0.05);

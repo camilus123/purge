@@ -10,6 +10,7 @@ var manifest: Dictionary = {}
 var _model_cache: Dictionary = {}   # id -> Mesh or PackedScene-like Node3D template
 var _sound_cache: Dictionary = {}   # id -> AudioStream or String (synth name)
 var _warned: Dictionary = {}
+var _texture_cache: Dictionary = {}  # id -> Texture2D or null
 
 
 func _ready() -> void:
@@ -17,7 +18,7 @@ func _ready() -> void:
 
 
 func reload() -> void:
-	manifest = {"models": {}, "sprites": {}, "sounds": {}, "shield_visuals": {}, "palettes": {}}
+	manifest = {"models": {}, "sprites": {}, "sounds": {}, "shield_visuals": {}, "palettes": {}, "textures": {}}
 	_merge(DataStore.read_json(Data.root_dir.path_join("data/assets.json")))
 	var mod_path := Data.root_dir.path_join("mods/assets.json")
 	if FileAccess.file_exists(mod_path):
@@ -27,6 +28,7 @@ func reload() -> void:
 			(node as Node).queue_free()
 	_model_cache.clear()
 	_sound_cache.clear()
+	_texture_cache.clear()
 	_warned.clear()
 
 
@@ -116,6 +118,32 @@ func shield_color(id: String) -> Color:
 	var entry: Dictionary = (manifest["shield_visuals"] as Dictionary).get(id, {})
 	var c: Array = entry.get("color", [0.25, 0.6, 1.0])
 	return Color(c[0], c[1], c[2])
+
+
+# ---------------------------------------------------------------- textures
+
+## An image from the manifest as a texture with mipmaps (.jpg, .png or .webp), or null when the
+## id is empty, unknown or its file is missing; callers fall back to their painted look.
+func texture(id: String) -> Texture2D:
+	if id == "":
+		return null
+	if _texture_cache.has(id):
+		return _texture_cache[id]
+	var result: Texture2D = null
+	var entry: Dictionary = (manifest["textures"] as Dictionary).get(id, {})
+	if entry.is_empty():
+		_warn_once("texture:" + id, "No texture entry for asset id '%s'" % id)
+	else:
+		var path := _file_path(String(entry.get("file", "")))
+		if FileAccess.file_exists(path):
+			var img := Image.load_from_file(path)
+			if img != null and not img.is_empty():
+				img.generate_mipmaps()
+				result = ImageTexture.create_from_image(img)
+		if result == null:
+			_warn_once("texture:" + id, "Texture file for '%s' could not be loaded (%s), using the painted look" % [id, path])
+	_texture_cache[id] = result
+	return result
 
 
 # ---------------------------------------------------------------- sounds

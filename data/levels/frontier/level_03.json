@@ -10,7 +10,8 @@
   ],
   "background": {
     "type": "orbit",
-    "theme": "shipyard"
+    "theme": "shipyard",
+    "planet_texture": "tex.planet.surface"
   },
   "music": "music.stage.frontier",
   "boss_par_time": 75,

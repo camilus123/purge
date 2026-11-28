@@ -130,6 +130,24 @@
     },
     "palettes": {
       "type": "object"
+    },
+    "textures": {
+      "type": "object",
+      "additionalProperties": {
+        "type": "object",
+        "properties": {
+          "file": {
+            "type": "string"
+          },
+          "_comment": {
+            "type": "string"
+          }
+        },
+        "required": [
+          "file"
+        ],
+        "additionalProperties": false
+      }
     }
   },
   "required": [

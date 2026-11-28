@@ -202,6 +202,21 @@ To use your own music, put the files in `mods/audio/` and add to `mods/assets.js
 The music ids are `music.menu`, `music.shop`, `music.boss`, `music.stage.frontier`,
 `music.stage.bloom` and `music.stage.pyre`. Tracks loop from end to start, so cut them to loop.
 
+### Put a photograph on the planet
+
+Orbit backgrounds can wrap a world map round the planet. The image must be equirectangular: the
+whole globe unwrapped into a rectangle twice as wide as it is high, north at the top (NASA's Blue
+Marble maps are in this form). JPEG, PNG or WebP; 4096x2048 or 5400x2700 is plenty.
+
+1. Put the file in `assets/textures/` (or `mods/textures/`).
+2. Name it in the manifest: `"textures": { "tex.planet.surface": { "file": "assets/textures/earth.jpg" } }`
+3. Use it in a level: `"background": { "type": "orbit", "theme": "asteroids", "planet_texture": "tex.planet.surface" }`
+
+Optional keys in the background: `planet_clouds` (a greyscale cloud map, drifts slowly),
+`planet_night` (city lights, shown on the dark side), `planet_latitude` (which latitude passes
+under the ship, default 25), `planet_longitude` (where the flight starts, in degrees) and
+`planet_brightness`. If a file is missing the planet is painted by the shader instead.
+
 ### Colour palettes
 
 `palettes` in the manifest lists alternative looks the player can pick under Options,

@@ -63,6 +63,25 @@
           },
           "minItems": 2,
           "maxItems": 2
+        },
+        "planet_texture": {
+          "type": "string",
+          "x-ref": "texture"
+        },
+        "planet_clouds": {
+          "type": "string",
+          "x-ref": "texture"
+        },
+        "planet_night": {
+          "type": "string",
+          "x-ref": "texture"
+        },
+        "planet_brightness": {
+          "type": "number",
+          "minimum": 0
+        },
+        "planet_longitude": {
+          "type": "number"
         }
       },
       "required": [

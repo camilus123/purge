@@ -1,5 +1,10 @@
 # Changelog
 
+## Planet from a photograph (2026-11-29)
+- Orbit stages can wrap a 2:1 world-map image round the planet (`planet_texture` in the level's
+  background, a `textures` entry in the asset manifest), with optional cloud and night-light maps.
+  Without the image the planet is painted as before.
+
 ## Visual pass 1: materials, lighting, explosions (2026-11-29)
 - The built-in models have surface detail worked out from their shape, with no textures: plated
   hulls with panel seams, scuffed paint and hatches (Frontier and the player), wet veined tissue

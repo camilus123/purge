@@ -811,5 +811,10 @@
         }
       }
     }
+  },
+  "textures": {
+    "tex.planet.surface": {
+      "file": "assets/textures/earth.jpg"
+    }
   }
 }

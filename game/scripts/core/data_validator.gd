@@ -71,7 +71,7 @@ func summary() -> String:
 # ---------------------------------------------------------------- registries
 
 func _build_registries() -> void:
-	for kind: String in ["tech", "enemy", "movement", "attack", "damage_type", "model", "sprite", "sound", "shield_visual"]:
+	for kind: String in ["tech", "enemy", "movement", "attack", "damage_type", "model", "sprite", "sound", "shield_visual", "texture"]:
 		_refs[kind] = {}
 	for id: String in _ds.items:
 		var src: String = _ds.item_source.get(id, "")
@@ -85,7 +85,7 @@ func _build_registries() -> void:
 	for t: Variant in _ds.load_dict("tech/power_model.json").get("damage_types", []):
 		_refs["damage_type"][t] = true
 	var manifest := _load_manifest()
-	for pair: Array in [["models", "model"], ["sprites", "sprite"], ["sounds", "sound"], ["shield_visuals", "shield_visual"]]:
+	for pair: Array in [["models", "model"], ["sprites", "sprite"], ["sounds", "sound"], ["shield_visuals", "shield_visual"], ["textures", "texture"]]:
 		var section: Variant = manifest.get(pair[0], {})
 		if section is Dictionary:
 			for id: String in section:
@@ -157,7 +157,7 @@ func _check_enemy_file(rel: String) -> void:
 func _check_assets() -> void:
 	_check_file("assets.json", "assets")
 	var manifest := _load_manifest()
-	for section: String in ["models", "sounds"]:
+	for section: String in ["models", "sounds", "textures"]:
 		var entries: Variant = manifest.get(section, {})
 		if not (entries is Dictionary):
 			continue
@@ -166,7 +166,7 @@ func _check_assets() -> void:
 			if entry is Dictionary and entry.has("file"):
 				var rel: String = entry["file"]
 				if not FileAccess.file_exists(_ds.root_dir.path_join(rel)) and not FileAccess.file_exists(_ds.root_dir.path_join("mods").path_join(rel)):
-					warnings.append("assets: %s '%s': file '%s' not found, the placeholder will be used" % [section, id, rel])
+					warnings.append("assets: %s '%s': file '%s' not found, the built-in stand-in will be used" % [section, id, rel])
 
 
 # ---------------------------------------------------------------- schema checking
