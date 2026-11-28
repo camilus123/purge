@@ -13,7 +13,7 @@ const TRIANGLE := 3
 func _init() -> void:
 	var out_dir := DataStore.find_root().path_join("assets/audio")
 	DirAccess.make_dir_recursive_absolute(out_dir)
-	for name: String in ["music_menu", "music_stage", "music_bloom", "music_boss"]:
+	for name: String in ["music_menu", "music_stage", "music_bloom", "music_pyre", "music_boss"]:
 		var t0 := Time.get_ticks_msec()
 		var w := _compose(name)
 		var path := out_dir.path_join(name + ".wav")
@@ -96,6 +96,10 @@ func _compose(name: String) -> AudioStreamWAV:
 		# Slower and uneasy: diminished and minor chords a semitone apart.
 		bpm = 108.0
 		chords = [[0, 3, 6], [-1, 2, 6], [0, 3, 7], [-4, -1, 3]]
+	elif name == "music_pyre":
+		# Heavy and marching: a Phrygian step down and back.
+		bpm = 138.0
+		chords = [[0, 3, 7], [1, 4, 8], [-2, 1, 5], [0, 3, 7]]
 	elif name == "music_boss":
 		bpm = 150.0
 		chords = [[0, 3, 7], [1, 5, 8], [0, 3, 7], [-2, 1, 5]]       # Am, Bb, Am, Gm: darker

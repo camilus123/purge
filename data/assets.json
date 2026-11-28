@@ -81,6 +81,45 @@
     },
     "enemy.bloom.root_mind": {
       "placeholder": "bloom_root_mind"
+    },
+    "enemy.pyre.ember": {
+      "placeholder": "pyre_ember"
+    },
+    "enemy.pyre.imp": {
+      "placeholder": "pyre_imp"
+    },
+    "enemy.pyre.reaver": {
+      "placeholder": "pyre_reaver"
+    },
+    "enemy.pyre.turret": {
+      "placeholder": "pyre_turret"
+    },
+    "enemy.pyre.hulk": {
+      "placeholder": "pyre_hulk"
+    },
+    "enemy.pyre.caller": {
+      "placeholder": "pyre_caller"
+    },
+    "enemy.pyre.engine": {
+      "placeholder": "pyre_engine"
+    },
+    "enemy.pyre.gate_brazier": {
+      "placeholder": "pyre_gate_brazier"
+    },
+    "enemy.pyre.gatekeeper": {
+      "placeholder": "pyre_gatekeeper"
+    },
+    "enemy.pyre.king_horn": {
+      "placeholder": "pyre_king_horn"
+    },
+    "enemy.pyre.king_fist": {
+      "placeholder": "pyre_king_fist"
+    },
+    "enemy.pyre.king_rift": {
+      "placeholder": "pyre_king_rift"
+    },
+    "enemy.pyre.furnace_king": {
+      "placeholder": "pyre_furnace_king"
     }
   },
   "sprites": {
@@ -425,6 +464,40 @@
       "length": 10.4,
       "core": 0.01,
       "alpha": 0.42
+    },
+    "proj.pyre.bolt": {
+      "color": [
+        0.8,
+        0.25,
+        1.0
+      ],
+      "intensity": 2.6,
+      "width": 2.6,
+      "length": 3.6,
+      "core": 0.4
+    },
+    "proj.pyre.seeker": {
+      "color": [
+        0.3,
+        1.0,
+        1.0
+      ],
+      "intensity": 2.8,
+      "width": 2.8,
+      "length": 4.4,
+      "core": 0.4
+    },
+    "proj.pyre.fire": {
+      "color": [
+        1.0,
+        0.2,
+        0.05
+      ],
+      "intensity": 1.2,
+      "width": 11.2,
+      "length": 11.2,
+      "core": 0.01,
+      "alpha": 0.45
     }
   },
   "sounds": {
@@ -521,6 +594,10 @@
     },
     "music.stage.bloom": {
       "file": "assets/audio/music_bloom.wav",
+      "volume": 1.0
+    },
+    "music.stage.pyre": {
+      "file": "assets/audio/music_pyre.wav",
       "volume": 1.0
     }
   },

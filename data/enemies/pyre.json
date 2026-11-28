@@ -1,0 +1,621 @@
+{
+  "_comment": "Set 3 enemies: demonic technology. Heavy units resist kinetic and explosive damage; energy weapons and railguns (armor_pierce) get through.",
+  "items": [
+    {
+      "id": "enemy.pyre.ember",
+      "name": "Ember",
+      "description": "A burning thing that throws itself at the ship.",
+      "faction": "pyre",
+      "hp": 26,
+      "resist": {
+        "energy": 0.0,
+        "kinetic": 0.1,
+        "explosive": 0.1
+      },
+      "collision_damage": 22,
+      "speed": 60,
+      "radius": 1.9,
+      "credits": 10,
+      "movement": "move.dive.fast",
+      "attacks": [],
+      "model": "enemy.pyre.ember"
+    },
+    {
+      "id": "enemy.pyre.imp",
+      "name": "Cinder Imp",
+      "description": "Flesh and steel on a jetpack. Fast, erratic, fires short bursts.",
+      "faction": "pyre",
+      "hp": 70,
+      "resist": {
+        "energy": 0.0,
+        "kinetic": 0.1,
+        "explosive": 0.1
+      },
+      "collision_damage": 40,
+      "speed": 46,
+      "radius": 2.5,
+      "credits": 30,
+      "movement": "move.imp",
+      "attacks": [
+        "atk.pyre.burst"
+      ],
+      "model": "enemy.pyre.imp",
+      "drops": [
+        {
+          "type": "credits",
+          "value": 20,
+          "chance": 0.12
+        }
+      ]
+    },
+    {
+      "id": "enemy.pyre.reaver",
+      "name": "Horned Reaver",
+      "description": "Gunship with a fan of bolts and hellfire that follows you.",
+      "faction": "pyre",
+      "hp": 520,
+      "resist": {
+        "energy": 0.0,
+        "kinetic": 0.3,
+        "explosive": 0.3
+      },
+      "collision_damage": 50,
+      "speed": 28,
+      "radius": 5.2,
+      "credits": 190,
+      "movement": "move.swoop_hold",
+      "attacks": [
+        "atk.pyre.fan5",
+        "atk.pyre.homing"
+      ],
+      "model": "enemy.pyre.reaver",
+      "hitboxes": [
+        [
+          0,
+          0,
+          4.4
+        ],
+        [
+          -4.0,
+          0.5,
+          2.4
+        ],
+        [
+          4.0,
+          0.5,
+          2.4
+        ]
+      ],
+      "drops": [
+        {
+          "type": "credits",
+          "value": 70,
+          "chance": 0.5
+        },
+        {
+          "type": "repair",
+          "value": 15,
+          "chance": 0.3
+        }
+      ]
+    },
+    {
+      "id": "enemy.pyre.turret",
+      "name": "Hellfire Turret",
+      "description": "Iron emplacement. Launches homing hellfire; its plating laughs at bullets and blasts.",
+      "faction": "pyre",
+      "hp": 360,
+      "resist": {
+        "energy": -0.1,
+        "kinetic": 0.6,
+        "explosive": 0.6
+      },
+      "collision_damage": 50,
+      "speed": 30,
+      "radius": 3.4,
+      "credits": 130,
+      "movement": "move.straight",
+      "attacks": [
+        "atk.pyre.homing"
+      ],
+      "model": "enemy.pyre.turret",
+      "drops": [
+        {
+          "type": "credits",
+          "value": 40,
+          "chance": 0.4
+        }
+      ]
+    },
+    {
+      "id": "enemy.pyre.hulk",
+      "name": "Iron Hulk",
+      "description": "Walking armor. Energy weapons and railguns get through; almost nothing else does. Leaves fire where it aims.",
+      "faction": "pyre",
+      "hp": 1500,
+      "resist": {
+        "energy": -0.1,
+        "kinetic": 0.6,
+        "explosive": 0.6
+      },
+      "collision_damage": 80,
+      "speed": 16,
+      "radius": 6.0,
+      "credits": 380,
+      "movement": "move.straight",
+      "attacks": [
+        "atk.pyre.wall",
+        "atk.pyre.fire"
+      ],
+      "model": "enemy.pyre.hulk",
+      "hitboxes": [
+        [
+          0,
+          0,
+          5.4
+        ],
+        [
+          0,
+          -5,
+          4.0
+        ],
+        [
+          0,
+          5,
+          4.0
+        ],
+        [
+          -5,
+          0,
+          3.0
+        ],
+        [
+          5,
+          0,
+          3.0
+        ]
+      ],
+      "drops": [
+        {
+          "type": "credits",
+          "value": 120,
+          "chance": 0.8
+        },
+        {
+          "type": "shield",
+          "value": 60,
+          "chance": 0.4
+        }
+      ]
+    },
+    {
+      "id": "enemy.pyre.caller",
+      "name": "Rift Caller",
+      "description": "Opens rifts that pour out Imps for as long as it lives. Kill it first.",
+      "faction": "pyre",
+      "hp": 340,
+      "resist": {
+        "energy": 0.0,
+        "kinetic": 0.1,
+        "explosive": 0.1
+      },
+      "collision_damage": 40,
+      "speed": 26,
+      "radius": 3.8,
+      "credits": 200,
+      "movement": "move.hold.top",
+      "attacks": [
+        "atk.spawn.imps"
+      ],
+      "model": "enemy.pyre.caller",
+      "drops": [
+        {
+          "type": "credits",
+          "value": 80,
+          "chance": 0.7
+        },
+        {
+          "type": "ammo",
+          "value": 1,
+          "chance": 0.5
+        }
+      ]
+    },
+    {
+      "id": "enemy.pyre.engine",
+      "name": "Chained War-Engine",
+      "description": "Two engines dragging a chain between them, circling and burning the ground.",
+      "faction": "pyre",
+      "hp": 1300,
+      "resist": {
+        "energy": -0.1,
+        "kinetic": 0.6,
+        "explosive": 0.6
+      },
+      "collision_damage": 80,
+      "speed": 24,
+      "radius": 5.0,
+      "credits": 420,
+      "movement": "move.circle.wide",
+      "attacks": [
+        "atk.pyre.ring",
+        "atk.pyre.fire"
+      ],
+      "model": "enemy.pyre.engine",
+      "hitboxes": [
+        [
+          -9,
+          0,
+          4.6
+        ],
+        [
+          9,
+          0,
+          4.6
+        ],
+        [
+          -4.5,
+          0,
+          2.0
+        ],
+        [
+          0,
+          0,
+          2.0
+        ],
+        [
+          4.5,
+          0,
+          2.0
+        ]
+      ],
+      "drops": [
+        {
+          "type": "credits",
+          "value": 140,
+          "chance": 1.0
+        },
+        {
+          "type": "repair",
+          "value": 20,
+          "chance": 0.4
+        }
+      ]
+    },
+    {
+      "id": "enemy.pyre.gate_brazier",
+      "name": "Gate Brazier",
+      "description": "A burning eye on the Gatekeeper's wall.",
+      "faction": "pyre",
+      "hp": 760,
+      "resist": {
+        "energy": -0.1,
+        "kinetic": 0.6,
+        "explosive": 0.6
+      },
+      "collision_damage": 50,
+      "speed": 0,
+      "radius": 3.4,
+      "credits": 120,
+      "movement": "move.straight",
+      "attacks": [
+        "atk.pyre.homing"
+      ],
+      "model": "enemy.pyre.gate_brazier"
+    },
+    {
+      "id": "enemy.pyre.gatekeeper",
+      "name": "The Gatekeeper",
+      "description": "The fortress gate itself, awake. Put out its four braziers to break the wards on its core.",
+      "faction": "pyre",
+      "hp": 8200,
+      "resist": {
+        "energy": -0.1,
+        "kinetic": 0.6,
+        "explosive": 0.6
+      },
+      "collision_damage": 110,
+      "speed": 20,
+      "radius": 10.0,
+      "credits": 2000,
+      "movement": "move.pyre.hold",
+      "attacks": [
+        "atk.pyre.wall",
+        "atk.pyre.fire"
+      ],
+      "model": "enemy.pyre.gatekeeper",
+      "stays": true,
+      "protected_mult": 0.25,
+      "parts": [
+        {
+          "enemy": "enemy.pyre.gate_brazier",
+          "x": -20,
+          "y": 3
+        },
+        {
+          "enemy": "enemy.pyre.gate_brazier",
+          "x": 20,
+          "y": 3
+        },
+        {
+          "enemy": "enemy.pyre.gate_brazier",
+          "x": -10,
+          "y": -6
+        },
+        {
+          "enemy": "enemy.pyre.gate_brazier",
+          "x": 10,
+          "y": -6
+        }
+      ],
+      "phases": [
+        {
+          "hp_below": 0.5,
+          "attacks": [
+            "atk.pyre.spiral",
+            "atk.pyre.fire3",
+            "atk.spawn.embers"
+          ],
+          "movement": "move.pyre.rage"
+        }
+      ],
+      "hitboxes": [
+        [
+          0,
+          0,
+          9.0
+        ],
+        [
+          -9,
+          0,
+          7.0
+        ],
+        [
+          9,
+          0,
+          7.0
+        ],
+        [
+          -18,
+          1,
+          6.0
+        ],
+        [
+          18,
+          1,
+          6.0
+        ],
+        [
+          -10,
+          -6,
+          4.0
+        ],
+        [
+          10,
+          -6,
+          4.0
+        ],
+        [
+          0,
+          8,
+          5.0
+        ]
+      ],
+      "drops": [
+        {
+          "type": "repair",
+          "value": 50,
+          "chance": 1.0
+        },
+        {
+          "type": "credits",
+          "value": 600,
+          "chance": 1.0
+        }
+      ]
+    },
+    {
+      "id": "enemy.pyre.king_horn",
+      "name": "Furnace Horn",
+      "description": "Spirals of bolts pour from it.",
+      "faction": "pyre",
+      "hp": 1100,
+      "resist": {
+        "energy": -0.1,
+        "kinetic": 0.6,
+        "explosive": 0.6
+      },
+      "collision_damage": 50,
+      "speed": 0,
+      "radius": 3.4,
+      "credits": 160,
+      "movement": "move.straight",
+      "attacks": [
+        "atk.pyre.spiral"
+      ],
+      "model": "enemy.pyre.king_horn"
+    },
+    {
+      "id": "enemy.pyre.king_fist",
+      "name": "Furnace Fist",
+      "description": "It hurls hellfire that hunts.",
+      "faction": "pyre",
+      "hp": 1300,
+      "resist": {
+        "energy": -0.1,
+        "kinetic": 0.6,
+        "explosive": 0.6
+      },
+      "collision_damage": 60,
+      "speed": 0,
+      "radius": 3.8,
+      "credits": 180,
+      "movement": "move.straight",
+      "attacks": [
+        "atk.pyre.homing.volley"
+      ],
+      "model": "enemy.pyre.king_fist"
+    },
+    {
+      "id": "enemy.pyre.king_rift",
+      "name": "Throne Rift",
+      "description": "A rift held open at the King's back. Imps keep coming until it closes.",
+      "faction": "pyre",
+      "hp": 900,
+      "resist": {
+        "energy": 0.0,
+        "kinetic": 0.1,
+        "explosive": 0.1
+      },
+      "collision_damage": 40,
+      "speed": 0,
+      "radius": 3.4,
+      "credits": 160,
+      "movement": "move.straight",
+      "attacks": [
+        "atk.spawn.imps"
+      ],
+      "model": "enemy.pyre.king_rift"
+    },
+    {
+      "id": "enemy.pyre.furnace_king",
+      "name": "The Furnace King",
+      "description": "Lord of the Pyre: a furnace the size of a citadel wearing a crown. Break its horns and fists and close the rift, then quench the heart.",
+      "faction": "pyre",
+      "hp": 18000,
+      "resist": {
+        "energy": -0.1,
+        "kinetic": 0.6,
+        "explosive": 0.6
+      },
+      "collision_damage": 130,
+      "speed": 16,
+      "radius": 12.0,
+      "credits": 8000,
+      "movement": "move.pyre.hold",
+      "attacks": [
+        "atk.pyre.ring",
+        "atk.pyre.fire"
+      ],
+      "model": "enemy.pyre.furnace_king",
+      "stays": true,
+      "protected_mult": 0.15,
+      "parts": [
+        {
+          "enemy": "enemy.pyre.king_horn",
+          "x": -8,
+          "y": -12
+        },
+        {
+          "enemy": "enemy.pyre.king_horn",
+          "x": 8,
+          "y": -12
+        },
+        {
+          "enemy": "enemy.pyre.king_fist",
+          "x": -22,
+          "y": 4
+        },
+        {
+          "enemy": "enemy.pyre.king_fist",
+          "x": 22,
+          "y": 4
+        },
+        {
+          "enemy": "enemy.pyre.king_rift",
+          "x": 0,
+          "y": -16
+        }
+      ],
+      "phases": [
+        {
+          "hp_below": 0.7,
+          "attacks": [
+            "atk.pyre.ring",
+            "atk.pyre.fire3",
+            "atk.pyre.homing"
+          ]
+        },
+        {
+          "hp_below": 0.4,
+          "attacks": [
+            "atk.pyre.spiral",
+            "atk.pyre.fire3",
+            "atk.pyre.homing.volley",
+            "atk.spawn.embers"
+          ],
+          "movement": "move.pyre.rage"
+        },
+        {
+          "hp_below": 0.15,
+          "attacks": [
+            "atk.pyre.spiral",
+            "atk.pyre.ring",
+            "atk.pyre.fire3",
+            "atk.pyre.homing.volley"
+          ],
+          "movement": "move.pyre.rage"
+        }
+      ],
+      "hitboxes": [
+        [
+          0,
+          0,
+          11.0
+        ],
+        [
+          0,
+          10,
+          6.5
+        ],
+        [
+          0,
+          -10,
+          8.0
+        ],
+        [
+          -11,
+          2,
+          6.0
+        ],
+        [
+          11,
+          2,
+          6.0
+        ],
+        [
+          -19,
+          3,
+          5.5
+        ],
+        [
+          19,
+          3,
+          5.5
+        ],
+        [
+          -8,
+          -12,
+          4.2
+        ],
+        [
+          8,
+          -12,
+          4.2
+        ],
+        [
+          0,
+          -16,
+          4.0
+        ]
+      ],
+      "drops": [
+        {
+          "type": "credits",
+          "value": 1500,
+          "chance": 1.0
+        }
+      ]
+    }
+  ]
+}

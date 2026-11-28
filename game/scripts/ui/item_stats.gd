@@ -76,6 +76,8 @@ static func _weapon(item: Dictionary, out: Array) -> void:
 				out.append(["Fire before overheating", secs, "%.1f s" % secs, true])
 			if float(item.get("spin_up", 0)) > 0.0:
 				out.append(["Spin-up", float(item.get("spin_up", 0)), "%.2f s" % float(item.get("spin_up", 0)), false])
+	if float(item.get("armor_pierce", 0)) > 0.0:
+		out.append(["Ignores armor", float(item.get("armor_pierce", 0)), _pct(item.get("armor_pierce", 0)), true])
 	if int(item.get("pierce", 0)) > 0:
 		out.append(["Pierces", float(item.get("pierce", 0)), "%d enemies" % int(item.get("pierce", 0)), true])
 

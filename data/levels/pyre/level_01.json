@@ -1,0 +1,138 @@
+{
+  "name": "The First Rift",
+  "description": "A crack in the sky over a green world, and the first things to crawl out of it.",
+  "scroll_speed": 12,
+  "background": {
+    "type": "terrain",
+    "theme": "pyre_edge",
+    "ground_speed_scale": 2.5,
+    "corruption": 0.22,
+    "map_offset": [
+      0,
+      25600
+    ]
+  },
+  "music": "music.stage.pyre",
+  "waves": [
+    {
+      "t": 3,
+      "enemy": "enemy.pyre.imp",
+      "count": 6,
+      "x": -30,
+      "dx": 12,
+      "dt": 0.2
+    },
+    {
+      "t": 7,
+      "enemy": "enemy.pyre.ember",
+      "count": 10,
+      "x": -36,
+      "dx": 8,
+      "dt": 0.12
+    },
+    {
+      "t": 12,
+      "enemy": "enemy.pyre.imp",
+      "count": 6,
+      "x": 30,
+      "dx": -12,
+      "dt": 0.2
+    },
+    {
+      "t": 14,
+      "enemy": "enemy.pyre.turret",
+      "count": 2,
+      "x": -20,
+      "dx": 40,
+      "dt": 0.0
+    },
+    {
+      "t": 20,
+      "enemy": "enemy.pyre.reaver",
+      "count": 1,
+      "x": 0,
+      "dx": 0,
+      "dt": 0.0
+    },
+    {
+      "t": 22,
+      "enemy": "enemy.pyre.ember",
+      "count": 12,
+      "x": 36,
+      "dx": -6.5,
+      "dt": 0.1
+    },
+    {
+      "t": 28,
+      "enemy": "enemy.pyre.caller",
+      "count": 1,
+      "x": -20,
+      "dx": 0,
+      "dt": 0.0
+    },
+    {
+      "t": 30,
+      "enemy": "enemy.pyre.imp",
+      "count": 8,
+      "x": -32,
+      "dx": 9,
+      "dt": 0.18
+    },
+    {
+      "t": 37,
+      "enemy": "enemy.pyre.hulk",
+      "count": 1,
+      "x": 12,
+      "dx": 0,
+      "dt": 0.0
+    },
+    {
+      "t": 39,
+      "enemy": "enemy.pyre.turret",
+      "count": 3,
+      "x": -30,
+      "dx": 30,
+      "dt": 0.0
+    },
+    {
+      "t": 46,
+      "enemy": "enemy.pyre.reaver",
+      "count": 2,
+      "x": -22,
+      "dx": 44,
+      "dt": 0.0
+    },
+    {
+      "t": 48,
+      "enemy": "enemy.pyre.ember",
+      "count": 14,
+      "x": -38,
+      "dx": 5.8,
+      "dt": 0.1
+    },
+    {
+      "t": 55,
+      "enemy": "enemy.pyre.caller",
+      "count": 1,
+      "x": 20,
+      "dx": 0,
+      "dt": 0.0
+    },
+    {
+      "t": 56,
+      "enemy": "enemy.pyre.imp",
+      "count": 8,
+      "x": 32,
+      "dx": -9,
+      "dt": 0.18
+    },
+    {
+      "t": 63,
+      "enemy": "enemy.pyre.engine",
+      "count": 1,
+      "x": 0,
+      "dx": 0,
+      "dt": 0.0
+    }
+  ]
+}

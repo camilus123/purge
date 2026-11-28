@@ -39,6 +39,7 @@ var beam_kind: int = 0
 var sweep: float = 0.0          # radians, half of the total sweep
 var sweep_speed: float = 0.0    # radians of phase per second
 var charge_time: float = 0.0
+var armor_pierce: float = 0.0     # share of the target's resistance this weapon ignores (rails, beams)
 var charge_exponent: float = 2.41   # partial charge: power = fraction ^ this (2.41 makes 75% charge = 50% power)
 var dmg_scale_0: float = 1.0   # multiplier at 0% weapon power
 var dmg_scale_1: float = 1.0   # multiplier at 100% weapon power
@@ -104,6 +105,7 @@ static func from_def(d: Dictionary, damage_types: Array, sim: GameSim) -> Weapon
 	w.sweep = deg_to_rad(d.get("sweep_deg", 0.0)) * 0.5
 	w.sweep_speed = d.get("sweep_speed", 0.0)
 	w.charge_time = d.get("charge_time", 0.0)
+	w.armor_pierce = d.get("armor_pierce", 0.0)
 	w.charge_exponent = d.get("charge_exponent", 2.41)
 	var ps: Dictionary = d.get("power_scaling", {})
 	if ps.has("damage"):

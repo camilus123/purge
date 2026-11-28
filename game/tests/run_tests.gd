@@ -23,6 +23,7 @@ func _init() -> void:
 	test_beam_and_phaser()
 	test_railgun()
 	test_splash_weapon()
+	test_pyre_abilities()
 	test_specials()
 	test_stage_start_values()
 	test_difficulty()
@@ -356,6 +357,42 @@ func test_railgun() -> void:
 	sim.in_fire_2 = false
 	_steps(sim, 0.05)
 	check("75% charge deals 50% damage", before - targets[0].hp, 55.0, 8.0)
+
+func test_pyre_abilities() -> void:
+	print("pyre abilities")
+	var sim := _make_sim("", {"name": "t", "waves": []}, {"weapon1": {}, "weapon2": _item("tech/weapons.json", "weapon.railgun.t1")})
+	sim.invincible = true
+	var target := _dummy(sim, sim.player.x, -10.0)
+	_freeze(sim)
+	target.type.resist = PackedFloat32Array([0.6, 0.6, 0.6])
+	sim.in_fire_2 = true
+	_steps(sim, 1.0)
+	sim.in_fire_2 = false
+	_steps(sim, 0.05)
+	check("a rail ignores 75% of heavy armor (110 x (1 - 0.6 x 0.25))", target.max_hp - target.hp, 93.5, 13.0)
+
+	# A homing shot fired past the ship turns round and hits it; a plain one flies on.
+	for homing: bool in [false, true]:
+		var s2 := _make_sim("")
+		s2.player.invulnerable = 0.0
+		var bi := s2.ebul.spawn(s2.player.x - 25.0, s2.player.y - 5.0, 0.0, 30.0, 1.2, 10.0, 0, 0, 6.0, -1)
+		if homing:
+			s2.ebul.has_extra[bi] = 2
+			s2.ebul.turn[bi] = 3.0
+		_steps(s2, 3.0)
+		check("homing shot hits the ship" if homing else "plain shot misses the ship", s2.player.armor_max - s2.player.armor, 10.0 if homing else 0.0, 4.0 if homing else 0.01)
+
+	# Every Pyre stage loads and its enemies exist.
+	var ids: Dictionary = {}
+	for e: Dictionary in _json("enemies/pyre.json")["items"]:
+		ids[e["id"]] = true
+	var missing := 0
+	for n in 5:
+		for w: Dictionary in _json("levels/pyre/level_0%d.json" % (n + 1))["waves"]:
+			if not ids.has(w["enemy"]):
+				missing += 1
+	check("every Pyre wave names a Pyre enemy", float(missing), 0.0)
+
 
 func test_splash_weapon() -> void:
 	print("splash")
