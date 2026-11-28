@@ -64,6 +64,15 @@
             "type": "number",
             "minimum": 0,
             "maximum": 1
+          },
+          "mode": {
+            "type": "string",
+            "enum": [
+              "glow",
+              "puff",
+              "ring",
+              "smoke"
+            ]
           }
         },
         "required": [

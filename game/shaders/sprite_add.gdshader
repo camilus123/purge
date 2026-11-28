@@ -4,8 +4,8 @@
 shader_type spatial;
 render_mode unshaded, blend_add, depth_draw_never, depth_test_disabled, cull_disabled, shadows_disabled;
 
-uniform vec4 colors[32];   // rgb premultiplied by intensity
-uniform vec4 shapes[32];   // x = width, y = length, z = white core radius (0..1)
+uniform vec4 colors[48];   // rgb premultiplied by intensity
+uniform vec4 shapes[48];   // x = width, y = length, z = white core radius (0..1)
 uniform float lag = 0.0;   // seconds to step back along the velocity (render interpolation)
 
 varying vec3 v_col;

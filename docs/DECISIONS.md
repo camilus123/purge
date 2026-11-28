@@ -292,3 +292,21 @@ with a 240 cap, tick/frame alignment) before bosses arrive in Milestone 5.
   stress scene 819 fps average, 1% low 420 fps; real stages about 1,200 fps. No optimisation was
   needed in this milestone. The Low preset barely changes the frame rate on this machine because
   the game is limited by script time there, not by the graphics card; it exists for weaker cards.
+
+## 2026-11-29: Visual pass 1 (owner chose "step 1" of the art plan)
+- Plan agreed with the owner: (1) a lighting and material pass in code, (2) real models for one set
+  as a trial (CC0 packs, licenses checked first, ask before downloading), (3) decide what to do
+  about Bloom, Pyre and the bosses, which free packs do not cover.
+- Surface detail is a shader on the placeholder models (`hull.gdshader`), projected from model
+  space, so every existing and future placeholder gets it with no UVs or textures. The style
+  (plated, tissue, forged) follows the faction prefix of the placeholder name.
+- Panel size is per model class: small plates on a capital ship read as brickwork (first try),
+  so bosses and other large hulls use plates about twice as big.
+- The ground is drawn unlit, so shadow maps cannot fall on it. Ships cast real shadows on
+  themselves and each other; on the ground they get soft dark patches at a fixed offset.
+- Smoke is the only effect that is not additive; it has its own shader and draw call so it can
+  darken what is behind it.
+- Cost, measured at the owner's settings (3440x1440, 8x anti-aliasing, 150% render scale) in the
+  stress scene: 395 fps average, 1% low 267 fps with shadows; 510 and 319 without.
+- Not done in this pass: buildings are still plain boxes, the ground is still painted by a
+  shader, and the fire and acid hazards on the ground are flat discs.

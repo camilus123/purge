@@ -1,5 +1,16 @@
 # Changelog
 
+## Visual pass 1: materials, lighting, explosions (2026-11-29)
+- The built-in models have surface detail worked out from their shape, with no textures: plated
+  hulls with panel seams, scuffed paint and hatches (Frontier and the player), wet veined tissue
+  (Bloom), and rusted iron with heat glowing in the seams (Pyre). A rim light picks out silhouettes.
+- Metal reflects a sky; a second light is coloured by the backdrop (lava glow from below in Pyre,
+  green in Bloom, cool blue elsewhere); ships shade themselves, with ambient occlusion.
+- Soft shadows on the ground under the ship and every enemy on planet stages.
+- Explosions are a flash, a shock ring, balls of fire and drifting smoke as well as sparks.
+- The player's engines have flames that lengthen under thrust.
+- New option: Shadows (Video tab; off in the Low preset).
+
 ## Milestone 8: Polish and performance (2026-11-29)
 - Options are on four tabs (Controls, Video, Audio, Accessibility), in the main menu and the
   pause menu.

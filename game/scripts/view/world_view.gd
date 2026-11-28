@@ -7,6 +7,8 @@ const FOV := 30.0          # vertical field of view, degrees
 const TILT := 10.0         # camera tilt away from straight down, degrees
 const BULLET_HEIGHT := 0.6
 const FX_MAX := 1536
+const SMOKE_MAX := 256
+const SHADOW_OFFSET := Vector2(7.0, 10.0)   # where a ship's shadow falls on the ground, relative to the ship
 const STRIDE := 16         # MultiMesh floats per instance: 12 transform + 4 custom
 
 var sim: GameSim
@@ -60,6 +62,18 @@ var _k_muzzle: int
 var _k_rail: int
 var _k_shock: int
 var _k_aura: int
+var _k_fire: int
+var _k_ring: int
+var _k_smoke: int
+var _k_engine: int
+var _fx_seed: PackedFloat32Array
+var _smoke_mm: MultiMesh
+var _smoke_buf: PackedFloat32Array
+var _smoke_mat: ShaderMaterial
+var _shadow_mm: MultiMesh
+var _shadow_buf: PackedFloat32Array
+var _sun: DirectionalLight3D
+var _fill: DirectionalLight3D
 var _k_pickup: PackedInt32Array
 var _pickup_mm: MultiMesh
 var _pickup_buf: PackedFloat32Array
@@ -118,7 +132,21 @@ func _build_camera() -> void:
 	environment.background_color = Color(0.0, 0.0, 0.01)
 	environment.ambient_light_source = Environment.AMBIENT_SOURCE_COLOR
 	environment.ambient_light_color = Color(0.45, 0.52, 0.7)
-	environment.ambient_light_energy = 0.7
+	environment.ambient_light_energy = 0.55
+	# A sky nobody sees directly: it is what metal surfaces reflect.
+	var sky_mat := ProceduralSkyMaterial.new()
+	sky_mat.sky_top_color = Color(0.1, 0.17, 0.32)
+	sky_mat.sky_horizon_color = Color(0.4, 0.45, 0.52)
+	sky_mat.ground_bottom_color = Color(0.1, 0.1, 0.12)
+	sky_mat.ground_horizon_color = Color(0.5, 0.5, 0.5)
+	var sky := Sky.new()
+	sky.sky_material = sky_mat
+	sky.radiance_size = Sky.RADIANCE_SIZE_64
+	environment.sky = sky
+	environment.reflected_light_source = Environment.REFLECTION_SOURCE_SKY
+	environment.ssao_enabled = bool(Settings.values["shadows"])
+	environment.ssao_radius = 1.6
+	environment.ssao_intensity = 1.6
 	environment.tonemap_mode = Environment.TONE_MAPPER_FILMIC
 	environment.glow_enabled = bool(Settings.values["glow"])
 	environment.glow_intensity = 0.9
@@ -127,12 +155,22 @@ func _build_camera() -> void:
 	environment.glow_blend_mode = Environment.GLOW_BLEND_MODE_ADDITIVE
 	camera.environment = environment
 
-	var sun := DirectionalLight3D.new()
-	sun.rotation_degrees = Vector3(-55.0, 35.0, 0.0)
-	sun.light_energy = 1.7
-	sun.light_color = Color(1.0, 0.97, 0.92)
-	sun.shadow_enabled = false
-	add_child(sun)
+	_sun = DirectionalLight3D.new()
+	_sun.rotation_degrees = Vector3(-50.0, 35.0, 0.0)
+	_sun.light_energy = 1.9
+	_sun.light_color = Color(1.0, 0.97, 0.92)
+	_sun.shadow_enabled = bool(Settings.values["shadows"])
+	_sun.directional_shadow_mode = DirectionalLight3D.SHADOW_ORTHOGONAL
+	_sun.directional_shadow_max_distance = 320.0
+	_sun.shadow_blur = 1.5
+	add_child(_sun)
+	# A weak second light from the other side and below: sky or ground glow, coloured per backdrop.
+	_fill = DirectionalLight3D.new()
+	_fill.rotation_degrees = Vector3(25.0, -140.0, 0.0)
+	_fill.light_energy = 0.45
+	_fill.light_color = Color(0.5, 0.65, 1.0)
+	_fill.shadow_enabled = false
+	add_child(_fill)
 
 
 ## Builds the backdrop the current level asks for. Safe to call again after a level change.
@@ -148,6 +186,7 @@ func _build_background() -> void:
 	_bg_root = Node3D.new()
 	add_child(_bg_root)
 	_bg_type = String(sim.background.get("type", "orbit"))
+	_apply_light_mood()
 	if _bg_type == "terrain":
 		_terrain = TerrainBackground.new()
 		_bg_root.add_child(_terrain)
@@ -159,6 +198,33 @@ func _build_background() -> void:
 	_orbit = OrbitBackground.new()
 	_bg_root.add_child(_orbit)
 	_orbit.setup(sim.background)
+
+
+## Colours the lights to suit the backdrop: lava glows up from below, creep casts a sickly green.
+func _apply_light_mood() -> void:
+	if _sun == null:
+		return
+	var theme := String(sim.background.get("theme", ""))
+	var sun_color := Color(1.0, 0.97, 0.92)
+	var fill_color := Color(0.5, 0.65, 1.0)
+	var fill_energy := 0.45
+	if theme.begins_with("pyre") or theme == "hellscape":
+		sun_color = Color(1.0, 0.85, 0.75)
+		fill_color = Color(1.0, 0.38, 0.08)
+		fill_energy = 1.1
+	elif theme.begins_with("bloom") or theme == "hive":
+		sun_color = Color(0.95, 0.95, 0.85)
+		fill_color = Color(0.5, 0.9, 0.25)
+		fill_energy = 0.7
+	elif theme == "city_dusk":
+		sun_color = Color(1.0, 0.75, 0.55)
+		fill_color = Color(0.45, 0.5, 0.9)
+		fill_energy = 0.6
+	_sun.light_color = sun_color
+	_fill.light_color = fill_color
+	_fill.light_energy = fill_energy
+	_sun.shadow_enabled = bool(Settings.values["shadows"])
+	environment.ssao_enabled = bool(Settings.values["shadows"])
 
 
 func _build_ship() -> void:
@@ -196,6 +262,10 @@ func _build_sprites() -> void:
 	_k_rail = sim.kind_of("proj.rail.trace")
 	_k_shock = sim.kind_of("fx.shockwave")
 	_k_aura = sim.kind_of("fx.aura")
+	_k_fire = sim.kind_of("fx.fire")
+	_k_ring = sim.kind_of("fx.ring")
+	_k_smoke = sim.kind_of("fx.smoke")
+	_k_engine = sim.kind_of("fx.engine")
 	_k_pickup = PackedInt32Array([sim.kind_of("pickup.credits"), sim.kind_of("pickup.repair"),
 			sim.kind_of("pickup.shield"), sim.kind_of("pickup.ammo")])
 
@@ -203,14 +273,20 @@ func _build_sprites() -> void:
 	_add_mat.shader = load("res://shaders/sprite_add.gdshader")
 	_add_mat.render_priority = 2
 	_fx_mat = ShaderMaterial.new()
-	_fx_mat.shader = load("res://shaders/sprite_add.gdshader")
+	_fx_mat.shader = load("res://shaders/sprite_fx.gdshader")
 	_fx_mat.render_priority = 1
+	_smoke_mat = ShaderMaterial.new()
+	_smoke_mat.shader = load("res://shaders/sprite_smoke.gdshader")
+	_smoke_mat.render_priority = 0
 	_solid_mat = ShaderMaterial.new()
 	_solid_mat.shader = load("res://shaders/sprite_solid.gdshader")
 	_solid_mat.render_priority = 3
 	refresh_sprite_table()
 
 	_fx_buf = _make_buffer(FX_MAX)
+	_smoke_buf = _make_buffer(SMOKE_MAX)
+	_smoke_mm = _make_multimesh(SMOKE_MAX, _smoke_mat)
+	_fx_seed.resize(FX_MAX)
 	_pb_buf = _make_buffer(GameSim.PLAYER_BULLETS)
 	_eb_buf = _make_buffer(GameSim.ENEMY_BULLETS)
 	_fx_mm = _make_multimesh(FX_MAX, _fx_mat)
@@ -231,16 +307,16 @@ func _build_sprites() -> void:
 func refresh_sprite_table() -> void:
 	var colors := PackedVector4Array()
 	var shapes := PackedVector4Array()
-	colors.resize(32)
-	shapes.resize(32)
-	for k in mini(sim.kind_names.size(), 32):
+	colors.resize(48)
+	shapes.resize(48)
+	for k in mini(sim.kind_names.size(), 48):
 		var id := sim.kind_names[k]
 		var s := Assets.sprite(id)
 		var c: Array = s["color"]
 		var i: float = s.get("intensity", 2.0)
 		colors[k] = Vector4(c[0] * i, c[1] * i, c[2] * i, s.get("alpha", 1.0))
-		shapes[k] = Vector4(s["width"], s["length"], s.get("core", 0.3), 0.0)
-	for m: ShaderMaterial in [_add_mat, _fx_mat, _solid_mat]:
+		shapes[k] = Vector4(s["width"], s["length"], s.get("core", 0.3), float(["glow", "puff", "ring", "smoke"].find(String(s.get("mode", "glow")))))
+	for m: ShaderMaterial in [_add_mat, _fx_mat, _solid_mat, _smoke_mat]:
 		m.set_shader_parameter("colors", colors)
 		m.set_shader_parameter("shapes", shapes)
 
@@ -330,13 +406,26 @@ func handle_event(type: int, ex: float, ey: float, value: float) -> void:
 			_shake = 1.0
 
 
+## An explosion: a flash, a shock ring, balls of fire, smoke that lingers and drifts, and sparks.
 func _explode(ex: float, ey: float, radius: float) -> void:
-	_spawn_fx(_k_flash, ex, ey, 0.0, 0.0, 0.16, radius * 2.4)
-	var n := int(8 + radius * 3.0)
+	_spawn_fx(_k_flash, ex, ey, 0.0, 0.0, 0.14, radius * 2.4)
+	_spawn_fx(_k_ring, ex, ey, 0.0, 0.0, 0.28 + radius * 0.02, radius * 1.5)
+	var drift := sim.scroll_speed
+	for i in int(2 + radius * 0.7):
+		var a := _rng.randf() * TAU
+		var r := _rng.randf() * radius * 0.6
+		_spawn_fx(_k_fire, ex + cos(a) * r, ey + sin(a) * r, cos(a) * 6.0, sin(a) * 6.0 + drift,
+				_rng.randf_range(0.3, 0.55) + radius * 0.015, radius * _rng.randf_range(0.45, 0.8))
+	for i in int(1 + radius * 0.45):
+		var a := _rng.randf() * TAU
+		var r := _rng.randf() * radius * 0.5
+		_spawn_fx(_k_smoke, ex + cos(a) * r, ey + sin(a) * r, cos(a) * 4.0, sin(a) * 4.0 + drift * 1.5,
+				_rng.randf_range(0.8, 1.4), radius * _rng.randf_range(0.6, 1.0))
+	var n := int(6 + radius * 2.0)
 	for i in n:
 		var a := _rng.randf() * TAU
 		var sp := _rng.randf_range(15.0, 55.0 + radius * 6.0)
-		_spawn_fx(_k_spark, ex, ey, cos(a) * sp, sin(a) * sp + sim.scroll_speed, _rng.randf_range(0.25, 0.6), 1.0)
+		_spawn_fx(_k_spark, ex, ey, cos(a) * sp, sin(a) * sp + drift, _rng.randf_range(0.25, 0.6), 1.0)
 	_shake = minf(1.0, _shake + radius * 0.035)
 
 
@@ -344,7 +433,7 @@ func _spawn_fx(kind: int, fx: float, fy: float, fvx: float, fvy: float, life: fl
 	if _fx_count >= FX_MAX:
 		return
 	# Sparks are decoration; the options can thin them out.
-	if (kind == _k_spark or kind == _k_hit) and _rng.randf() > float(Settings.values["effects_density"]):
+	if (kind == _k_spark or kind == _k_hit or kind == _k_smoke) and _rng.randf() > float(Settings.values["effects_density"]):
 		return
 	var i := _fx_count
 	_fx_x[i] = fx
@@ -355,6 +444,7 @@ func _spawn_fx(kind: int, fx: float, fy: float, fvx: float, fvy: float, life: fl
 	_fx_inv_life[i] = 1.0 / life
 	_fx_scale[i] = scale
 	_fx_kind[i] = kind
+	_fx_seed[i] = _rng.randf_range(0.5, 1.5)
 	_fx_count += 1
 
 
@@ -391,6 +481,7 @@ func render(alpha: float, frame_dt: float, tick_dt: float, running: bool) -> voi
 			_spawn_fx(_k_trail, px + 0.95, py + 4.2, p.vx * 0.2, 55.0, 0.16, 1.0)
 
 	_render_enemies(alpha)
+	_draw_shadows(alpha, px, py)
 
 	var lag := (1.0 - alpha) * tick_dt if running else 0.0
 	_add_mat.set_shader_parameter("lag", lag)
@@ -451,6 +542,58 @@ func _render_enemies(alpha: float) -> void:
 		if flashing != _enemy_flash[i]:
 			_enemy_flash[i] = flashing
 			_set_overlay(node, (_flash_mat_big if e.radius > 7.0 else _flash_mat) if flashing == 1 else null)
+
+
+## Soft dark patches on the ground below the ship and every enemy (planet surfaces only).
+func _draw_shadows(alpha: float, px: float, py: float) -> void:
+	if _shadow_mm == null:
+		var quad := PlaneMesh.new()
+		quad.size = Vector2(1, 1)
+		_shadow_mm = MultiMesh.new()
+		_shadow_mm.transform_format = MultiMesh.TRANSFORM_3D
+		_shadow_mm.mesh = quad
+		_shadow_mm.instance_count = GameSim.MAX_ENEMIES + 1
+		_shadow_mm.visible_instance_count = 0
+		_shadow_mm.custom_aabb = AABB(Vector3(-120, -60, -120), Vector3(240, 80, 240))
+		var mat := ShaderMaterial.new()
+		mat.shader = load("res://shaders/shadow_blob.gdshader")
+		var inst := MultiMeshInstance3D.new()
+		inst.multimesh = _shadow_mm
+		inst.material_override = mat
+		inst.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+		add_child(inst)
+		_shadow_buf.resize((GameSim.MAX_ENEMIES + 1) * 12)
+	if _terrain == null or not bool(Settings.values["shadows"]):
+		_shadow_mm.visible_instance_count = 0
+		return
+	var buf := _shadow_buf
+	var gy := TerrainBackground.GROUND_Y + 0.4
+	var n := 0
+	if sim.player.alive and show_player:
+		n = _put_shadow(buf, n, px, py, 7.5, 7.0, gy)
+	for e in sim.enemies:
+		if e.alive and e.parent_slot < 0:
+			var size := maxf(e.radius, e.type.extent) * 2.0
+			n = _put_shadow(buf, n, lerpf(e.ox, e.x, alpha), lerpf(e.oy, e.y, alpha), size, size, gy)
+	_shadow_mm.buffer = buf
+	_shadow_mm.visible_instance_count = n
+
+
+func _put_shadow(buf: PackedFloat32Array, n: int, x: float, y: float, w: float, l: float, gy: float) -> int:
+	var o := n * 12
+	buf[o] = w
+	buf[o + 1] = 0.0
+	buf[o + 2] = 0.0
+	buf[o + 3] = x + SHADOW_OFFSET.x
+	buf[o + 4] = 0.0
+	buf[o + 5] = 1.0
+	buf[o + 6] = 0.0
+	buf[o + 7] = gy
+	buf[o + 8] = 0.0
+	buf[o + 9] = 0.0
+	buf[o + 10] = l
+	buf[o + 11] = y + SHADOW_OFFSET.y
+	return n + 1
 
 
 func _acquire_node(model: String) -> Node3D:
@@ -525,6 +668,8 @@ func _fill_bullets(pool: BulletPool, mm: MultiMesh, buf: PackedFloat32Array) -> 
 
 func _update_fx(dt: float) -> void:
 	var buf := _fx_buf
+	var sbuf := _smoke_buf
+	var smoke_n := 0
 	var drag := maxf(0.0, 1.0 - dt * 2.5)
 	var i := 0
 	var o := 0
@@ -540,6 +685,7 @@ func _update_fx(dt: float) -> void:
 			_fx_inv_life[i] = _fx_inv_life[last]
 			_fx_scale[i] = _fx_scale[last]
 			_fx_kind[i] = _fx_kind[last]
+			_fx_seed[i] = _fx_seed[last]
 			_fx_count = last
 			continue
 		_fx_life[i] = l
@@ -552,17 +698,36 @@ func _update_fx(dt: float) -> void:
 		_fx_x[i] = x
 		_fx_y[i] = y
 		var s := _fx_scale[i]
+		var kind := _fx_kind[i]
+		if kind == _k_smoke:
+			if smoke_n < SMOKE_MAX:
+				var so := smoke_n * STRIDE
+				sbuf[so] = s
+				sbuf[so + 10] = s
+				sbuf[so + 5] = _fx_seed[i]
+				sbuf[so + 3] = x
+				sbuf[so + 11] = y
+				sbuf[so + 12] = kind
+				sbuf[so + 13] = l * _fx_inv_life[i]
+				sbuf[so + 14] = vx
+				sbuf[so + 15] = vy
+				smoke_n += 1
+			i += 1
+			continue
 		buf[o] = s
 		buf[o + 10] = s
+		buf[o + 5] = _fx_seed[i]
 		buf[o + 3] = x
 		buf[o + 11] = y
-		buf[o + 12] = _fx_kind[i]
+		buf[o + 12] = kind
 		buf[o + 13] = l * _fx_inv_life[i]
 		buf[o + 14] = vx
 		buf[o + 15] = vy
 		i += 1
 		o += STRIDE
-	var n := _append_beams(buf, _fx_count)
+	_smoke_mm.buffer = sbuf
+	_smoke_mm.visible_instance_count = smoke_n
+	var n := _append_beams(buf, o / STRIDE)
 	n = _append_extras(buf, n)
 	_draw_pickups()
 	_fx_mm.buffer = buf
@@ -592,6 +757,24 @@ func _draw_pickups() -> void:
 ## Shield auras, drawn each frame straight from the simulation state.
 func _append_extras(buf: PackedFloat32Array, start: int) -> int:
 	var n := start
+	# The player's engine flames: two flickering jets, longer the faster the ship climbs.
+	var p := sim.player
+	if p.alive and show_player and n + 2 <= FX_MAX:
+		var px := lerpf(p.ox, p.x, _render_alpha)
+		var py := lerpf(p.oy, p.y, _render_alpha)
+		var thrust := clampf(1.0 - p.vy / maxf(p.max_speed, 1.0) * 0.6, 0.6, 1.5)
+		for side: float in [-0.95, 0.95]:
+			var o := n * STRIDE
+			var flick := 0.9 + 0.2 * sin(sim.time * 90.0 + side * 3.0)
+			buf[o] = 1.0
+			buf[o + 10] = thrust * flick
+			buf[o + 3] = px + side
+			buf[o + 11] = py + 4.3 + thrust
+			buf[o + 12] = _k_engine
+			buf[o + 13] = 0.8 * flick
+			buf[o + 14] = 0.0
+			buf[o + 15] = 1.0
+			n += 1
 	for e in sim.enemies:
 		if not e.alive or n >= FX_MAX:
 			continue

@@ -3,8 +3,8 @@
 shader_type spatial;
 render_mode unshaded, blend_mix, depth_draw_never, depth_test_disabled, cull_disabled, shadows_disabled;
 
-uniform vec4 colors[32];
-uniform vec4 shapes[32];
+uniform vec4 colors[48];
+uniform vec4 shapes[48];
 uniform float lag = 0.0;
 
 varying vec3 v_col;

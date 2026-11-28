@@ -180,7 +180,11 @@ missing or broken the game logs a warning and shows a magenta box instead of cra
 
 Sprites in the manifest are drawn procedurally: `color` (RGB 0 to 1), `intensity` (above 1 glows),
 `width`, `length` and `core` (size of the white centre, 0 to 1). Enemy bullets always get a dark
-rim so they stay readable.
+rim so they stay readable. `mode` picks how an effect sprite is drawn: `glow` (default), `puff`
+(a ball of fire that swells and breaks up), `ring` (an expanding shock ring) or `smoke`. Explosions
+are built from `fx.flash`, `fx.ring`, `fx.fire`, `fx.smoke` and `fx.spark`; change their colours and
+sizes there. A `.glb` model keeps its own materials; the procedural hull surface (panels, tissue,
+forged iron) applies only to the built-in placeholder models.
 
 ### Replace a sound or the music
 

@@ -6,12 +6,36 @@ extends RefCounted
 
 static var _cache: Dictionary = {}
 static var _mats: Dictionary = {}
+static var _hull_shader: Shader
+# The surface style and rim light of the model being built (set per model in get_mesh).
+static var _style: int = 0          # 0 plated hull, 1 living tissue, 2 forged iron
+static var _rim: Color = Color(0.5, 0.7, 1.0)
+static var _seam: Color = Color.BLACK
+static var _panel: float = 2.2
 
 
 static func get_mesh(id: String) -> Mesh:
 	if _cache.has(id):
 		return _cache[id]
 	var parts: Array = []
+	_style = 0
+	_rim = Color(0.5, 0.7, 1.0)
+	_seam = Color.BLACK
+	_panel = 2.2
+	if id == "player":
+		_rim = Color(0.3, 0.8, 1.0)
+		_panel = 1.3
+	elif id.begins_with("bloom_"):
+		_style = 1
+		_rim = Color(0.3, 0.55, 0.12)
+	elif id.begins_with("pyre_"):
+		_style = 2
+		_rim = Color(1.0, 0.4, 0.1)
+		_seam = Color(1.6, 0.45, 0.08)
+		_panel = 2.6
+	# Capital ships get big plates; small plates on a big hull read as brickwork.
+	if id in ["bastion", "halberd", "carrier", "tender", "pyre_gatekeeper", "pyre_furnace_king", "pyre_hulk", "pyre_engine"]:
+		_panel = 4.6
 	match id:
 		"player":
 			parts = _player()
@@ -100,10 +124,25 @@ static func get_mesh(id: String) -> Mesh:
 
 
 static func _mat(color: Color, metallic: float = 0.4, roughness: float = 0.45,
-		emission: Color = Color.BLACK, energy: float = 0.0) -> StandardMaterial3D:
-	var key := "%s|%s|%s|%s|%s" % [color, metallic, roughness, emission, energy]
+		emission: Color = Color.BLACK, energy: float = 0.0) -> Material:
+	var key := "%s|%s|%s|%s|%s|%d|%s" % [color, metallic, roughness, emission, energy, _style, _panel]
 	if _mats.has(key):
 		return _mats[key]
+	if energy <= 0.0:
+		# Everything that does not glow gets the detailed hull surface.
+		if _hull_shader == null:
+			_hull_shader = load("res://shaders/hull.gdshader")
+		var h := ShaderMaterial.new()
+		h.shader = _hull_shader
+		h.set_shader_parameter("albedo", color)
+		h.set_shader_parameter("metallic", metallic)
+		h.set_shader_parameter("roughness", roughness)
+		h.set_shader_parameter("style", _style)
+		h.set_shader_parameter("rim_color", _rim)
+		h.set_shader_parameter("seam_color", _seam)
+		h.set_shader_parameter("panel_size", _panel)
+		_mats[key] = h
+		return h
 	var m := StandardMaterial3D.new()
 	m.albedo_color = color
 	m.metallic = metallic
@@ -247,19 +286,19 @@ static func _sentry() -> Array:
 
 
 # Shared Frontier faction materials.
-static func _f_steel() -> StandardMaterial3D:
+static func _f_steel() -> Material:
 	return _mat(Color(0.26, 0.28, 0.33), 0.65, 0.4)
 
 
-static func _f_dark() -> StandardMaterial3D:
+static func _f_dark() -> Material:
 	return _mat(Color(0.14, 0.15, 0.19), 0.6, 0.5)
 
 
-static func _f_plate() -> StandardMaterial3D:
+static func _f_plate() -> Material:
 	return _mat(Color(0.5, 0.13, 0.1), 0.4, 0.5)
 
 
-static func _f_glow(color: Color = Color(1.0, 0.2, 0.05)) -> StandardMaterial3D:
+static func _f_glow(color: Color = Color(1.0, 0.2, 0.05)) -> Material:
 	return _mat(color, 0.0, 0.4, color, 5.0)
 
 
@@ -380,19 +419,19 @@ static func _halberd() -> Array:
 
 
 # ---------------------------------------------------------------- Bloom: organic shapes
-static func _b_flesh() -> StandardMaterial3D:
+static func _b_flesh() -> Material:
 	return _mat(Color(0.42, 0.16, 0.36), 0.0, 0.55)
 
 
-static func _b_dark() -> StandardMaterial3D:
+static func _b_dark() -> Material:
 	return _mat(Color(0.16, 0.08, 0.18), 0.1, 0.6)
 
 
-static func _b_shell() -> StandardMaterial3D:
+static func _b_shell() -> Material:
 	return _mat(Color(0.2, 0.3, 0.16), 0.35, 0.35)
 
 
-static func _b_glow(color: Color = Color(0.55, 1.0, 0.15)) -> StandardMaterial3D:
+static func _b_glow(color: Color = Color(0.55, 1.0, 0.15)) -> Material:
 	return _mat(color, 0.0, 0.4, color, 4.5)
 
 
@@ -534,19 +573,19 @@ static func _b_root_mind() -> Array:
 
 
 # ---------------------------------------------------------------- Pyre: black iron, horns and fire
-static func _p_iron() -> StandardMaterial3D:
+static func _p_iron() -> Material:
 	return _mat(Color(0.1, 0.09, 0.1), 0.75, 0.4)
 
 
-static func _p_rust() -> StandardMaterial3D:
+static func _p_rust() -> Material:
 	return _mat(Color(0.3, 0.1, 0.07), 0.5, 0.55)
 
 
-static func _p_flesh() -> StandardMaterial3D:
+static func _p_flesh() -> Material:
 	return _mat(Color(0.45, 0.12, 0.1), 0.0, 0.6)
 
 
-static func _p_fire(color: Color = Color(1.0, 0.4, 0.05)) -> StandardMaterial3D:
+static func _p_fire(color: Color = Color(1.0, 0.4, 0.05)) -> Material:
 	return _mat(color, 0.0, 0.4, color, 5.5)
 
 
