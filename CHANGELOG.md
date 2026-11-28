@@ -1,6 +1,7 @@
 # Changelog
 
 ## Feedback after Milestone 5 (2026-11-28)
+- Boss turrets no longer slip under the wings: bosses and their parts do not bank when moving sideways, and parts sit on top of the hull.
 - Chain Gun tiers I to III never overheated (they cooled faster than they heated). Every tier now
   overheats after about 6 to 7 seconds of continuous fire.
 - Pickups are tiles with a symbol (diamond for credits, cross for repair, shield, shell for ammo)
