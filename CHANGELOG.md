@@ -1,5 +1,11 @@
 # Changelog
 
+## Saving and rear turrets (2026-11-28)
+- The run is saved after every purchase, sale, fitting, repair, restock and stage pick, when a stage
+  is cleared (before the results screen), and on quitting by any route.
+- Shots on their way to a boss's turret pass over the hull in front of it, so rear turrets can be
+  hit by every weapon, not only by piercing ones. Beams hit the turret instead of the hull under it.
+
 ## Saves, replay and weapon slots (2026-11-28)
 - A finished run stays saved. It can be loaded or continued, and the shop has a stage picker for
   replaying any stage reached so far with the current ship and equipment.

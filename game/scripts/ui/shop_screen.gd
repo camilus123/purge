@@ -6,6 +6,7 @@ extends Control
 signal launch_requested
 signal menu_requested
 signal stage_selected(index: int)
+signal changed   # something was bought, sold, fitted, repaired or restocked
 
 const CATEGORIES := [["weapon", "Weapons"], ["shield", "Shields"], ["special", "Specials"], ["reactor", "Reactor"], ["armor", "Armor"]]
 const SLOT_TITLES := {"weapon1": "Weapon 1 (LMB)", "weapon2": "Weapon 2 (RMB)", "special": "Special (MMB)",
@@ -338,6 +339,8 @@ func _do(ok: bool, message: String) -> void:
 		Sfx.play_asset("sfx.ui.deny")
 	_tree.refresh()
 	_refresh()
+	if ok:
+		changed.emit()
 
 
 func _on_buy() -> void:

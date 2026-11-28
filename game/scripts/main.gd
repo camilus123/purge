@@ -43,6 +43,8 @@ var _sim_usec: int = 0
 var _tick_dt: float = 1.0 / 240.0
 var _banner: Label
 var _banner_time: float = 0.0
+var _show_end_after_results: bool = false
+var _end_title: String = ""
 var _boss_bar: Control
 var _boss_fill: ColorRect
 var _boss_name: Label
@@ -272,6 +274,7 @@ func _build_screen() -> void:
 	shop = ShopScreen.new()
 	shop.launch_requested.connect(_on_launch)
 	shop.stage_selected.connect(_on_stage_selected)
+	shop.changed.connect(_save)
 	shop.menu_requested.connect(func() -> void:
 		_save()
 		_go_menu())
@@ -402,6 +405,7 @@ func _refresh_stage_views() -> void:
 
 
 func _go_menu() -> void:
+	_save()
 	run = null
 	_quick = false
 	_show_backdrop(_first_set(), 0)
@@ -410,6 +414,7 @@ func _go_menu() -> void:
 
 
 func _quit() -> void:
+	_save()
 	if not _no_save:
 		Settings.save_settings()
 	get_tree().quit()
@@ -529,6 +534,7 @@ func _finish_stage() -> void:
 	if _quick:
 		_change_level(1)
 		return
+	var cleared_title := _stage_title()
 	var stats := StageConfig.stage_stats(sim)
 	var diff := StageConfig.difficulty_def(Data, run.difficulty)
 	var res := Economy.stage_results(stats, economy, diff)
@@ -542,32 +548,35 @@ func _finish_stage() -> void:
 	st["credits_earned"] += int(res["total"])
 	st["shots_fired"] += sim.shots_fired
 	st["shots_hit"] += sim.shots_hit
-	_set_mode(Mode.RESULTS)
-	results.open("%s  CLEAR" % _stage_title().to_upper(), res)
 
-
-func _on_results_continue() -> void:
+	# Progress is banked and saved here, before the results are shown, so nothing is lost if the
+	# game is closed on the results screen: the run already stands at the next stage's shop.
 	var stages := _stages()
 	var idx := _stage_index()
 	var last_of_set: bool = idx + 1 >= stages.size() or stages[idx + 1][0] != stages[idx][0]
 	if last_of_set:
 		SaveSystem.mark_set_completed(run.current_set_id())
-	var first_clear := idx >= run.furthest
-	if first_clear:
-		run.furthest = idx + 1
 	run.shop_visit += 1
+	_show_end_after_results = false
 	if idx + 1 < stages.size():
+		run.furthest = maxi(run.furthest, idx + 1)
 		_goto_stage(idx + 1)
-		_open_shop()
-		return
-	# The last stage. The run is kept: it can be continued, and any stage replayed, from the shop.
-	var just_finished := not run.finished
-	run.finished = true
-	run.furthest = stages.size() - 1
+	else:
+		# The last stage. The run is kept: any stage can be replayed from its shop.
+		_show_end_after_results = not run.finished
+		_end_title = "CAMPAIGN COMPLETE" if run.mode == "campaign" else "%s COMPLETE" % String(_current_set().get("name", "")).to_upper()
+		run.finished = true
+		run.furthest = stages.size() - 1
 	_save()
-	if just_finished:
+	_set_mode(Mode.RESULTS)
+	results.open("%s  CLEAR" % cleared_title.to_upper(), res)
+
+
+func _on_results_continue() -> void:
+	if _show_end_after_results:
+		_show_end_after_results = false
 		_set_mode(Mode.END)
-		end_screen.open("CAMPAIGN COMPLETE" if run.mode == "campaign" else "%s COMPLETE" % String(_current_set().get("name", "")).to_upper(), run)
+		end_screen.open(_end_title, run)
 	else:
 		_open_shop()
 

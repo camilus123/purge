@@ -37,6 +37,7 @@ func _init() -> void:
 	test_hit_shapes_and_heat()
 	test_bloom_abilities()
 	test_low_power_flag()
+	test_shots_reach_rear_turrets()
 	print("\n%d passed, %d failed" % [_passed, _failed])
 	quit(1 if _failed > 0 else 0)
 
@@ -660,9 +661,9 @@ func test_hit_shapes_and_heat() -> void:
 	var hits := sim._line_hits(24.0, 30.0, 0.0, -1.0, 100.0, 0.4)
 	var found := 0.0
 	for h: Array in hits:
-		if h[1] == boss.slot:
+		if h[1] == boss.slot or sim.enemies[h[1]].parent_slot == boss.slot:
 			found = 1.0
-	check("a rail shot under the wing tip hits the boss", found, 1.0)
+	check("a rail shot under the wing tip hits the boss or the battery mounted there", found, 1.0)
 	for tier in [1, 2, 3, 4, 5]:
 		var s2 := _make_sim("", {"name": "t", "waves": []}, {"weapon1": {}, "weapon2": _item("tech/weapons.json", "weapon.chaingun.t%d" % tier)})
 		s2.in_fire_2 = true
@@ -744,3 +745,38 @@ func test_low_power_flag() -> void:
 	sim.player.shield_share = 0.0
 	_steps(sim, 1.0)
 	check("the flag clears once the pool can pay for a shot, without firing", 0.0 if sim.player.weapons[0].starved else 1.0, 1.0)
+
+
+func test_shots_reach_rear_turrets() -> void:
+	print("shots reach turrets behind the hull")
+	var sim := _make_sim("", {"name": "t", "waves": []}, {"weapon1": _item("tech/weapons.json", "weapon.laser.t1"), "weapon2": {}})
+	sim.invincible = true
+	var boss := sim.spawn_enemy(sim._enemy_types["enemy.frontier.halberd"], 0.0)
+	boss.y = -20.0
+	boss.type = boss.type   # keep its shape; stop it moving and shooting
+	boss.move = MovePattern.new()
+	boss.attacks = []
+	var rear: Enemy = null
+	for e in sim.enemies:
+		if e.alive and e.parent_slot == boss.slot:
+			e.attacks = []
+			if e.off_x == 13.0 and e.off_y == -8.0:
+				rear = e
+	# Remove the front emitter on the same line, so only the hull and wings are in the way.
+	for e in sim.enemies:
+		if e.alive and e.parent_slot == boss.slot and e.off_x == 14.0:
+			sim._damage_enemy(e, 99999.0, 0)
+	var speed := boss.type.speed
+	boss.type.speed = 0.0
+	# Fly under the rear right turret (x 13), which has the front wing between it and the ship.
+	sim.player.x = 13.0 + 1.6
+	sim.player.tx = sim.player.x
+	sim.in_fire_1 = true
+	_steps(sim, 1.5)
+	check("bolts pass over the wing and hit the rear turret", 1.0 if rear != null and rear.hp < rear.max_hp else 0.0, 1.0)
+	var hits := sim._line_hits(13.0, 30.0, 0.0, -1.0, 100.0, 0.5)
+	var first_is_part := 0.0
+	if not hits.is_empty() and sim.enemies[hits[0][1]].parent_slot == boss.slot:
+		first_is_part = 1.0
+	check("a beam on that line hits a turret, not the hull under it", first_is_part, 1.0)
+	boss.type.speed = speed
