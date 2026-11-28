@@ -229,3 +229,16 @@ with a 240 cap, tick/frame alignment) before bosses arrive in Milestone 5.
 - **Balance is untested by a person.** The self-playing test clears every stage with top-tier flak
   and chain gun; enemy health is roughly double Set 1 on the assumption that the player arrives
   with about 25,000 credits of equipment. Single-set play starts with 26,000 credits.
+
+## 2026-11-28: Saves and replay (owner request)
+
+- A finished run used to be marked finished and hidden from Continue and Load. Now it stays a normal
+  save: after the end screen the game returns to the run's shop.
+- The shop has a stage picker listing every stage the run has reached. Earlier stages can be
+  replayed with the current ship; replays pay credits like any stage (the owner asked for replay
+  with the equipment owned at the end; if farming credits this way makes the game too easy, a
+  reduced replay payout is a one-number change in the economy).
+- `RunState` is now save version 2 with `furthest` (the highest stage open to the run). Version 1
+  saves load fine: `furthest` is worked out from their position, and a finished version 1 save
+  opens with every stage available.
+- An owned weapon may be equipped in both weapon slots (owner request); it is still one purchase.

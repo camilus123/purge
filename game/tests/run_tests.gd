@@ -36,6 +36,7 @@ func _init() -> void:
 	test_pickups()
 	test_hit_shapes_and_heat()
 	test_bloom_abilities()
+	test_low_power_flag()
 	print("\n%d passed, %d failed" % [_passed, _failed])
 	quit(1 if _failed > 0 else 0)
 
@@ -468,8 +469,9 @@ func test_shop_rules() -> void:
 	ShopRules.buy(run, items, "weapon.chaingun.t1")
 	check("second weapon goes to the empty RMB slot", 1.0 if run.equipped["weapon2"] == "weapon.chaingun.t1" else 0.0, 1.0)
 	ShopRules.equip(run, items, "weapon.chaingun.t1", "weapon1")
-	check("equipping into the other slot swaps the weapons",
-			1.0 if run.equipped["weapon1"] == "weapon.chaingun.t1" and run.equipped["weapon2"] == "weapon.laser.t1" else 0.0, 1.0)
+	check("one owned weapon can be fitted to both slots",
+			1.0 if run.equipped["weapon1"] == "weapon.chaingun.t1" and run.equipped["weapon2"] == "weapon.chaingun.t1" else 0.0, 1.0)
+	ShopRules.equip(run, items, "weapon.laser.t1", "weapon2")
 	run.credits = 100000
 	ShopRules.buy(run, items, "reactor.core.t2")
 	ShopRules.buy(run, items, "reactor.steady.t3")
@@ -540,6 +542,13 @@ func test_save_round_trip() -> void:
 		check("progress survives", float(back.level_index), 3.0)
 		check("stats survive", float(back.stats["kills"]), 77.0)
 		check("a reload starts a new shop visit", float(back.shop_visit), float(run.shop_visit + 1))
+	run.finished = true
+	run.furthest = 9
+	SaveSystem.save(run)
+	var done := SaveSystem.load_slot(2)
+	check("a finished run is still saved and loadable", 1.0 if done != null and done.finished else 0.0, 1.0)
+	check("and remembers how far it got", float(done.furthest if done != null else -1), 9.0)
+	check("a version 1 save without `furthest` loads with a marker to work it out", float(RunState.from_dict({"version": 1, "set_ids": ["frontier"]}).furthest), -1.0)
 	check("unknown future version is refused", 1.0 if RunState.from_dict({"version": 999, "set_ids": []}) == null else 0.0, 1.0)
 	SaveSystem.delete_slot(2)
 	check("slot deleted", 1.0 if SaveSystem.load_slot(2) == null else 0.0, 1.0)
@@ -721,3 +730,17 @@ func test_bloom_abilities() -> void:
 	_steps(sim4, 1.0)
 	check("the pool stays after touching the ship", float(sim4.ebul.count), 1.0)
 	check("standing in a pool costs about 30 shield a second", shield - p.shield, 30.0, 8.0)
+
+
+func test_low_power_flag() -> void:
+	print("low power flag")
+	var sim := _make_sim()
+	sim.player.pool = 0.0
+	sim.player.shield_share = 1.0
+	sim.in_fire_1 = true
+	_steps(sim, 0.5)
+	check("starved while the pool is empty", 1.0 if sim.player.weapons[0].starved else 0.0, 1.0)
+	sim.in_fire_1 = false
+	sim.player.shield_share = 0.0
+	_steps(sim, 1.0)
+	check("the flag clears once the pool can pay for a shot, without firing", 0.0 if sim.player.weapons[0].starved else 1.0, 1.0)

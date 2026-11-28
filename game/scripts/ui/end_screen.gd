@@ -23,7 +23,7 @@ func _ready() -> void:
 	_grid.add_theme_constant_override("v_separation", 8)
 	box.add_child(_grid)
 	box.add_child(HSeparator.new())
-	box.add_child(UiTheme.button("Main menu", func() -> void: done.emit(), 52))
+	box.add_child(UiTheme.button("Back to the shop  (replay any stage)", func() -> void: done.emit(), 52))
 
 
 func open(title: String, run: RunState) -> void:

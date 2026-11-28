@@ -5,7 +5,7 @@ extends RefCounted
 ## Saved as JSON (see SaveSystem); `VERSION` goes up whenever the layout changes, and
 ## from_dict() migrates older saves.
 
-const VERSION := 1
+const VERSION := 2
 const SLOTS := ["reactor", "shield", "armor", "weapon1", "weapon2", "special"]
 
 var mode: String = "campaign"        # "campaign" or "single"
@@ -19,7 +19,8 @@ var equipped: Dictionary = {}        # slot -> item id ("" = empty)
 var ammo: Dictionary = {}            # special item id -> uses left
 var hull_damage: float = 0.0         # armor points missing; repaired in the shop
 var shop_visit: int = 1
-var finished: bool = false
+var finished: bool = false             # every stage has been cleared at least once
+var furthest: int = 0                # how many stages are open for play, counted from the first, minus one
 var slot: int = -1                   # save slot, -1 = not saved (quick play)
 var stats: Dictionary = {
 	"stages_cleared": 0, "kills": 0, "credits_earned": 0, "deaths": 0, "play_time": 0.0,
@@ -78,7 +79,7 @@ func to_dict() -> Dictionary:
 	return {
 		"version": VERSION, "mode": mode, "set_ids": set_ids, "set_pos": set_pos, "level_index": level_index,
 		"difficulty": difficulty, "credits": credits, "owned": owned, "equipped": equipped, "ammo": ammo,
-		"hull_damage": hull_damage, "shop_visit": shop_visit, "finished": finished, "stats": stats,
+		"hull_damage": hull_damage, "shop_visit": shop_visit, "finished": finished, "furthest": furthest, "stats": stats,
 		"saved_at": Time.get_datetime_string_from_system(false, true),
 	}
 
@@ -88,7 +89,7 @@ static func from_dict(d: Dictionary) -> RunState:
 	var version := int(d.get("version", 0))
 	if version > VERSION or not d.has("set_ids"):
 		return null
-	# Future migrations go here: if version < 2: ... rename fields, convert values ...
+	# Version 1 had no `furthest`; -1 tells the game to work it out from the position (see main.gd).
 	var r := RunState.new()
 	r.mode = d.get("mode", "campaign")
 	r.set_ids = d.get("set_ids", [])
@@ -107,6 +108,7 @@ static func from_dict(d: Dictionary) -> RunState:
 	# Each load is a new shop visit, so same-visit full refunds do not survive a reload.
 	r.shop_visit = int(d.get("shop_visit", 1)) + 1
 	r.finished = d.get("finished", false)
+	r.furthest = int(d.get("furthest", -1))
 	var st: Dictionary = d.get("stats", {})
 	for k: String in r.stats:
 		if st.has(k):

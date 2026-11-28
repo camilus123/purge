@@ -545,6 +545,9 @@ func _step_weapon(w: WeaponState, firing: bool, slot: int, weapon_share: float, 
 		w.overheated = false
 	if w.cooldown > 0.0:
 		w.cooldown -= dt
+	# "Low power" is only true while the pool cannot pay for the next shot.
+	if w.starved and p.pool >= w.energy_per_shot * (dt if w.behaviour == WeaponState.BEAM else 1.0):
+		w.starved = false
 	if w.behaviour == WeaponState.BEAM:
 		_step_beam(w, firing and not w.overheated, slot, weapon_share, dt)
 		return

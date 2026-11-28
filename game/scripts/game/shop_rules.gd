@@ -126,8 +126,8 @@ static func sell(run: RunState, items: Dictionary, economy: Dictionary, id: Stri
 	return true
 
 
-## Equips an owned item into `slot` (any valid slot when slot is ""). A weapon already in the
-## other weapon slot swaps places with whatever was in this one.
+## Equips an owned item into `slot` (any valid slot when slot is ""). An owned weapon may be
+## fitted to both weapon slots at once.
 static func equip(run: RunState, items: Dictionary, id: String, slot: String = "") -> bool:
 	if not run.owned.has(id):
 		return false
@@ -138,10 +138,6 @@ static func equip(run: RunState, items: Dictionary, id: String, slot: String = "
 		slot = slots[0]
 	if not slot in slots:
 		return false
-	var previous: String = run.equipped[slot]
-	for s: String in slots:
-		if s != slot and run.equipped[s] == id:
-			run.equipped[s] = previous
 	run.equipped[slot] = id
 	return true
 

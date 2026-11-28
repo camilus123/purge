@@ -5,6 +5,7 @@ extends Control
 
 signal launch_requested
 signal menu_requested
+signal stage_selected(index: int)
 
 const CATEGORIES := [["weapon", "Weapons"], ["shield", "Shields"], ["special", "Specials"], ["reactor", "Reactor"], ["armor", "Armor"]]
 const SLOT_TITLES := {"weapon1": "Weapon 1 (LMB)", "weapon2": "Weapon 2 (RMB)", "special": "Special (MMB)",
@@ -19,6 +20,7 @@ var _selected: String = ""
 var _tree: TechTreeView
 var _credits: Label
 var _header: Label
+var _stage_pick: OptionButton
 var _cat_buttons: Dictionary = {}
 var _slot_buttons: Dictionary = {}
 var _hull_label: Label
@@ -59,6 +61,14 @@ func _ready() -> void:
 	_header = UiTheme.label("", 26, UiTheme.ACCENT)
 	_header.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 	top.add_child(_header)
+	_stage_pick = OptionButton.new()
+	_stage_pick.custom_minimum_size = Vector2(380, 40)
+	_stage_pick.tooltip_text = "Stages you have reached. Pick an earlier one to replay it with the ship you have now."
+	_stage_pick.item_selected.connect(func(i: int) -> void: stage_selected.emit(i))
+	top.add_child(_stage_pick)
+	var gap := Control.new()
+	gap.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	top.add_child(gap)
 	_message = UiTheme.label("", 18, UiTheme.WARN)
 	top.add_child(_message)
 	var spacer := Control.new()
@@ -165,11 +175,20 @@ func _build_details() -> Control:
 # ---------------------------------------------------------------- opening and refreshing
 
 ## Shows the shop for `p_run`. `next_title` names the stage the Launch button starts.
-func open(p_run: RunState, p_items: Dictionary, p_economy: Dictionary, next_title: String) -> void:
+## `stage_titles` lists the stages open to this run; `stage_index` is the one Launch will start.
+func open(p_run: RunState, p_items: Dictionary, p_economy: Dictionary, next_title: String,
+		stage_titles: Array = [], stage_index: int = 0) -> void:
 	run = p_run
 	items = p_items
 	economy = p_economy
-	_header.text = "SHOP   -   next: " + next_title
+	_header.text = "SHOP   -   stage:"
+	_header.size_flags_horizontal = Control.SIZE_SHRINK_BEGIN
+	_stage_pick.clear()
+	for t: String in stage_titles:
+		_stage_pick.add_item(t)
+	if stage_index < _stage_pick.item_count:
+		_stage_pick.selected = stage_index
+	_stage_pick.visible = stage_titles.size() > 0
 	_launch.text = "LAUNCH   " + next_title
 	if _selected == "" or not items.has(_selected):
 		_selected = run.equipped["weapon1"]

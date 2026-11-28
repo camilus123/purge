@@ -90,8 +90,6 @@ func _refresh_home() -> void:
 		if s.get("empty", true) or not s.has("data"):
 			continue
 		var d: Dictionary = s["data"]
-		if d.get("finished", false):
-			continue
 		if String(s["saved_at"]) > newest:
 			newest = s["saved_at"]
 			_continue_slot = s["slot"]
@@ -205,11 +203,11 @@ func _refresh_load() -> void:
 			var d: Dictionary = s["data"]
 			var ids: Array = d.get("set_ids", [])
 			var pos := int(d.get("set_pos", 0))
-			var where := "finished" if d.get("finished", false) else "%s, stage %d" % [
+			var where := "complete, replay any stage" if d.get("finished", false) else "%s, stage %d" % [
 					set_names.get(ids[pos] if pos < ids.size() else "", "?"), int(d.get("level_index", 0)) + 1]
 			text = "Slot %d:  %s  -  %s  -  %s  -  %s cr\n%s" % [slot + 1, "Campaign" if d.get("mode", "") == "campaign" else "Single set",
 					String(d.get("difficulty", "")).capitalize(), where, UiTheme.format_int(int(d.get("credits", 0))), s["saved_at"]]
-			usable = not d.get("finished", false)
+			usable = true
 		elif not s["empty"]:
 			text = "Slot %d:  damaged save" % (slot + 1)
 		var b := UiTheme.button(text, func() -> void: load_requested.emit(slot), 64)
