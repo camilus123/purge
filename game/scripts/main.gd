@@ -57,6 +57,7 @@ var _last_usec: int = 0
 var _no_save: bool = false          # settings were overridden on the command line: do not write them back
 var _test_run: bool = false         # automated run (benchmark, demo, screenshot, flow test): never touches saves or the profile
 var _look_applied: Array = []
+var _mod_check: bool = false
 var _save_note: String = ""         # shown in the shop: when and where the run was last saved, or why not
 
 # Command-line modes
@@ -97,6 +98,8 @@ func _ready() -> void:
 	_layout()
 	_last_usec = Time.get_ticks_usec()
 
+	if _mod_check:
+		Engine.time_scale = 4.0
 	if _flow_test:
 		Engine.time_scale = 4.0
 		_on_new_game("campaign", "", "normal", -1)
@@ -165,6 +168,13 @@ func _parse_args() -> void:
 			_demo = true
 		elif arg.begins_with("--level="):
 			_level_arg = arg.get_slice("=", 1)
+		elif arg.begins_with("--mod-check="):
+			# Flies one stage with the automatic pilot and reports what was loaded (tools/example_mod.ps1).
+			_level_arg = arg.get_slice("=", 1)
+			_mod_check = true
+			_demo = true
+			_test_run = true
+			_no_save = true
 		elif arg.begins_with("--next-after="):
 			_next_after = float(arg.get_slice("=", 1))
 		elif arg.begins_with("--loadout="):
@@ -601,6 +611,16 @@ func _start_stage() -> void:
 
 ## The stage is cleared: bank the results into the run and show them.
 func _finish_stage() -> void:
+	if _mod_check:
+		var track := String(Data.load_level(_current_set(), run.level_index).get("music", ""))
+		var names: Array = []
+		for w in sim.player.weapons:
+			if w != null:
+				names.append(w.name)
+		print("MODCHECK ok: stage '%s', kills %d/%d, weapons %s, music '%s' is a loaded file: %s" % [_stage_title(), sim.kills, sim.spawned_total,
+				names, track, Assets.sound(track)[0] is AudioStream])
+		get_tree().quit(0)
+		return
 	if _quick:
 		_change_level(1)
 		return
@@ -683,6 +703,19 @@ func _goto_stage(index: int) -> void:
 func _normalise_run() -> void:
 	# A campaign saved before a level set existed gets that set added at the end; if the campaign
 	# was already finished, the first new stage opens straight away.
+	var known: Array = []
+	for id: String in run.set_ids:
+		if not Data.find_set(id).is_empty():
+			known.append(id)
+	if known.size() != run.set_ids.size() and not known.is_empty():
+		var here := run.current_set_id()
+		print("Save updated: level sets that no longer exist were dropped: ", run.set_ids, " -> ", known)
+		run.set_ids = known
+		run.set_pos = known.find(here)
+		if run.set_pos < 0:
+			run.set_pos = known.size() - 1
+			run.level_index = 9999
+		run.furthest = -1
 	if run.mode == "campaign":
 		var old_count := _stages().size()
 		var grew := false

@@ -308,7 +308,7 @@ func test_beam_and_phaser() -> void:
 	sim.in_fire_1 = true
 	_steps(sim, 1.0)
 	var dealt_front := front.max_hp - front.hp
-	check("lance beam deals about its damage per second (x1.6 at full weapon power)", dealt_front, 130.0 * 1.6, 25.0)
+	check("lance beam deals about its damage per second (x1.6 at full weapon power)", dealt_front, float(_item("tech/weapons.json", "weapon.laser.t4")["damage"]) * 1.6, 38.0)
 	check("non-piercing beam stops at the first enemy", behind.max_hp - behind.hp, 0.0)
 	var w := sim.player.weapons[0]
 	check("beam length ends at the enemy", 1.0 if w.beam_len < 40.0 else 0.0, 1.0)

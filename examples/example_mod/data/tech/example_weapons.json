@@ -1,0 +1,92 @@
+{
+  "_comment": "Example mod: adds a weapon family without touching the built-in file.",
+  "items": [
+    {
+      "id": "weapon.example.scatter.t1",
+      "name": "Scatter Pulse I",
+      "description": "Example mod weapon: a wide fan of weak bolts. Defined entirely in mods/data/tech/example_weapons.json.",
+      "category": "weapon",
+      "branch": "example_scatter",
+      "tier": 1,
+      "class": "energy",
+      "damage_type": "energy",
+      "behaviour": "projectile",
+      "projectiles": 5,
+      "spread_deg": 40,
+      "random_spread_deg": 0,
+      "spacing": 0,
+      "pierce": 0,
+      "radius": 1.0,
+      "lifetime": 0.6,
+      "splash": 0,
+      "heat_per_shot": 0,
+      "heat_capacity": 0,
+      "heat_dissipation": 0,
+      "overheat_recover": 0.4,
+      "spin_up": 0,
+      "spin_min_rate": 1.0,
+      "projectile_speed": 260,
+      "projectile_visual": "proj.example.scatter",
+      "sound": "sfx.weapon.laser",
+      "power_scaling": {
+        "damage": [
+          0.6,
+          1.5
+        ],
+        "fire_rate": [
+          0.8,
+          1.25
+        ]
+      },
+      "cost": 650,
+      "damage": 5,
+      "fire_rate": 7,
+      "energy_per_shot": 10
+    },
+    {
+      "id": "weapon.example.scatter.t2",
+      "name": "Scatter Pulse II",
+      "description": "Example mod weapon: a wide fan of weak bolts. Defined entirely in mods/data/tech/example_weapons.json.",
+      "category": "weapon",
+      "branch": "example_scatter",
+      "tier": 2,
+      "class": "energy",
+      "damage_type": "energy",
+      "behaviour": "projectile",
+      "projectiles": 7,
+      "spread_deg": 50,
+      "random_spread_deg": 0,
+      "spacing": 0,
+      "pierce": 0,
+      "radius": 1.0,
+      "lifetime": 0.6,
+      "splash": 0,
+      "heat_per_shot": 0,
+      "heat_capacity": 0,
+      "heat_dissipation": 0,
+      "overheat_recover": 0.4,
+      "spin_up": 0,
+      "spin_min_rate": 1.0,
+      "projectile_speed": 260,
+      "projectile_visual": "proj.example.scatter",
+      "sound": "sfx.weapon.laser",
+      "power_scaling": {
+        "damage": [
+          0.6,
+          1.5
+        ],
+        "fire_rate": [
+          0.8,
+          1.25
+        ]
+      },
+      "cost": 1600,
+      "damage": 6,
+      "fire_rate": 8,
+      "energy_per_shot": 13,
+      "requires": [
+        "weapon.example.scatter.t1"
+      ]
+    }
+  ]
+}
