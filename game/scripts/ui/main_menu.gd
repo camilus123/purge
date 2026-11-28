@@ -94,6 +94,10 @@ func _refresh_home() -> void:
 			newest = s["saved_at"]
 			_continue_slot = s["slot"]
 	_continue.visible = _continue_slot >= 0
+	if _continue_slot >= 0:
+		var d: Dictionary = (SaveSystem.list_slots()[_continue_slot] as Dictionary).get("data", {})
+		_continue.text = "Continue   (slot %d, %s cr, saved %s)" % [_continue_slot + 1, UiTheme.format_int(int(d.get("credits", 0))),
+				String(d.get("saved_at", "")).replace("T", " ").right(8)]
 	if _continue.visible:
 		_continue.grab_focus.call_deferred()
 
