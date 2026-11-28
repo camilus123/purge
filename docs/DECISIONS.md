@@ -266,3 +266,29 @@ with a 240 cap, tick/frame alignment) before bosses arrive in Milestone 5.
 - The terrain noise hash was replaced by one that stays exact far from the origin. Set 1 and 2
   terrain keeps its character but the exact noise pattern differs from before.
 - Balance of Pyre is untested by a person; the automated pilot clears it only with top-tier gear.
+
+## 2026-11-29: Milestone 8 decisions (polish and performance)
+- Rebinding stores one key or mouse button per action in the settings file. Esc is always added to
+  Pause so the menu cannot be locked away. Binding a button another action uses swaps the two
+  instead of leaving one action unbound. Debug keys (F3 to F6, PgUp, PgDn) are not rebindable.
+- "Invert wheel" became "Swap the two power-shift bindings": it works whatever the two are bound to.
+- Quality presets set anti-aliasing, glow, render scale, buildings and clouds, and spark density;
+  touching any of those by hand shows the preset as Custom. Gameplay never depends on them.
+- The colour-blind palette is data (`palettes` in the asset manifest), so mods can add palettes
+  and must be able to cover their own sprites. Blue against orange was chosen because that pair
+  stays apart for red-green colour blindness, the common kind. Not checked by a colour-blind person.
+- Background brightness is a separate accessibility slider: it darkens planet surfaces only.
+- The balance tool reads data and does arithmetic; it does not simulate play. It reports health,
+  pay and prices, and says plainly that it cannot judge bullet patterns.
+- Balance change from its first run: the beam lasers (tiers 4 and 5 of the laser family) sustained
+  less damage than the Twin Pulse Laser below them at twice the price. Raised 50% and 40%.
+  Left alone and worth watching: the Phaser family has the lowest numbers by far (it sweeps and
+  hits many targets, which the report cannot count), and a perfect campaign pays about 157,000
+  credits, which buys nearly everything.
+- The modding proof is an example mod kept outside `mods/` so it is not active by default.
+  `tools\example_mod.ps1 -Check` is the proof that it works with no code: it validates with the
+  mod installed and flies the mod's stage with the mod's weapon, enemy and music.
+- Performance at 3440x1440 (Radeon RX 9070, Direct3D 12, measured with the window off-screen):
+  stress scene 819 fps average, 1% low 420 fps; real stages about 1,200 fps. No optimisation was
+  needed in this milestone. The Low preset barely changes the frame rate on this machine because
+  the game is limited by script time there, not by the graphics card; it exists for weaker cards.

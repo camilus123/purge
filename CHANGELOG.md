@@ -1,5 +1,23 @@
 # Changelog
 
+## Milestone 8: Polish and performance (2026-11-29)
+- Options are on four tabs (Controls, Video, Audio, Accessibility), in the main menu and the
+  pause menu.
+- Every game input can be rebound to a key or a mouse button; taking another action's button
+  swaps the two; Esc always pauses. The HUD and the shop show the bound keys.
+- Quality presets (Low, Medium, High), window mode, render scale, anti-aliasing, glow,
+  buildings and clouds on or off, and how many sparks are drawn.
+- Colour-blind palette (blue for your shots, orange for theirs, magenta for ground hazards; blue
+  and orange instead of green and red in the shop) and a background brightness slider.
+- `tools\balance.ps1`: a balance report from the data files.
+- `examples/example_mod/` and `tools\example_mod.ps1`: a mod that adds a weapon family, an enemy,
+  a level set and a music track without code, with a check that installs, validates and flies it.
+- The validator checks extra tech and enemy files from mods instead of only indexing them.
+- Beam lasers (Lance, tiers 4 and 5) were weaker than the tier below them; damage raised 50% and 40%.
+- Fixed: starting the game with any command-line switch (such as `--verbose`) stopped the settings
+  from being saved. Only switches that change settings, and test runs, do that now.
+- A save that names a level set which no longer exists (a removed mod) drops that set.
+
 ## Old campaign saves reach Pyre (2026-11-28)
 - A campaign saved before Pyre existed kept its two-set stage list, so it ended after Bloom.
   Loading such a save now adds the missing sets; a finished one opens on the first new stage.
