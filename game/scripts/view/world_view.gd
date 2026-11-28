@@ -424,8 +424,14 @@ func _render_enemies(alpha: float) -> void:
 			_enemy_uid[i] = e.uid
 			_enemy_flash[i] = 0
 		var ex := lerpf(e.ox, e.x, alpha)
-		node.position = Vector3(ex, 0.0, lerpf(e.oy, e.y, alpha))
-		node.rotation.z = clampf((e.x - e.ox) * 3.0, -0.6, 0.6)
+		# Parts (turrets) sit on top of their parent's hull, and neither they nor the ship that
+		# carries them banks into turns: a rolling wing would swing up over its own turrets.
+		var is_part := e.parent_slot >= 0
+		node.position = Vector3(ex, 1.3 if is_part else 0.0, lerpf(e.oy, e.y, alpha))
+		if is_part or e.type.stays or not e.type.parts.is_empty():
+			node.rotation.z = 0.0
+		else:
+			node.rotation.z = clampf((e.x - e.ox) * 3.0, -0.6, 0.6)
 		var flashing := 1 if (now - e.hit_time < 0.05 and fmod(now, 0.12) < 0.06) else 0
 		if flashing != _enemy_flash[i]:
 			_enemy_flash[i] = flashing
