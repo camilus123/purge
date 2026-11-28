@@ -815,6 +815,9 @@
   "textures": {
     "tex.planet.surface": {
       "file": "assets/textures/earth.jpg"
+    },
+    "tex.planet.clouds": {
+      "file": "assets/textures/earth_clouds.jpg"
     }
   }
 }

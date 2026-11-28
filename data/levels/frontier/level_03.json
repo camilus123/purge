@@ -11,7 +11,9 @@
   "background": {
     "type": "orbit",
     "theme": "shipyard",
-    "planet_texture": "tex.planet.surface"
+    "planet_texture": "tex.planet.surface",
+    "planet_clouds": "tex.planet.clouds",
+    "planet_longitude": 55
   },
   "music": "music.stage.frontier",
   "boss_par_time": 75,

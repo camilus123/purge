@@ -11,7 +11,9 @@
   "background": {
     "type": "orbit",
     "theme": "asteroids",
-    "planet_texture": "tex.planet.surface"
+    "planet_texture": "tex.planet.surface",
+    "planet_clouds": "tex.planet.clouds",
+    "planet_longitude": -20
   },
   "music": "music.stage.frontier",
   "waves": [

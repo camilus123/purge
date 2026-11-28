@@ -96,7 +96,7 @@ void fragment() {
 	if (use_cloud_map) {
 		clouds = globe_sample(cloud_map, globe_uv(rot_y(p, cloud_shift))).r;
 	}
-	surface = mix(surface, vec3(0.8), clouds * 0.6);
+	surface = mix(surface, vec3(0.85), clouds * (use_cloud_map ? 0.9 : 0.6));
 
 	vec3 n = normalize(v_world_n);
 	float ndl = dot(n, normalize(light_dir));
