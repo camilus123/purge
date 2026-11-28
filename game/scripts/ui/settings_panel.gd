@@ -110,6 +110,7 @@ func _build_video() -> void:
 	_option("Anti-aliasing (MSAA)", aa, str(int(Settings.values["msaa"])), func(v: String) -> void:
 		_custom("msaa", int(v)))
 	_check("Glow", bool(Settings.values["glow"]), func(on: bool) -> void: _custom("glow", on))
+	_check("Shadows", bool(Settings.values["shadows"]), func(on: bool) -> void: _custom("shadows", on))
 	_check("Buildings and clouds", bool(Settings.values["background_detail"]), func(on: bool) -> void: _custom("background_detail", on))
 	_slider("Sparks and debris", "effects_density", 0.0, 1.0, 0.05, "", true)
 

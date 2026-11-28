@@ -408,6 +408,7 @@ func _on_settings_changed() -> void:
 	if view == null:
 		return
 	# Looks that depend on the settings: sprite colours (palette) and the scenery.
+	view._apply_light_mood()
 	var look := [Settings.values["palette"], Settings.values["background_detail"], Settings.values["background_brightness"]]
 	if look != _look_applied:
 		var scenery_changed: bool = _look_applied.size() == 3 and (look[1] != _look_applied[1] or look[2] != _look_applied[2])
