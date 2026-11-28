@@ -9,17 +9,17 @@ Built with **Godot 4.7.2** (standard build, GDScript). Windows x64.
 ## Run, build, test
 
 ```powershell
-.	ools
-un.ps1              # play from source (borderless fullscreen)
-.	ools
-un.ps1 --windowed   # play in a window
-.	oolsuild.ps1            # export build\purge.exe with the data folder beside it
-.	ools	est.ps1             # headless rule tests
-.	ools
-un.ps1 --bench      # stress benchmark, prints a BENCH line
+.\tools\run.ps1              # play from source (borderless fullscreen)
+.\tools\run.ps1 --windowed   # play in a window
+.\tools\build.ps1            # export build\purge.exe with the data, assets and mods folders beside it
+.\tools\test.ps1             # headless rule tests
+.\tools\validate.ps1         # check all data files against their schemas
+.\tools\run.ps1 --bench      # stress benchmark, prints a BENCH line
+.\tools\shot.ps1 -Out x.png -Delay 20 --demo --level=frontier/5   # screenshot without a window in front of you
+.\tools\render_music.ps1     # re-compose the placeholder music files
 ```
 
-The scripts expect Godot at `H:	emp\godot\Godot_v4.7.2-stable_win64_console.exe`; pass `-Godot <path>`
+The scripts expect Godot at `H:\temp\godot\Godot_v4.7.2-stable_win64_console.exe`; pass `-Godot <path>`
 to use another copy. `--set=key=value` overrides one setting for a single run (for example
 `--set=fps_cap=240`); `-Driver vulkan` on `run.ps1` switches the renderer.
 

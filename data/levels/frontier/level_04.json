@@ -1,0 +1,179 @@
+{
+  "name": "Ocean Descent",
+  "description": "Down through the cloud deck over open water. Carriers are waiting.",
+  "scroll_speed": 14,
+  "scroll_changes": [
+    {
+      "t": 25,
+      "speed": 20
+    },
+    {
+      "t": 70,
+      "speed": 13
+    }
+  ],
+  "background": {
+    "type": "terrain",
+    "theme": "ocean",
+    "ground_speed_scale": 2.5,
+    "corruption": 0.0,
+    "map_offset": [
+      0,
+      3200
+    ]
+  },
+  "music": "music.stage.frontier",
+  "waves": [
+    {
+      "t": 3,
+      "enemy": "enemy.frontier.lancer",
+      "count": 6,
+      "x": -36,
+      "dx": 0,
+      "dt": 0.35,
+      "movement": "move.path.cross_right"
+    },
+    {
+      "t": 5,
+      "enemy": "enemy.frontier.lancer",
+      "count": 6,
+      "x": 36,
+      "dx": 0,
+      "dt": 0.35,
+      "movement": "move.path.cross_left"
+    },
+    {
+      "t": 11,
+      "enemy": "enemy.frontier.carrier",
+      "count": 1,
+      "x": -20,
+      "dx": 0,
+      "dt": 0.0
+    },
+    {
+      "t": 13,
+      "enemy": "enemy.frontier.carrier",
+      "count": 1,
+      "x": 20,
+      "dx": 0,
+      "dt": 0.0
+    },
+    {
+      "t": 20,
+      "enemy": "enemy.frontier.drone",
+      "count": 12,
+      "x": -36,
+      "dx": 6.5,
+      "dt": 0.12,
+      "movement": "move.zigzag"
+    },
+    {
+      "t": 25,
+      "enemy": "enemy.frontier.tender",
+      "count": 1,
+      "x": 0,
+      "dx": 0,
+      "dt": 0.0
+    },
+    {
+      "t": 26,
+      "enemy": "enemy.frontier.gunship",
+      "count": 3,
+      "x": -30,
+      "dx": 30,
+      "dt": 0.0
+    },
+    {
+      "t": 33,
+      "enemy": "enemy.frontier.dart",
+      "count": 12,
+      "x": -38,
+      "dx": 7,
+      "dt": 0.12
+    },
+    {
+      "t": 38,
+      "enemy": "enemy.frontier.sentry",
+      "count": 2,
+      "x": -22,
+      "dx": 44,
+      "dt": 0.0
+    },
+    {
+      "t": 45,
+      "enemy": "enemy.frontier.sower",
+      "count": 3,
+      "x": -30,
+      "dx": 30,
+      "dt": 0.5
+    },
+    {
+      "t": 46,
+      "enemy": "enemy.frontier.lancer",
+      "count": 6,
+      "x": -30,
+      "dx": 0,
+      "dt": 0.35,
+      "movement": "move.path.loop"
+    },
+    {
+      "t": 53,
+      "enemy": "enemy.frontier.carrier",
+      "count": 2,
+      "x": -24,
+      "dx": 48,
+      "dt": 0.0
+    },
+    {
+      "t": 54,
+      "enemy": "enemy.frontier.tender",
+      "count": 1,
+      "x": 0,
+      "dx": 0,
+      "dt": 0.0,
+      "movement": "move.swoop_hold.mid"
+    },
+    {
+      "t": 62,
+      "enemy": "enemy.frontier.gunship",
+      "count": 4,
+      "x": -36,
+      "dx": 24,
+      "dt": 0.0
+    },
+    {
+      "t": 68,
+      "enemy": "enemy.frontier.dart",
+      "count": 14,
+      "x": 38,
+      "dx": -6,
+      "dt": 0.1
+    },
+    {
+      "t": 74,
+      "enemy": "enemy.frontier.sentry",
+      "count": 2,
+      "x": -26,
+      "dx": 52,
+      "dt": 0.0,
+      "movement": "move.circle.low"
+    },
+    {
+      "t": 75,
+      "enemy": "enemy.frontier.tender",
+      "count": 2,
+      "x": -14,
+      "dx": 28,
+      "dt": 0.0
+    },
+    {
+      "t": 82,
+      "enemy": "enemy.frontier.lancer",
+      "count": 8,
+      "x": 36,
+      "dx": 0,
+      "dt": 0.3,
+      "movement": "move.path.cross_left"
+    }
+  ]
+}

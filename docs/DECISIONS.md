@@ -177,3 +177,34 @@ with a 240 cap, tick/frame alignment) before bosses arrive in Milestone 5.
   the one before it is completed, all sets in debug builds or when `unlock_all_sets` is true.
 - **Every way into play still starts from a click** (Launch in the shop), keeping the cursor fix.
 - **Quick play** (`--level`, the debug "Test range" button, benchmarks) skips the shop and saving.
+
+## 2026-11-28: Owner feedback and Milestone 5 decisions (Set 1 "Frontier")
+
+- **Coil Rail (owner):** fires on release, not by itself. Early release fires at reduced power on a
+  smooth curve where 75% charge gives 50% power (`charge_exponent` 2.41 per weapon in data).
+- **Stuck test windows (owner report):** cause found. Launching the game right after adding a new
+  script class, before the engine had indexed it, made the main script fail to load and left a
+  window open doing nothing. `tools/run.ps1` and `tools/shot.ps1` now index first, and a
+  dependency-free `Watchdog` autoload closes any automated run after a time limit.
+  `tools/shot.ps1` takes screenshots in an off-screen window that never takes keyboard focus.
+- **Stages:** Coastal Approach (low over the coast), Asteroid Belt (orbit, mine-layers), Shipyard
+  (orbit, turrets, mini-boss Bastion Platform), Ocean Descent (low over open sea, carriers), Fleet
+  Blockade (low over the capital at dusk, boss Dreadnought Halberd). Three of the five fly low over
+  the surface, as the owner asked; two stay in orbit for variety.
+- **Bosses are ordinary enemies built from data:** `stays` (never leaves), `parts` (other enemies
+  that ride along at an offset), `protected_mult` (damage multiplier while any part lives) and
+  `phases` (a health threshold that swaps the attack list and optionally the movement). The stage
+  ends when the boss and everything else on screen is gone.
+- **New reusable pieces:** attack type `spawn` (carriers launch other enemies), `aura` on an enemy
+  (shield projector: enemies in range take a fraction of the damage), `bullet_lifetime` (mines),
+  `drops` (pickups: credits, repair, shield, ammo, each with a chance).
+- **Pickups** drift down the screen, are pulled in when the ship is near (`magnet_radius` in
+  `ship.json`) and credit pickups add a line to the results screen.
+- **Damage numbers** are grouped per enemy every quarter second so beams do not flood the screen;
+  they can be turned off in the settings.
+- **Music** is three placeholder loops composed in code by `tools/render_music.ps1` and stored as
+  `.wav` files in `assets/audio` (my own work, listed in `assets/CREDITS.md`). They are files rather
+  than something generated at startup so they can be replaced like any other asset; rendering all
+  three takes a few seconds.
+- **Orbit backdrop performance:** the planet shader was cut from 5 noise octaves to 3 and lost its
+  city-light pass; asteroids and girders are instanced meshes kept well below the flight plane.

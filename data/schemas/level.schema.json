@@ -142,6 +142,9 @@
     "boss_par_time": {
       "type": "number",
       "minimum": 0
+    },
+    "description": {
+      "type": "string"
     }
   },
   "required": [

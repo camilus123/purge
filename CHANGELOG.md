@@ -1,5 +1,16 @@
 # Changelog
 
+## Milestone 5: Set 1 "Frontier" complete (2026-11-28)
+- Five stages: Coastal Approach, Asteroid Belt, Shipyard, Ocean Descent, Fleet Blockade.
+- Mini-boss (Bastion Platform, four turrets, two phases) and boss (Dreadnought Halberd, six
+  destructible batteries, three phases, launches fighters), with a boss health bar.
+- New enemies: Lancer, Sower (mine-layer), Flak Turret, Aegis Tender (shield projector), Hangar
+  Carrier, plus the boss parts. 14 Frontier enemy types in total.
+- Pickups (credits, repair, shield, ammo), damage numbers, low-armor alarm, boss phase effects.
+- Backdrops per stage: asteroid field, shipyard girders, open ocean with a cloud deck, city at dusk.
+- Placeholder music for menus, stages and bosses, with a music volume slider.
+- Off-screen screenshot tool and a watchdog that closes stuck automated runs.
+
 ## Coil Rail and river (2026-11-28)
 - Coil Rail fires when the button is released instead of by itself once charged. An early release
   fires a weaker shot: power = charge fraction ^ `charge_exponent` (2.41, so 75% charge = 50% power);

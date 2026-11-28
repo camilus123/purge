@@ -23,6 +23,24 @@ static func get_mesh(id: String) -> Mesh:
 			parts = _dart()
 		"sentry":
 			parts = _sentry()
+		"lancer":
+			parts = _lancer()
+		"sower":
+			parts = _sower()
+		"turret":
+			parts = _turret(1.0)
+		"bastion_turret", "halberd_turret":
+			parts = _turret(1.15)
+		"halberd_emitter":
+			parts = _emitter()
+		"tender":
+			parts = _tender()
+		"carrier":
+			parts = _carrier()
+		"bastion":
+			parts = _bastion()
+		"halberd":
+			parts = _halberd()
 		_:
 			# The visible "missing model" stand-in.
 			parts = [[_box(Vector3(4, 2, 4)), Transform3D.IDENTITY, _mat(Color(1, 0, 1), 0.0, 0.6, Color(1, 0, 1), 1.5)]]
@@ -175,4 +193,137 @@ static func _sentry() -> Array:
 		var a := TAU * i / 6.0
 		parts.append([_box(Vector3(1.0, 0.8, 2.2)), _xf(Vector3(sin(a) * 5.2, 0, cos(a) * 5.2), Vector3.ONE, Vector3(0, a, 0)), steel])
 		parts.append([_sphere(), _xf(Vector3(sin(a) * 6.3, 0, cos(a) * 6.3), Vector3(0.4, 0.4, 0.4)), glow])
+	return parts
+
+
+# Shared Frontier faction materials.
+static func _f_steel() -> StandardMaterial3D:
+	return _mat(Color(0.26, 0.28, 0.33), 0.65, 0.4)
+
+
+static func _f_dark() -> StandardMaterial3D:
+	return _mat(Color(0.14, 0.15, 0.19), 0.6, 0.5)
+
+
+static func _f_plate() -> StandardMaterial3D:
+	return _mat(Color(0.5, 0.13, 0.1), 0.4, 0.5)
+
+
+static func _f_glow(color: Color = Color(1.0, 0.2, 0.05)) -> StandardMaterial3D:
+	return _mat(color, 0.0, 0.4, color, 5.0)
+
+
+static func _lancer() -> Array:
+	var back := PI * 0.5
+	return [
+		[_cyl(0.0, 0.8, 5.0), _xf(Vector3(0, 0, 0.6), Vector3.ONE, Vector3(back, 0, 0)), _f_steel()],
+		[_box(Vector3(2.6, 0.2, 2.2)), _xf(Vector3(-1.7, 0, -1.0), Vector3.ONE, Vector3(0, -0.5, 0)), _f_plate()],
+		[_box(Vector3(2.6, 0.2, 2.2)), _xf(Vector3(1.7, 0, -1.0), Vector3.ONE, Vector3(0, 0.5, 0)), _f_plate()],
+		[_sphere(), _xf(Vector3(0, 0.4, 0.4), Vector3(0.4, 0.3, 0.8)), _f_glow()],
+		[_box(Vector3(0.9, 0.5, 0.4)), _xf(Vector3(0, 0, -2.2)), _f_glow(Color(1.0, 0.5, 0.15))],
+	]
+
+
+static func _sower() -> Array:
+	var parts: Array = [
+		[_box(Vector3(4.6, 1.2, 6.0)), _xf(Vector3.ZERO), _f_steel()],
+		[_box(Vector3(6.4, 0.5, 2.0)), _xf(Vector3(0, 0, -1.4)), _f_plate()],
+		[_box(Vector3(2.0, 0.9, 1.6)), _xf(Vector3(0, 0.9, 1.2)), _f_dark()],
+	]
+	for i in 3:
+		parts.append([_sphere(), _xf(Vector3(-1.5 + i * 1.5, -0.2, -3.0), Vector3(0.55, 0.55, 0.55)), _f_glow(Color(1.0, 0.7, 0.1))])
+	return parts
+
+
+static func _turret(k: float) -> Array:
+	var back := PI * 0.5
+	return [
+		[_cyl(2.6 * k, 3.0 * k, 1.0), _xf(Vector3.ZERO), _f_dark()],
+		[_cyl(1.7 * k, 2.0 * k, 1.2), _xf(Vector3(0, 0.9, 0)), _f_plate()],
+		[_cyl(0.3 * k, 0.3 * k, 3.6 * k), _xf(Vector3(-0.6 * k, 1.1, 1.8 * k), Vector3.ONE, Vector3(back, 0, 0)), _f_steel()],
+		[_cyl(0.3 * k, 0.3 * k, 3.6 * k), _xf(Vector3(0.6 * k, 1.1, 1.8 * k), Vector3.ONE, Vector3(back, 0, 0)), _f_steel()],
+		[_sphere(), _xf(Vector3(0, 1.6, -0.4), Vector3(0.5, 0.35, 0.5)), _f_glow()],
+	]
+
+
+static func _emitter() -> Array:
+	var parts: Array = [
+		[_cyl(2.8, 3.2, 1.0), _xf(Vector3.ZERO), _f_dark()],
+		[_sphere(), _xf(Vector3(0, 1.0, 0), Vector3(1.9, 1.2, 1.9)), _f_steel()],
+		[_sphere(), _xf(Vector3(0, 1.6, 0.6), Vector3(1.0, 0.7, 1.0)), _f_glow(Color(1.0, 0.1, 0.6))],
+	]
+	for i in 4:
+		var a := TAU * i / 4.0 + 0.78
+		parts.append([_box(Vector3(0.5, 1.4, 0.5)), _xf(Vector3(sin(a) * 2.6, 0.8, cos(a) * 2.6)), _f_plate()])
+	return parts
+
+
+static func _tender() -> Array:
+	var shield := _f_glow(Color(0.3, 0.75, 1.0))
+	var parts: Array = [
+		[_cyl(2.4, 2.9, 1.3), _xf(Vector3.ZERO), _f_steel()],
+		[_sphere(), _xf(Vector3(0, 0.9, 0), Vector3(1.5, 1.1, 1.5)), shield],
+		[_box(Vector3(7.6, 0.25, 0.7)), _xf(Vector3.ZERO), _f_plate()],
+		[_box(Vector3(0.7, 0.25, 7.6)), _xf(Vector3.ZERO), _f_plate()],
+	]
+	for i in 4:
+		var a := TAU * i / 4.0
+		parts.append([_sphere(), _xf(Vector3(sin(a) * 3.8, 0.2, cos(a) * 3.8), Vector3(0.5, 0.5, 0.5)), shield])
+	return parts
+
+
+static func _carrier() -> Array:
+	var back := PI * 0.5
+	return [
+		[_box(Vector3(9.0, 1.8, 12.0)), _xf(Vector3.ZERO), _f_steel()],
+		[_box(Vector3(11.5, 0.6, 5.0)), _xf(Vector3(0, 0.2, -2.0)), _f_plate()],
+		[_box(Vector3(3.0, 1.4, 3.0)), _xf(Vector3(2.4, 1.5, -2.6)), _f_dark()],
+		# Launch bays facing forward (down the screen).
+		[_box(Vector3(2.4, 0.9, 0.5)), _xf(Vector3(-2.4, 0, 6.0)), _f_glow(Color(1.0, 0.45, 0.1))],
+		[_box(Vector3(2.4, 0.9, 0.5)), _xf(Vector3(2.4, 0, 6.0)), _f_glow(Color(1.0, 0.45, 0.1))],
+		[_cyl(1.1, 1.1, 5.0), _xf(Vector3(-5.6, 0, -1.0), Vector3.ONE, Vector3(back, 0, 0)), _f_dark()],
+		[_cyl(1.1, 1.1, 5.0), _xf(Vector3(5.6, 0, -1.0), Vector3.ONE, Vector3(back, 0, 0)), _f_dark()],
+		[_box(Vector3(6.0, 1.0, 0.5)), _xf(Vector3(0, 0, -6.2)), _f_glow(Color(1.0, 0.5, 0.15))],
+	]
+
+
+static func _bastion() -> Array:
+	var parts: Array = [
+		[_cyl(8.5, 9.5, 2.0), _xf(Vector3.ZERO), _f_steel()],
+		[_cyl(5.0, 6.0, 1.6), _xf(Vector3(0, 1.6, 0)), _f_plate()],
+		[_sphere(), _xf(Vector3(0, 2.6, 0), Vector3(2.6, 1.6, 2.6)), _f_glow()],
+		# Arms out to the four turret mounts.
+		[_box(Vector3(26.0, 1.0, 2.6)), _xf(Vector3(0, -0.2, -5.0)), _f_dark()],
+		[_box(Vector3(26.0, 1.0, 2.6)), _xf(Vector3(0, -0.2, 6.0)), _f_dark()],
+		[_box(Vector3(2.6, 1.0, 13.0)), _xf(Vector3(-11.0, -0.2, 0.5)), _f_dark()],
+		[_box(Vector3(2.6, 1.0, 13.0)), _xf(Vector3(11.0, -0.2, 0.5)), _f_dark()],
+	]
+	for i in 8:
+		var a := TAU * i / 8.0
+		parts.append([_sphere(), _xf(Vector3(sin(a) * 7.6, 1.0, cos(a) * 7.6), Vector3(0.45, 0.45, 0.45)), _f_glow(Color(1.0, 0.5, 0.1))])
+	return parts
+
+
+static func _halberd() -> Array:
+	var back := PI * 0.5
+	var parts: Array = [
+		# Long central hull with a wedge bow pointing down the screen.
+		[_box(Vector3(14.0, 3.0, 26.0)), _xf(Vector3(0, 0, -2.0)), _f_steel()],
+		[_cyl(0.0, 7.0, 10.0), _xf(Vector3(0, 0, 14.0), Vector3(1.0, 1.0, 0.22), Vector3(back, 0, 0)), _f_steel()],
+		[_box(Vector3(8.0, 1.6, 16.0)), _xf(Vector3(0, 2.2, -3.0)), _f_plate()],
+		[_box(Vector3(4.0, 2.4, 5.0)), _xf(Vector3(0, 3.6, -8.0)), _f_dark()],
+		[_sphere(), _xf(Vector3(0, 3.2, 2.0), Vector3(2.4, 1.4, 2.4)), _f_glow()],
+		# Wings carrying the gun batteries.
+		[_box(Vector3(52.0, 1.4, 7.0)), _xf(Vector3(0, -0.2, 2.0)), _f_dark()],
+		[_box(Vector3(34.0, 1.4, 6.0)), _xf(Vector3(0, -0.2, -8.0)), _f_dark()],
+		[_box(Vector3(36.0, 1.2, 5.0)), _xf(Vector3(0, -0.2, 9.0)), _f_dark()],
+		[_box(Vector3(3.0, 2.0, 12.0)), _xf(Vector3(-25.0, 0.2, 2.0)), _f_plate()],
+		[_box(Vector3(3.0, 2.0, 12.0)), _xf(Vector3(25.0, 0.2, 2.0)), _f_plate()],
+		# Engines at the stern (top of the screen).
+		[_box(Vector3(10.0, 2.0, 0.8)), _xf(Vector3(0, 0, -15.2)), _f_glow(Color(1.0, 0.5, 0.15))],
+		[_cyl(1.6, 1.6, 6.0), _xf(Vector3(-5.0, 0, -13.0), Vector3.ONE, Vector3(back, 0, 0)), _f_dark()],
+		[_cyl(1.6, 1.6, 6.0), _xf(Vector3(5.0, 0, -13.0), Vector3.ONE, Vector3(back, 0, 0)), _f_dark()],
+	]
+	for i in 6:
+		parts.append([_box(Vector3(0.8, 0.4, 0.8)), _xf(Vector3(-5.0 + i * 2.0, 1.6, 7.0)), _f_glow(Color(1.0, 0.75, 0.3))])
 	return parts

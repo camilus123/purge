@@ -11,6 +11,16 @@ const ROWS := 32          # cells along the flight direction
 const TOP_Z := -128.0     # world z where new rows appear
 
 var ground_speed_scale: float = 1.0
+var _urban_bias: float = 0.0
+var _building_tint: Color = Color.WHITE
+
+## Looks per theme; a level's background block may override any of these keys.
+const THEMES := {
+	"frontier": {},
+	"ocean": {"ocean": 1.0, "urban_bias": -10.0, "cloud_cover": 0.45, "brightness": 0.6},
+	"city_dusk": {"urban_bias": 0.55, "light_tint": [1.0, 0.72, 0.58], "brightness": 0.5, "cloud_cover": 0.18,
+		"building_tint": [1.0, 0.75, 0.62]},
+}
 var _offset: Vector2 = Vector2.ZERO   # where on the endless map this level flies
 
 var _ground_mat: ShaderMaterial
@@ -59,6 +69,20 @@ func setup(config: Dictionary) -> void:
 	_ground_mat.shader = load("res://shaders/terrain.gdshader")
 	_ground_mat.set_shader_parameter("corruption_amount", float(config.get("corruption", 0.0)))
 	_ground_mat.set_shader_parameter("map_offset", _offset)
+	var look: Dictionary = (THEMES.get(String(config.get("theme", "frontier")), {}) as Dictionary).duplicate()
+	for key: String in ["ocean", "urban_bias", "cloud_cover", "brightness", "light_tint", "building_tint"]:
+		if config.has(key):
+			look[key] = config[key]
+	_urban_bias = look.get("urban_bias", 0.0)
+	for key: String in ["ocean", "urban_bias", "cloud_cover", "brightness"]:
+		if look.has(key):
+			_ground_mat.set_shader_parameter(key, float(look[key]))
+	if look.has("light_tint"):
+		var lt: Array = look["light_tint"]
+		_ground_mat.set_shader_parameter("light_tint", Color(lt[0], lt[1], lt[2]))
+	if look.has("building_tint"):
+		var bt: Array = look["building_tint"]
+		_building_tint = Color(bt[0], bt[1], bt[2])
 	ground.material_override = _ground_mat
 	add_child(ground)
 
@@ -105,7 +129,7 @@ func _build_row(j: int) -> void:
 	for c in COLS:
 		var i := c - COLS / 2
 		var gx := (i + 0.5) * CELL
-		var u := urban(gx + _offset.x, gz + _offset.y)
+		var u := urban(gx + _offset.x, gz + _offset.y) + _urban_bias
 		var t := Transform3D(Basis.from_scale(Vector3.ZERO), Vector3.ZERO)
 		if u > 0.78 and _cell_random(i, j + int(_offset.y), 1) > 0.18 and not on_highway(gx + _offset.x, gz + _offset.y):
 			# Taller towards the centre of a city.
@@ -115,5 +139,5 @@ func _build_row(j: int) -> void:
 			var d := 3.6 + _cell_random(i, j, 5) * 1.2
 			t = Transform3D(Basis.from_scale(Vector3(w, height, d)), Vector3(gx, GROUND_Y + height * 0.5, gz))
 			var col := _palette[int(_cell_random(i, j, 6) * (_palette.size() - 0.01))]
-			_mm.set_instance_color(slot + c, col * (0.34 + 0.14 * _cell_random(i, j, 7)))
+			_mm.set_instance_color(slot + c, col * _building_tint * (0.34 + 0.14 * _cell_random(i, j, 7)))
 		_mm.set_instance_transform(slot + c, t)

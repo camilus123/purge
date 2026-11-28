@@ -1,15 +1,16 @@
 {
-  "_comment": "Set 1 enemies. Enemies face down the screen. speed in units/s. movement and attacks refer to ids in patterns.json.",
+  "_comment": "Set 1 enemies: a technological faction. Enemies face down the screen. Bosses use `stays`, `parts`, `protected_mult` and `phases`.",
   "items": [
     {
       "id": "enemy.frontier.drone",
       "name": "Interceptor Drone",
+      "description": "Cheap, weak and numerous.",
       "faction": "frontier",
       "hp": 30,
       "resist": {
-        "energy": 0,
-        "kinetic": 0,
-        "explosive": 0
+        "energy": 0.0,
+        "kinetic": 0.0,
+        "explosive": 0.0
       },
       "collision_damage": 25,
       "speed": 34,
@@ -19,37 +20,25 @@
       "attacks": [
         "atk.aimed.single"
       ],
-      "model": "enemy.frontier.drone"
-    },
-    {
-      "id": "enemy.frontier.gunship",
-      "name": "Picket Gunship",
-      "faction": "frontier",
-      "hp": 160,
-      "resist": {
-        "energy": 0,
-        "kinetic": 0.2,
-        "explosive": 0
-      },
-      "collision_damage": 40,
-      "speed": 30,
-      "radius": 5.0,
-      "credits": 90,
-      "movement": "move.swoop_hold",
-      "attacks": [
-        "atk.aimed.fan5"
-      ],
-      "model": "enemy.frontier.gunship"
+      "model": "enemy.frontier.drone",
+      "drops": [
+        {
+          "type": "credits",
+          "value": 15,
+          "chance": 0.1
+        }
+      ]
     },
     {
       "id": "enemy.frontier.dart",
       "name": "Dart",
+      "description": "Dives straight at the ship. Does not shoot.",
       "faction": "frontier",
       "hp": 18,
       "resist": {
-        "energy": 0,
-        "kinetic": 0,
-        "explosive": 0
+        "energy": 0.0,
+        "kinetic": 0.0,
+        "explosive": 0.0
       },
       "collision_damage": 30,
       "speed": 42,
@@ -60,14 +49,167 @@
       "model": "enemy.frontier.dart"
     },
     {
+      "id": "enemy.frontier.lancer",
+      "name": "Lancer",
+      "description": "Fighter that flies in formation and fires short bursts.",
+      "faction": "frontier",
+      "hp": 45,
+      "resist": {
+        "energy": 0.0,
+        "kinetic": 0.0,
+        "explosive": 0.0
+      },
+      "collision_damage": 30,
+      "speed": 40,
+      "radius": 2.8,
+      "credits": 35,
+      "movement": "move.path.cross_right",
+      "attacks": [
+        "atk.aimed.burst3"
+      ],
+      "model": "enemy.frontier.lancer",
+      "drops": [
+        {
+          "type": "credits",
+          "value": 20,
+          "chance": 0.15
+        }
+      ]
+    },
+    {
+      "id": "enemy.frontier.gunship",
+      "name": "Picket Gunship",
+      "description": "Holds position and fires a wide fan.",
+      "faction": "frontier",
+      "hp": 160,
+      "resist": {
+        "energy": 0.0,
+        "kinetic": 0.2,
+        "explosive": 0.0
+      },
+      "collision_damage": 40,
+      "speed": 30,
+      "radius": 5.0,
+      "credits": 90,
+      "movement": "move.swoop_hold",
+      "attacks": [
+        "atk.aimed.fan5"
+      ],
+      "model": "enemy.frontier.gunship",
+      "drops": [
+        {
+          "type": "repair",
+          "value": 10,
+          "chance": 0.3
+        },
+        {
+          "type": "credits",
+          "value": 40,
+          "chance": 0.4
+        }
+      ]
+    },
+    {
+      "id": "enemy.frontier.sower",
+      "name": "Sower",
+      "description": "Mine-layer. Leaves slow explosive mines in its wake.",
+      "faction": "frontier",
+      "hp": 90,
+      "resist": {
+        "energy": 0.0,
+        "kinetic": 0.0,
+        "explosive": 0.3
+      },
+      "collision_damage": 30,
+      "speed": 26,
+      "radius": 3.6,
+      "credits": 60,
+      "movement": "move.sine.wide",
+      "attacks": [
+        "atk.mines"
+      ],
+      "model": "enemy.frontier.sower",
+      "drops": [
+        {
+          "type": "credits",
+          "value": 30,
+          "chance": 0.3
+        }
+      ]
+    },
+    {
+      "id": "enemy.frontier.turret",
+      "name": "Flak Turret",
+      "description": "Fixed emplacement on the surface or a station. Fires aimed bursts.",
+      "faction": "frontier",
+      "hp": 110,
+      "resist": {
+        "energy": 0.0,
+        "kinetic": 0.3,
+        "explosive": 0.1
+      },
+      "collision_damage": 40,
+      "speed": 30,
+      "radius": 3.2,
+      "credits": 50,
+      "movement": "move.straight",
+      "attacks": [
+        "atk.turret.burst"
+      ],
+      "model": "enemy.frontier.turret",
+      "drops": [
+        {
+          "type": "credits",
+          "value": 20,
+          "chance": 0.3
+        }
+      ]
+    },
+    {
+      "id": "enemy.frontier.tender",
+      "name": "Aegis Tender",
+      "description": "Projects a shield over nearby ships: they take about a third of the damage. Kill it first.",
+      "faction": "frontier",
+      "hp": 130,
+      "resist": {
+        "energy": 0.0,
+        "kinetic": 0.0,
+        "explosive": 0.0
+      },
+      "collision_damage": 30,
+      "speed": 28,
+      "radius": 3.8,
+      "credits": 80,
+      "movement": "move.swoop_hold.high",
+      "attacks": [],
+      "model": "enemy.frontier.tender",
+      "aura": {
+        "radius": 20,
+        "damage_mult": 0.35
+      },
+      "drops": [
+        {
+          "type": "shield",
+          "value": 40,
+          "chance": 0.5
+        },
+        {
+          "type": "credits",
+          "value": 50,
+          "chance": 0.5
+        }
+      ]
+    },
+    {
       "id": "enemy.frontier.sentry",
       "name": "Sentry Platform",
+      "description": "Circles and fills the air with rings and spirals.",
       "faction": "frontier",
       "hp": 220,
       "resist": {
         "energy": 0.1,
         "kinetic": 0.3,
-        "explosive": 0
+        "explosive": 0.0
       },
       "collision_damage": 50,
       "speed": 26,
@@ -78,7 +220,265 @@
         "atk.spiral",
         "atk.ring.12"
       ],
-      "model": "enemy.frontier.sentry"
+      "model": "enemy.frontier.sentry",
+      "drops": [
+        {
+          "type": "shield",
+          "value": 40,
+          "chance": 0.4
+        },
+        {
+          "type": "credits",
+          "value": 60,
+          "chance": 0.4
+        }
+      ]
+    },
+    {
+      "id": "enemy.frontier.carrier",
+      "name": "Hangar Carrier",
+      "description": "Launches Darts for as long as it lives.",
+      "faction": "frontier",
+      "hp": 420,
+      "resist": {
+        "energy": 0.0,
+        "kinetic": 0.25,
+        "explosive": 0.1
+      },
+      "collision_damage": 60,
+      "speed": 22,
+      "radius": 7.0,
+      "credits": 220,
+      "movement": "move.swoop_hold.high",
+      "attacks": [
+        "atk.spawn.darts",
+        "atk.fan_down.3"
+      ],
+      "model": "enemy.frontier.carrier",
+      "drops": [
+        {
+          "type": "ammo",
+          "value": 1,
+          "chance": 0.6
+        },
+        {
+          "type": "credits",
+          "value": 80,
+          "chance": 1.0
+        }
+      ]
+    },
+    {
+      "id": "enemy.frontier.bastion_turret",
+      "name": "Bastion Turret",
+      "description": "One of the Bastion's four guns.",
+      "faction": "frontier",
+      "hp": 260,
+      "resist": {
+        "energy": 0.0,
+        "kinetic": 0.3,
+        "explosive": 0.0
+      },
+      "collision_damage": 40,
+      "speed": 0,
+      "radius": 3.0,
+      "credits": 60,
+      "movement": "move.straight",
+      "attacks": [
+        "atk.turret.burst"
+      ],
+      "model": "enemy.frontier.bastion_turret"
+    },
+    {
+      "id": "enemy.frontier.bastion",
+      "name": "Bastion Platform",
+      "description": "Station defense platform. Its core is armored until the four turrets are gone.",
+      "faction": "frontier",
+      "hp": 2600,
+      "resist": {
+        "energy": 0.1,
+        "kinetic": 0.3,
+        "explosive": 0.2
+      },
+      "collision_damage": 80,
+      "speed": 26,
+      "radius": 9.0,
+      "credits": 800,
+      "movement": "move.boss.hold",
+      "attacks": [
+        "atk.ring.12"
+      ],
+      "model": "enemy.frontier.bastion",
+      "stays": true,
+      "protected_mult": 0.25,
+      "parts": [
+        {
+          "enemy": "enemy.frontier.bastion_turret",
+          "x": -11,
+          "y": -5
+        },
+        {
+          "enemy": "enemy.frontier.bastion_turret",
+          "x": 11,
+          "y": -5
+        },
+        {
+          "enemy": "enemy.frontier.bastion_turret",
+          "x": -11,
+          "y": 6
+        },
+        {
+          "enemy": "enemy.frontier.bastion_turret",
+          "x": 11,
+          "y": 6
+        }
+      ],
+      "phases": [
+        {
+          "hp_below": 0.5,
+          "attacks": [
+            "atk.spiral.dense",
+            "atk.aimed.fan5"
+          ],
+          "movement": "move.boss.sweep"
+        }
+      ],
+      "drops": [
+        {
+          "type": "repair",
+          "value": 30,
+          "chance": 1.0
+        },
+        {
+          "type": "credits",
+          "value": 300,
+          "chance": 1.0
+        }
+      ]
+    },
+    {
+      "id": "enemy.frontier.halberd_turret",
+      "name": "Halberd Battery",
+      "description": "A gun battery on the Halberd's hull.",
+      "faction": "frontier",
+      "hp": 340,
+      "resist": {
+        "energy": 0.0,
+        "kinetic": 0.3,
+        "explosive": 0.0
+      },
+      "collision_damage": 40,
+      "speed": 0,
+      "radius": 3.2,
+      "credits": 80,
+      "movement": "move.straight",
+      "attacks": [
+        "atk.turret.burst"
+      ],
+      "model": "enemy.frontier.halberd_turret"
+    },
+    {
+      "id": "enemy.frontier.halberd_emitter",
+      "name": "Halberd Emitter",
+      "description": "Fires spreading fans of plasma.",
+      "faction": "frontier",
+      "hp": 420,
+      "resist": {
+        "energy": 0.3,
+        "kinetic": 0.0,
+        "explosive": 0.0
+      },
+      "collision_damage": 40,
+      "speed": 0,
+      "radius": 3.4,
+      "credits": 100,
+      "movement": "move.straight",
+      "attacks": [
+        "atk.aimed.fan3.fast"
+      ],
+      "model": "enemy.frontier.halberd_emitter"
+    },
+    {
+      "id": "enemy.frontier.halberd",
+      "name": "Dreadnought Halberd",
+      "description": "Capital ship holding the blockade. Destroy its batteries to expose the reactor core.",
+      "faction": "frontier",
+      "hp": 7000,
+      "resist": {
+        "energy": 0.15,
+        "kinetic": 0.35,
+        "explosive": 0.25
+      },
+      "collision_damage": 100,
+      "speed": 20,
+      "radius": 11.0,
+      "credits": 2500,
+      "movement": "move.boss.hold",
+      "attacks": [
+        "atk.ring.12",
+        "atk.fan_down.5"
+      ],
+      "model": "enemy.frontier.halberd",
+      "stays": true,
+      "protected_mult": 0.2,
+      "parts": [
+        {
+          "enemy": "enemy.frontier.halberd_turret",
+          "x": -22,
+          "y": 2
+        },
+        {
+          "enemy": "enemy.frontier.halberd_turret",
+          "x": 22,
+          "y": 2
+        },
+        {
+          "enemy": "enemy.frontier.halberd_turret",
+          "x": -13,
+          "y": -8
+        },
+        {
+          "enemy": "enemy.frontier.halberd_turret",
+          "x": 13,
+          "y": -8
+        },
+        {
+          "enemy": "enemy.frontier.halberd_emitter",
+          "x": -14,
+          "y": 9
+        },
+        {
+          "enemy": "enemy.frontier.halberd_emitter",
+          "x": 14,
+          "y": 9
+        }
+      ],
+      "phases": [
+        {
+          "hp_below": 0.66,
+          "attacks": [
+            "atk.ring.16.fast",
+            "atk.spawn.darts",
+            "atk.fan_down.5"
+          ]
+        },
+        {
+          "hp_below": 0.33,
+          "attacks": [
+            "atk.spiral.dense",
+            "atk.ring.16.fast",
+            "atk.spawn.lancers"
+          ],
+          "movement": "move.boss.sweep"
+        }
+      ],
+      "drops": [
+        {
+          "type": "credits",
+          "value": 600,
+          "chance": 1.0
+        }
+      ]
     }
   ]
 }

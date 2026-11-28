@@ -70,8 +70,24 @@ Movement types: `straight`, `sine` (amplitude, frequency), `zigzag` (width, peri
 angular_speed, time), `path` (points as `[x offset from spawn, y]`).
 
 Attack types: `aimed` (fan of `count` over `spread_deg`, centred on the player), `ring` (`count`
-bullets all round; `rotate_deg` turns it into a spiral), `fan_down`. Any attack can fire in volleys
-with `burst` and `burst_interval`. `bullet_visual` names a sprite in the manifest.
+bullets all round; `rotate_deg` turns it into a spiral), `fan_down`, and `spawn` (launches `count`
+enemies of type `spawn`, optionally with `spawn_movement`). Any shooting attack can fire in volleys
+with `burst` and `burst_interval`; `bullet_lifetime` makes slow bullets linger (mines).
+`bullet_visual` names a sprite in the manifest.
+
+### Special enemy features
+
+| Field | Effect |
+|---|---|
+| `drops` | list of `{ "type": "credits" / "repair" / "shield" / "ammo", "value": n, "chance": 0..1 }` |
+| `aura` | `{ "radius": r, "damage_mult": m }`: other enemies within `r` take `m` times the damage |
+| `stays` | never leaves the screen by itself (bosses) |
+| `parts` | list of `{ "enemy": id, "x": dx, "y": dy }`: enemies that ride along and die with it |
+| `protected_mult` | damage multiplier on the enemy itself while any part is alive |
+| `phases` | list of `{ "hp_below": 0..1, "attacks": [...], "movement": id }`, entered as health drops |
+
+A boss is just an enemy using these. Mark its wave with `"boss": true` in the level so the health bar
+and the boss music appear, and set `boss_par_time` in the level for the time bonus.
 
 ### Add a level or a level set
 
@@ -149,10 +165,11 @@ Sprites in the manifest are drawn procedurally: `color` (RGB 0 to 1), `intensity
 `width`, `length` and `core` (size of the white centre, 0 to 1). Enemy bullets always get a dark
 rim so they stay readable.
 
-### Replace a sound
+### Replace a sound or the music
 
 `"sfx.weapon.laser": { "file": "assets/audio/laser.ogg", "volume": 0.5 }`. OGG Vorbis or WAV.
-Entries with `"synth"` use the built-in placeholder sounds.
+Entries with `"synth"` use the built-in placeholder sounds. Music works the same way: `music.menu`, `music.shop`,
+`music.stage.frontier` and `music.boss` point at looping `.wav` or `.ogg` files, and a level picks its track with `"music"`.
 
 ## Licensing
 

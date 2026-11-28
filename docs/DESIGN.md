@@ -119,7 +119,7 @@ game/scripts/
 2. Playable core (done 2026-11-26)
 3. Data systems (done 2026-11-26)
 4. Shop and tech tree (done 2026-11-26)
-5. Set 1 complete
+5. Set 1 complete (done 2026-11-28)
 6. Set 2 complete
 7. Set 3 complete
 8. Polish and performance

@@ -45,6 +45,8 @@ func _ready() -> void:
 		return signf(sin(t * TAU * 180.0)) * 0.3 * exp(-t * 30.0))
 	_streams["shockwave"] = _make(0.9, 0.2, func(t: float, n: float) -> float:
 		return (n + sin(t * TAU * lerpf(90.0, 30.0, t))) * exp(-t * 4.0) * 0.9)
+	_streams["alarm"] = _make(0.3, 1.0, func(t: float, _n: float) -> float:
+		return signf(sin(t * TAU * (640.0 if t < 0.15 else 480.0))) * 0.22 * (1.0 - t / 0.3))
 	_streams["buy"] = _make(0.18, 1.0, func(t: float, _n: float) -> float:
 		var f := 880.0 if t < 0.07 else 1320.0
 		return sin(t * TAU * f) * exp(-fmod(t, 0.07) * 25.0) * 0.5)

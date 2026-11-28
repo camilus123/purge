@@ -15,6 +15,36 @@
     },
     "enemy.frontier.sentry": {
       "placeholder": "sentry"
+    },
+    "enemy.frontier.lancer": {
+      "placeholder": "lancer"
+    },
+    "enemy.frontier.sower": {
+      "placeholder": "sower"
+    },
+    "enemy.frontier.turret": {
+      "placeholder": "turret"
+    },
+    "enemy.frontier.tender": {
+      "placeholder": "tender"
+    },
+    "enemy.frontier.carrier": {
+      "placeholder": "carrier"
+    },
+    "enemy.frontier.bastion": {
+      "placeholder": "bastion"
+    },
+    "enemy.frontier.bastion_turret": {
+      "placeholder": "bastion_turret"
+    },
+    "enemy.frontier.halberd": {
+      "placeholder": "halberd"
+    },
+    "enemy.frontier.halberd_turret": {
+      "placeholder": "halberd_turret"
+    },
+    "enemy.frontier.halberd_emitter": {
+      "placeholder": "halberd_emitter"
     }
   },
   "sprites": {
@@ -259,6 +289,72 @@
       "width": 3.0,
       "length": 3.0,
       "core": 0.3
+    },
+    "proj.enemy.mine": {
+      "color": [
+        1.0,
+        0.75,
+        0.1
+      ],
+      "intensity": 2.4,
+      "width": 4.4,
+      "length": 4.4,
+      "core": 0.3
+    },
+    "pickup.credits": {
+      "color": [
+        1.0,
+        0.85,
+        0.2
+      ],
+      "intensity": 2.6,
+      "width": 3.0,
+      "length": 3.0,
+      "core": 0.45
+    },
+    "pickup.repair": {
+      "color": [
+        0.3,
+        1.0,
+        0.4
+      ],
+      "intensity": 2.6,
+      "width": 3.0,
+      "length": 3.0,
+      "core": 0.45
+    },
+    "pickup.shield": {
+      "color": [
+        0.3,
+        0.7,
+        1.0
+      ],
+      "intensity": 2.6,
+      "width": 3.0,
+      "length": 3.0,
+      "core": 0.45
+    },
+    "pickup.ammo": {
+      "color": [
+        1.0,
+        0.4,
+        0.9
+      ],
+      "intensity": 2.6,
+      "width": 3.0,
+      "length": 3.0,
+      "core": 0.45
+    },
+    "fx.aura": {
+      "color": [
+        0.3,
+        0.8,
+        1.0
+      ],
+      "intensity": 1.0,
+      "width": 2.6,
+      "length": 2.6,
+      "core": 0.01
     }
   },
   "sounds": {
@@ -324,6 +420,34 @@
     "sfx.ui.deny": {
       "synth": "empty",
       "volume": 0.5
+    },
+    "sfx.pickup": {
+      "synth": "buy",
+      "volume": 0.5
+    },
+    "sfx.alarm": {
+      "synth": "alarm",
+      "volume": 0.6
+    },
+    "sfx.boss.phase": {
+      "synth": "shockwave",
+      "volume": 0.7
+    },
+    "music.menu": {
+      "file": "assets/audio/music_menu.wav",
+      "volume": 1.0
+    },
+    "music.shop": {
+      "file": "assets/audio/music_menu.wav",
+      "volume": 1.0
+    },
+    "music.stage.frontier": {
+      "file": "assets/audio/music_stage.wav",
+      "volume": 1.0
+    },
+    "music.boss": {
+      "file": "assets/audio/music_boss.wav",
+      "volume": 1.0
     }
   },
   "shield_visuals": {

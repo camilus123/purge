@@ -43,6 +43,13 @@ var _sim_usec: int = 0
 var _tick_dt: float = 1.0 / 240.0
 var _banner: Label
 var _banner_time: float = 0.0
+var _boss_bar: Control
+var _boss_fill: ColorRect
+var _boss_name: Label
+var _numbers: Array[Label] = []      # pooled damage number labels
+var _number_life: PackedFloat32Array
+var _number_next: int = 0
+var _alarm_timer: float = 0.0
 var _elapsed: float = 0.0
 var _last_usec: int = 0
 var _no_save: bool = false          # command-line overrides must not end up in the saved settings
@@ -226,6 +233,36 @@ func _build_screen() -> void:
 	_banner.visible = false
 	ui.add_child(_banner)
 
+	# Boss health bar along the top of the playfield.
+	_boss_bar = Control.new()
+	_boss_bar.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	_boss_bar.visible = false
+	ui.add_child(_boss_bar)
+	_boss_name = UiTheme.label("", 18, Color(1.0, 0.85, 0.8))
+	_boss_name.add_theme_color_override("font_outline_color", Color(0, 0, 0, 0.9))
+	_boss_name.add_theme_constant_override("outline_size", 6)
+	_boss_bar.add_child(_boss_name)
+	var track := ColorRect.new()
+	track.color = Color(0.1, 0.02, 0.03, 0.85)
+	track.position = Vector2(0, 28)
+	track.name = "Track"
+	_boss_bar.add_child(track)
+	_boss_fill = ColorRect.new()
+	_boss_fill.color = Color(1.0, 0.25, 0.2)
+	_boss_fill.position = Vector2(0, 28)
+	_boss_bar.add_child(_boss_fill)
+
+	# Damage numbers: a small pool of labels placed over the playfield.
+	_number_life.resize(40)
+	for i in 40:
+		var l := UiTheme.label("", 17, Color(1.0, 0.95, 0.7))
+		l.add_theme_color_override("font_outline_color", Color(0, 0, 0, 0.9))
+		l.add_theme_constant_override("outline_size", 5)
+		l.mouse_filter = Control.MOUSE_FILTER_IGNORE
+		l.visible = false
+		ui.add_child(l)
+		_numbers.append(l)
+
 	results = ResultsScreen.new()
 	results.continue_requested.connect(_on_results_continue)
 	ui.add_child(results)
@@ -280,6 +317,9 @@ func _layout() -> void:
 	hud_left.size = Vector2(_field_rect.position.x, vs.y)
 	_banner.position = _field_rect.position + Vector2(0, _field_rect.size.y * 0.3)
 	_banner.size = Vector2(_field_rect.size.x, 100)
+	_boss_bar.position = _field_rect.position + Vector2(_field_rect.size.x * 0.1, 18)
+	_boss_bar.size = Vector2(_field_rect.size.x * 0.8, 44)
+	(_boss_bar.get_node("Track") as ColorRect).size = Vector2(_boss_bar.size.x, 12)
 	hud_right.position = Vector2(_field_rect.end.x, 0)
 	hud_right.size = Vector2(vs.x - _field_rect.end.x, vs.y)
 	# Render the playfield at real pixel size (times render scale), not at UI size.
@@ -538,8 +578,15 @@ func _step_flow_test(delta: float) -> void:
 	match mode:
 		Mode.SHOP:
 			_flow_timer = 0.0
-			ShopRules.buy(run, Data.items, "weapon.chaingun.t1")
-			ShopRules.buy(run, Data.items, "special.cluster.t1")
+			# The test pilot flies badly, so it gets strong gear to be sure every stage can be finished.
+			for id: String in ["weapon.laser.t5", "weapon.autocannon.t5", "shield.bulwark.t3", "special.cluster.t1"]:
+				if not run.owned.has(id):
+					run.owned[id] = run.shop_visit
+			run.equipped["weapon1"] = "weapon.laser.t5"
+			run.equipped["weapon2"] = "weapon.autocannon.t5"
+			run.equipped["shield"] = "shield.bulwark.t3"
+			run.equipped["special"] = "special.cluster.t1"
+			run.ammo["special.cluster.t1"] = 5
 			print("FLOW launch ", _stage_title(), " loadout ", run.equipped, " credits ", run.credits)
 			_on_launch()
 		Mode.PLAY:
@@ -548,7 +595,7 @@ func _step_flow_test(delta: float) -> void:
 				get_tree().quit(1)
 		Mode.RESULTS:
 			_flow_timer = 0.0
-			print("FLOW results: credits now ", run.credits, " hull damage ", run.hull_damage, " ammo ", run.ammo)
+			print("FLOW results: time ", snappedf(sim.level_time, 0.1), " kills ", sim.kills, "/", sim.spawned_total, " boss killed ", sim.boss_killed, " pickups ", sim.pickup_credits, " credits now ", run.credits)
 			_on_results_continue()
 		Mode.END:
 			print("FLOW end: ", run.stats)
@@ -689,9 +736,16 @@ func _process(delta: float) -> void:
 	overlay.view_ms = lerpf(overlay.view_ms, view_usec / 1000.0, 0.05)
 	frame_script_usec += view_usec
 
+	_update_overlays(delta, playing)
+	_update_music()
 	_elapsed += delta
 	if _flow_test:
 		_step_flow_test(delta)
+	# Safety net for automated runs: a screenshot or screen check that has not finished long after
+	# it should have closes the window anyway instead of leaving it open.
+	if (_shot_path != "" or _screen_arg != "") and _elapsed > _shot_delay + 30.0:
+		push_warning("Automated run timed out; closing")
+		get_tree().quit(1)
 	if _next_after > 0.0 and _elapsed >= _next_after:
 		_next_after = 0.0
 		_change_level(1)
@@ -708,6 +762,66 @@ func _process(delta: float) -> void:
 		_shot_path = ""
 		if _bench == null:
 			get_tree().quit()
+
+
+## Boss bar, damage numbers and the low-armor alarm.
+func _update_overlays(delta: float, playing: bool) -> void:
+	var b := sim.boss
+	var show_boss := mode == Mode.PLAY and b != null and b.alive
+	_boss_bar.visible = show_boss
+	if show_boss:
+		var hp := clampf(b.hp / maxf(b.max_hp, 1.0), 0.0, 1.0)
+		_boss_fill.size = Vector2(_boss_bar.size.x * hp, 12)
+		var note := "   -   destroy its turrets" if b.parts_alive > 0 else ""
+		var title := b.type.name.to_upper() + note
+		if _boss_name.text != title:
+			_boss_name.text = title
+	for i in _numbers.size():
+		if _number_life[i] > 0.0:
+			_number_life[i] -= delta
+			var l := _numbers[i]
+			l.position.y -= 40.0 * delta
+			l.modulate.a = clampf(_number_life[i] * 3.0, 0.0, 1.0)
+			l.visible = _number_life[i] > 0.0 and mode == Mode.PLAY
+	if playing and sim.player.alive and sim.player.armor < sim.player.armor_max * 0.3:
+		_alarm_timer -= delta
+		if _alarm_timer <= 0.0:
+			_alarm_timer = 0.9
+			Sfx.play_asset("sfx.alarm")
+	else:
+		_alarm_timer = 0.0
+
+
+## Picks the track for where the player is: menu, shop, the stage's own music, or the boss theme.
+func _update_music() -> void:
+	match mode:
+		Mode.MENU, Mode.END:
+			Music.play("music.menu")
+		Mode.SHOP, Mode.RESULTS:
+			Music.play("music.shop")
+		Mode.PLAY:
+			if sim.boss != null and sim.boss.alive:
+				Music.play("music.boss")
+			else:
+				Music.play(sim.music if sim.music != "" else "music.stage.frontier")
+
+
+## Where a point on the gameplay plane is on screen (UI coordinates).
+func _field_to_screen(x: float, y: float) -> Vector2:
+	var px := view.camera.unproject_position(Vector3(x, 0.0, y))
+	return _field_rect.position + Vector2(px.x / world_viewport.size.x, px.y / world_viewport.size.y) * _field_rect.size
+
+
+func _show_damage_number(x: float, y: float, amount: float) -> void:
+	if amount < 1.0 or not bool(Settings.values["damage_numbers"]):
+		return
+	var i := _number_next
+	_number_next = (_number_next + 1) % _numbers.size()
+	var l := _numbers[i]
+	l.text = str(roundi(amount))
+	l.add_theme_font_size_override("font_size", clampi(14 + int(amount / 40.0), 14, 30))
+	l.position = _field_to_screen(x, y) + Vector2(randf_range(-14.0, 6.0), -14.0)
+	_number_life[i] = 0.6
 
 
 func _drain_events() -> void:
@@ -735,6 +849,12 @@ func _drain_events() -> void:
 				Sfx.play_asset("sfx.shield.hit", 1.0, 1.0, 0.05)
 			GameSim.EV_HULL_HIT:
 				Sfx.play_asset("sfx.hull.hit", 1.0, 1.0, 0.05)
+			GameSim.EV_PICKUP:
+				Sfx.play_asset("sfx.pickup", 1.0, 1.0 + value * 0.12, 0.03)
+			GameSim.EV_DAMAGE:
+				_show_damage_number(ev[o + 1], ev[o + 2], value)
+			GameSim.EV_PHASE:
+				Sfx.play_asset("sfx.boss.phase")
 			GameSim.EV_PLAYER_DEAD:
 				if run != null:
 					run.stats["deaths"] += 1

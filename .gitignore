@@ -16,3 +16,5 @@ Thumbs.db
 # User mods are local; keep only the README
 /mods/*
 !/mods/README.md
+# Temporary engine override written by tools/shot.ps1
+/game/override.cfg

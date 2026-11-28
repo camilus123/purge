@@ -114,7 +114,8 @@
             "enum": [
               "aimed",
               "ring",
-              "fan_down"
+              "fan_down",
+              "spawn"
             ]
           },
           "interval": {
@@ -166,15 +167,24 @@
           "bullet_visual": {
             "type": "string",
             "x-ref": "sprite"
+          },
+          "bullet_lifetime": {
+            "type": "number",
+            "minimum": 0.1
+          },
+          "spawn": {
+            "type": "string",
+            "x-ref": "enemy"
+          },
+          "spawn_movement": {
+            "type": "string",
+            "x-ref": "movement"
           }
         },
         "required": [
           "id",
           "type",
-          "interval",
-          "bullet_speed",
-          "damage",
-          "bullet_visual"
+          "interval"
         ],
         "additionalProperties": false
       }

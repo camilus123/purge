@@ -25,10 +25,12 @@ func _ready() -> void:
 
 	_slider("Master volume", "volume_master", 0.0, 1.0)
 	_slider("Effects volume", "volume_sfx", 0.0, 1.0)
+	_slider("Music volume", "volume_music", 0.0, 1.0)
 	_slider("Screen shake", "screen_shake", 0.0, 1.5)
 
 	_check("Absolute mouse mode (ship follows the cursor)", "mouse_mode", func(on: bool) -> void:
 		Settings.set_value("mouse_mode", "absolute" if on else "relative"), String(Settings.values["mouse_mode"]) == "absolute")
+	_check("Show damage numbers", "damage_numbers", func(on: bool) -> void: Settings.set_value("damage_numbers", on))
 	_check("Invert wheel direction", "invert_wheel", func(on: bool) -> void: Settings.set_value("invert_wheel", on))
 	_check("VSync", "vsync", func(on: bool) -> void:
 		Settings.set_value("vsync", on)
