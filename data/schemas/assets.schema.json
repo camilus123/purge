@@ -118,6 +118,9 @@
         ],
         "additionalProperties": false
       }
+    },
+    "palettes": {
+      "type": "object"
     }
   },
   "required": [

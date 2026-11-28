@@ -1,0 +1,62 @@
+{
+  "name": "Proving Ground",
+  "description": "An example stage from the mods folder.",
+  "scroll_speed": 12,
+  "music": "music.example",
+  "background": {
+    "type": "terrain",
+    "theme": "frontier",
+    "ground_speed_scale": 2.5,
+    "corruption": 0.0,
+    "map_offset": [
+      0,
+      4800
+    ],
+    "light_tint": [
+      1.0,
+      0.85,
+      0.7
+    ],
+    "cloud_cover": 0.3
+  },
+  "waves": [
+    {
+      "t": 2,
+      "enemy": "enemy.example.weaver",
+      "count": 4,
+      "x": -24,
+      "dx": 16,
+      "dt": 0.5
+    },
+    {
+      "t": 9,
+      "enemy": "enemy.frontier.drone",
+      "count": 8,
+      "x": -30,
+      "dx": 8.5,
+      "dt": 0.2
+    },
+    {
+      "t": 14,
+      "enemy": "enemy.example.weaver",
+      "count": 6,
+      "x": 30,
+      "dx": -12,
+      "dt": 0.4
+    },
+    {
+      "t": 22,
+      "enemy": "enemy.frontier.gunship",
+      "count": 1,
+      "x": 0
+    },
+    {
+      "t": 24,
+      "enemy": "enemy.example.weaver",
+      "count": 6,
+      "x": -30,
+      "dx": 12,
+      "dt": 0.4
+    }
+  ]
+}

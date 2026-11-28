@@ -1,0 +1,38 @@
+{
+  "_comment": "Example mod manifest: entries are added to (or replace) those in data/assets.json. To use a real model, write {\"file\": \"models/weaver.glb\", \"scale\": 1.0} instead of a placeholder.",
+  "models": {
+    "enemy.example.weaver": {
+      "placeholder": "lancer"
+    }
+  },
+  "sprites": {
+    "proj.example.scatter": {
+      "color": [
+        0.4,
+        1.0,
+        0.7
+      ],
+      "intensity": 2.4,
+      "width": 1.2,
+      "length": 3.2,
+      "core": 0.35
+    },
+    "proj.example.enemy": {
+      "color": [
+        1.0,
+        0.5,
+        0.9
+      ],
+      "intensity": 2.4,
+      "width": 2.4,
+      "length": 2.4,
+      "core": 0.4
+    }
+  },
+  "sounds": {
+    "music.example": {
+      "file": "audio/example_theme.wav",
+      "volume": 0.9
+    }
+  }
+}

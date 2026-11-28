@@ -78,7 +78,7 @@ func refresh() -> void:
 			ShopRules.OWNED:
 				line2 = "OWNED"
 				fill = Color(0.06, 0.16, 0.1)
-				border = UiTheme.GOOD
+				border = UiTheme.good()
 			ShopRules.TOO_EXPENSIVE:
 				font = UiTheme.WARN
 			ShopRules.LOCKED:
@@ -87,8 +87,8 @@ func refresh() -> void:
 				fill = Color(0.04, 0.05, 0.08)
 			ShopRules.EXCLUDED:
 				line2 = "OTHER BRANCH CHOSEN"
-				font = Color(UiTheme.BAD, 0.7)
-				border = Color(UiTheme.BAD, 0.35)
+				font = Color(UiTheme.bad(), 0.7)
+				border = Color(UiTheme.bad(), 0.35)
 				fill = Color(0.07, 0.04, 0.05)
 		var width := 1
 		if id == _selected:
@@ -105,7 +105,7 @@ func refresh() -> void:
 
 
 func _slot_names(id: String) -> String:
-	var names := {"weapon1": "LMB", "weapon2": "RMB"}
+	var names := {"weapon1": Settings.binding_text("fire_1"), "weapon2": Settings.binding_text("fire_2")}
 	var out: Array = []
 	for s: String in RunState.SLOTS:
 		if _run.equipped[s] == id and names.has(s):

@@ -56,6 +56,8 @@ var _elapsed: float = 0.0
 var _last_usec: int = 0
 var _no_save: bool = false          # settings were overridden on the command line: do not write them back
 var _test_run: bool = false         # automated run (benchmark, demo, screenshot, flow test): never touches saves or the profile
+var _look_applied: Array = []
+var _mod_check: bool = false
 var _save_note: String = ""         # shown in the shop: when and where the run was last saved, or why not
 
 # Command-line modes
@@ -92,9 +94,12 @@ func _ready() -> void:
 	_build_screen()
 	get_viewport().size_changed.connect(_layout)
 	Settings.changed.connect(_on_settings_changed)
+	UiTheme.colorblind = String(Settings.values["palette"]) == "colorblind"
 	_layout()
 	_last_usec = Time.get_ticks_usec()
 
+	if _mod_check:
+		Engine.time_scale = 4.0
 	if _flow_test:
 		Engine.time_scale = 4.0
 		_on_new_game("campaign", "", "normal", -1)
@@ -112,6 +117,7 @@ func _ready() -> void:
 	# Self-check of the save path through the real game flow, in a separate test folder: starts a
 	# new game, buys a shield, returns to the menu and reports what is on disk.
 	if OS.get_environment("PURGE_SAVE_CHECK") == "1":
+		_no_save = true   # this check must not write the player's settings
 		SaveSystem.base_dir = "user://test_saves"   # never the player's real slots
 		_on_new_game("campaign", "", "normal", 2)
 		ShopRules.buy(run, Data.items, "shield.flicker.t1")
@@ -120,6 +126,16 @@ func _ready() -> void:
 		var back := SaveSystem.load_slot(2)
 		print("SAVECHECK test_run=", _test_run, " file=", FileAccess.file_exists(SaveSystem.slot_path(2)), " credits=", back.credits if back != null else -1, " note=", _save_note)
 		SaveSystem.delete_slot(2)
+		# Rebinding: a new key takes effect, and taking another action's button swaps the two.
+		Settings.set_binding("special", "key", KEY_SPACE)
+		Settings.set_binding("fire_1", "mouse", MOUSE_BUTTON_RIGHT)
+		var space := InputEventKey.new()
+		space.physical_keycode = KEY_SPACE
+		space.pressed = true
+		print("BINDCHECK special=", Settings.binding_text("special"), " fire_1=", Settings.binding_text("fire_1"), " fire_2=", Settings.binding_text("fire_2"),
+				" space_fires_special=", space.is_action_pressed("special"), " pause_events=", InputMap.action_get_events("pause").size())
+		Settings.reset_bindings()
+		print("BINDCHECK reset fire_1=", Settings.binding_text("fire_1"), " special=", Settings.binding_text("special"))
 		# A campaign finished before the last set existed must open on that set's first stage.
 		_on_new_game("campaign", "", "normal", 2)
 		run.set_ids = ["frontier", "bloom"]
@@ -137,11 +153,13 @@ func _ready() -> void:
 
 func _parse_args() -> void:
 	for arg in OS.get_cmdline_user_args():
-		_no_save = true
+		if arg == "--windowed" or arg.begins_with("--set=") or arg.begins_with("--bench"):
+			_no_save = true
 		if arg == "--demo" or arg == "--stress" or arg == "--flow-test" or arg == "--show-pickups" \
 				or arg.begins_with("--bench") or arg.begins_with("--shot") or arg.begins_with("--screen=") \
 				or arg.begins_with("--level=") or arg.begins_with("--next-after="):
 			_test_run = true
+			_no_save = true
 		if arg == "--windowed":
 			_force_windowed = true
 		elif arg == "--demo":
@@ -150,6 +168,13 @@ func _parse_args() -> void:
 			_demo = true
 		elif arg.begins_with("--level="):
 			_level_arg = arg.get_slice("=", 1)
+		elif arg.begins_with("--mod-check="):
+			# Flies one stage with the automatic pilot and reports what was loaded (tools/example_mod.ps1).
+			_level_arg = arg.get_slice("=", 1)
+			_mod_check = true
+			_demo = true
+			_test_run = true
+			_no_save = true
 		elif arg.begins_with("--next-after="):
 			_next_after = float(arg.get_slice("=", 1))
 		elif arg.begins_with("--loadout="):
@@ -373,11 +398,23 @@ func _layout() -> void:
 func _apply_display() -> void:
 	Settings.apply_display()
 	view.environment.glow_enabled = bool(Settings.values["glow"])
+	world_viewport.msaa_3d = int(Settings.values["msaa"]) as Viewport.MSAA
 	_layout()
 
 
 func _on_settings_changed() -> void:
+	UiTheme.colorblind = String(Settings.values["palette"]) == "colorblind"
 	_update_mouse_mode()
+	if view == null:
+		return
+	# Looks that depend on the settings: sprite colours (palette) and the scenery.
+	var look := [Settings.values["palette"], Settings.values["background_detail"], Settings.values["background_brightness"]]
+	if look != _look_applied:
+		var scenery_changed: bool = _look_applied.size() == 3 and (look[1] != _look_applied[1] or look[2] != _look_applied[2])
+		_look_applied = look
+		view.refresh_sprite_table()
+		if scenery_changed:
+			view.rebuild_background()
 
 
 # ---------------------------------------------------------------- modes
@@ -574,6 +611,16 @@ func _start_stage() -> void:
 
 ## The stage is cleared: bank the results into the run and show them.
 func _finish_stage() -> void:
+	if _mod_check:
+		var track := String(Data.load_level(_current_set(), run.level_index).get("music", ""))
+		var names: Array = []
+		for w in sim.player.weapons:
+			if w != null:
+				names.append(w.name)
+		print("MODCHECK ok: stage '%s', kills %d/%d, weapons %s, music '%s' is a loaded file: %s" % [_stage_title(), sim.kills, sim.spawned_total,
+				names, track, Assets.sound(track)[0] is AudioStream])
+		get_tree().quit(0)
+		return
 	if _quick:
 		_change_level(1)
 		return
@@ -656,6 +703,19 @@ func _goto_stage(index: int) -> void:
 func _normalise_run() -> void:
 	# A campaign saved before a level set existed gets that set added at the end; if the campaign
 	# was already finished, the first new stage opens straight away.
+	var known: Array = []
+	for id: String in run.set_ids:
+		if not Data.find_set(id).is_empty():
+			known.append(id)
+	if known.size() != run.set_ids.size() and not known.is_empty():
+		var here := run.current_set_id()
+		print("Save updated: level sets that no longer exist were dropped: ", run.set_ids, " -> ", known)
+		run.set_ids = known
+		run.set_pos = known.find(here)
+		if run.set_pos < 0:
+			run.set_pos = known.size() - 1
+			run.level_index = 9999
+		run.furthest = -1
 	if run.mode == "campaign":
 		var old_count := _stages().size()
 		var grew := false
@@ -758,6 +818,14 @@ func _debug_screen(which: String) -> void:
 	ShopRules.buy(run, Data.items, "weapon.chaingun.t1")
 	ShopRules.buy(run, Data.items, "special.seeker.t1")
 	run.hull_damage = 35.0
+	if which.begins_with("options"):
+		# --screen=options or options1..3: the options page of the main menu on that tab.
+		run = null
+		_set_mode(Mode.MENU)
+		main_menu.show_page("settings")
+		for panel: Node in main_menu.find_children("", "SettingsPanel", true, false):
+			(panel as SettingsPanel)._show_tab(int(which.trim_prefix("options")))
+		return
 	match which:
 		"shop":
 			_open_shop()

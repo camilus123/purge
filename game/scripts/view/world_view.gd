@@ -151,7 +151,10 @@ func _build_background() -> void:
 	if _bg_type == "terrain":
 		_terrain = TerrainBackground.new()
 		_bg_root.add_child(_terrain)
-		_terrain.setup(sim.background)
+		var config: Dictionary = sim.background.duplicate()
+		config["detail"] = bool(Settings.values["background_detail"])
+		config["brightness_scale"] = float(Settings.values["background_brightness"])
+		_terrain.setup(config)
 		return
 	_orbit = OrbitBackground.new()
 	_bg_root.add_child(_orbit)
@@ -339,6 +342,9 @@ func _explode(ex: float, ey: float, radius: float) -> void:
 
 func _spawn_fx(kind: int, fx: float, fy: float, fvx: float, fvy: float, life: float, scale: float) -> void:
 	if _fx_count >= FX_MAX:
+		return
+	# Sparks are decoration; the options can thin them out.
+	if (kind == _k_spark or kind == _k_hit) and _rng.randf() > float(Settings.values["effects_density"]):
 		return
 	var i := _fx_count
 	_fx_x[i] = fx

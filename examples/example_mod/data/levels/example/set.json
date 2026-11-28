@@ -1,0 +1,13 @@
+{
+  "id": "example",
+  "name": "Example",
+  "theme": "frontier",
+  "order": 99,
+  "description": "Example mod: one extra stage after the campaign, built from mod files only.",
+  "levels": [
+    "level_01.json"
+  ],
+  "single_set": {
+    "credits": 5000
+  }
+}

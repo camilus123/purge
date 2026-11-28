@@ -18,6 +18,7 @@ var files_checked: int = 0
 
 var _ds: DataStore
 var _refs: Dictionary = {}      # kind -> Dictionary used as a set of ids
+const EXTRA_TECH_SCHEMAS := {"weapon": "weapons", "shield": "shields", "reactor": "reactors", "armor": "armor", "special": "specials"}
 var _schemas: Dictionary = {}
 var _file: String = ""
 
@@ -35,10 +36,17 @@ func run(ds: DataStore) -> bool:
 	for file_name in ds.list("tech"):
 		var rel := "tech".path_join(file_name)
 		if file_name.ends_with(".json") and not TECH_SCHEMAS.has(rel):
-			warnings.append("data/%s: no schema for this file yet, only references were indexed" % rel)
+			# An extra file (usually from a mod) is checked by the kind of items it holds.
+			var extra: Dictionary = ds.load_dict(rel)
+			var first: Variant = (extra.get("items", []) as Array).front() if extra.get("items", []) is Array else null
+			var category := String((first as Dictionary).get("category", "")) if first is Dictionary else ""
+			if EXTRA_TECH_SCHEMAS.has(category):
+				_check_file(rel, EXTRA_TECH_SCHEMAS[category])
+			else:
+				warnings.append("data/%s: cannot tell what kind of items this file holds, only references were indexed" % rel)
 	for file_name in ds.list("enemies"):
 		if file_name.ends_with(".json"):
-			_check_file("enemies".path_join(file_name), "patterns" if file_name == "patterns.json" else "enemies")
+			_check_enemy_file("enemies".path_join(file_name))
 	_check_file("economy.json", "economy")
 	_check_file("difficulty.json", "difficulty")
 	_check_assets()
@@ -124,6 +132,26 @@ func _check_file(rel: String, schema_name: String) -> void:
 		return
 	files_checked += 1
 	_check(d, _schema(schema_name), "")
+
+
+## A file under enemies/ may hold enemies ("items"), patterns ("movement", "attack") or both.
+func _check_enemy_file(rel: String) -> void:
+	var d: Dictionary = _ds.load_dict(rel)
+	var has_patterns := d.has("movement") or d.has("attack")
+	if has_patterns and not d.has("items"):
+		_check_file(rel, "patterns")
+		return
+	if not has_patterns:
+		_check_file(rel, "enemies")
+		return
+	var path := _ds.resolve(rel)
+	_file = ("mods/data/" if path.contains("/mods/data/") else "data/") + rel
+	files_checked += 1
+	var enemies := d.duplicate()
+	enemies.erase("movement")
+	enemies.erase("attack")
+	_check(enemies, _schema("enemies"), "")
+	_check({"movement": d.get("movement", []), "attack": d.get("attack", [])}, _schema("patterns"), "")
 
 
 func _check_assets() -> void:

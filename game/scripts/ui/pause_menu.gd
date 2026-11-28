@@ -11,7 +11,7 @@ signal display_changed
 
 func _ready() -> void:
 	set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
-	var m := UiTheme.modal(480.0, 0.55)
+	var m := UiTheme.modal(620.0, 0.55)
 	add_child(m[0])
 	var box: VBoxContainer = m[1]
 	var title := UiTheme.label("PAUSED", 32, UiTheme.ACCENT)

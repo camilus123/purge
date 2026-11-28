@@ -39,6 +39,17 @@ autocomplete and inline checking.
   add to the built-in ones id by id. File paths in the manifest are looked up in `mods/` first,
   then in the game folder.
 
+A complete worked example is in `examples/example_mod/`: a weapon family, an enemy with its own
+patterns, a level set and a music track, all from mod files. `tools\example_mod.ps1 -Install` copies
+it into `mods/`, `-Remove` takes it out, and `-Check` installs it, validates, flies its stage with
+the automatic pilot and removes it again.
+
+A file under `mods/data/enemies/` may hold enemies (`items`), patterns (`movement`, `attack`) or
+both. A new file under `mods/data/tech/` is checked by the category of the items in it.
+
+Saves cope with mods coming and going: a campaign gains a new level set at its end the next time
+it is loaded, and a set that no longer exists is dropped from the save.
+
 ## Coordinates and conventions
 
 - Playfield: 90 units wide, 120 tall. `x` runs from -45 (left) to 45, `y` from -60 (top) to 60 (bottom).
@@ -176,6 +187,35 @@ rim so they stay readable.
 `"sfx.weapon.laser": { "file": "assets/audio/laser.ogg", "volume": 0.5 }`. OGG Vorbis or WAV.
 Entries with `"synth"` use the built-in placeholder sounds. Music works the same way: `music.menu`, `music.shop`,
 `music.stage.frontier` and `music.boss` point at looping `.wav` or `.ogg` files, and a level picks its track with `"music"`.
+
+To use your own music, put the files in `mods/audio/` and add to `mods/assets.json`:
+
+```json
+{ "sounds": { "music.stage.frontier": { "file": "audio/my_track.ogg", "volume": 0.8 },
+              "music.boss": { "file": "audio/my_boss_track.ogg" } } }
+```
+
+The music ids are `music.menu`, `music.shop`, `music.boss`, `music.stage.frontier`,
+`music.stage.bloom` and `music.stage.pyre`. Tracks loop from end to start, so cut them to loop.
+
+### Colour palettes
+
+`palettes` in the manifest lists alternative looks the player can pick under Options,
+Accessibility. A palette overrides parts of sprites by id:
+
+```json
+{ "palettes": { "colorblind": { "sprites": { "proj.enemy.orb": { "color": [1.0, 0.6, 0.1] } } } } }
+```
+
+The built-in `colorblind` palette makes the player's shots blue or white, enemy shots orange or
+yellow, and ground hazards magenta. Give a new enemy bullet sprite an entry there too.
+
+### Balance numbers
+
+`tools\balance.ps1` prints (and writes to `build\balance.md`) every weapon's damage per second at
+50% and 100% weapon power, what its reactor can sustain, damage per credit, each stage's enemy
+health against each damage type, and what a perfect run pays next to what each tier costs. It
+reads the data files, mods included, so run it after changing numbers.
 
 ## Licensing
 

@@ -14,6 +14,12 @@ var values: Dictionary = {
 	"render_scale": 1.0,
 	"msaa": 1,                    # 0 off, 1 = 2x, 2 = 4x, 3 = 8x
 	"glow": true,
+	"quality": "high",            # "low", "medium", "high" or "custom"
+	"background_detail": true,    # 3D buildings and the cloud layer
+	"effects_density": 1.0,       # 0..1 share of sparks and debris drawn
+	"palette": "default",         # "default" or a palette named in data/assets.json ("colorblind")
+	"background_brightness": 1.0,
+	"bindings": {},               # action -> ["key" or "mouse", code]; empty = defaults
 	"screen_shake": 1.0,
 	"damage_numbers": true,
 	"volume_master": 0.8,
@@ -22,6 +28,22 @@ var values: Dictionary = {
 }
 
 signal changed
+
+## Actions the player can rebind, with the name shown in the options.
+const REBINDABLE := [["fire_1", "Weapon 1"], ["fire_2", "Weapon 2"], ["special", "Special weapon"],
+		["power_weapons", "Power to weapons"], ["power_shields", "Power to shields"], ["pause", "Pause (Esc always works)"]]
+const DEFAULT_BINDINGS := {
+	"fire_1": ["mouse", MOUSE_BUTTON_LEFT], "fire_2": ["mouse", MOUSE_BUTTON_RIGHT], "special": ["mouse", MOUSE_BUTTON_MIDDLE],
+	"power_weapons": ["mouse", MOUSE_BUTTON_WHEEL_UP], "power_shields": ["mouse", MOUSE_BUTTON_WHEEL_DOWN], "pause": ["key", KEY_ESCAPE],
+}
+const MOUSE_NAMES := {MOUSE_BUTTON_LEFT: "LMB", MOUSE_BUTTON_RIGHT: "RMB", MOUSE_BUTTON_MIDDLE: "MMB",
+	MOUSE_BUTTON_WHEEL_UP: "Wheel up", MOUSE_BUTTON_WHEEL_DOWN: "Wheel down", MOUSE_BUTTON_WHEEL_LEFT: "Wheel left",
+	MOUSE_BUTTON_WHEEL_RIGHT: "Wheel right", MOUSE_BUTTON_XBUTTON1: "Mouse 4", MOUSE_BUTTON_XBUTTON2: "Mouse 5"}
+const PRESETS := {
+	"low": {"msaa": 0, "glow": false, "render_scale": 0.75, "background_detail": false, "effects_density": 0.4},
+	"medium": {"msaa": 1, "glow": true, "render_scale": 1.0, "background_detail": true, "effects_density": 0.7},
+	"high": {"msaa": 2, "glow": true, "render_scale": 1.0, "background_detail": true, "effects_density": 1.0},
+}
 
 
 func _ready() -> void:
@@ -74,14 +96,71 @@ func apply_display() -> void:
 	Engine.max_fps = int(values["fps_cap"])
 
 
-## Default bindings. Every gameplay input goes through an action so it can be rebound later.
+func apply_preset(preset: String) -> void:
+	if not PRESETS.has(preset):
+		return
+	for k: String in PRESETS[preset]:
+		values[k] = PRESETS[preset][k]
+	values["quality"] = preset
+	changed.emit()
+
+
+# ---------------------------------------------------------------- key bindings
+
+## The binding of an action as ["key" or "mouse", code].
+func binding_of(action: String) -> Array:
+	var b: Variant = (values["bindings"] as Dictionary).get(action)
+	if b is Array and (b as Array).size() == 2 and (b[0] == "key" or b[0] == "mouse"):
+		return [b[0], int(b[1])]
+	return DEFAULT_BINDINGS.get(action, ["key", KEY_NONE])
+
+
+## Short readable name of what an action is bound to: "LMB", "Wheel up", "Space".
+func binding_text(action: String) -> String:
+	var b := binding_of(action)
+	if b[0] == "mouse":
+		return MOUSE_NAMES.get(b[1], "Mouse %d" % b[1])
+	return OS.get_keycode_string(b[1])
+
+
+## Binds an action. If another action already used that key or button, the two swap.
+func set_binding(action: String, kind: String, code: int) -> void:
+	var old := binding_of(action)
+	var bindings: Dictionary = values["bindings"]
+	for entry: Array in REBINDABLE:
+		var other: String = entry[0]
+		if other != action and binding_of(other) == [kind, code]:
+			bindings[other] = old
+	bindings[action] = [kind, code]
+	apply_bindings()
+	changed.emit()
+
+
+func reset_bindings() -> void:
+	values["bindings"] = {}
+	apply_bindings()
+	changed.emit()
+
+
+func apply_bindings() -> void:
+	for entry: Array in REBINDABLE:
+		var action: String = entry[0]
+		if not InputMap.has_action(action):
+			InputMap.add_action(action)
+		InputMap.action_erase_events(action)
+		var b := binding_of(action)
+		if b[0] == "mouse":
+			_mouse_action(action, b[1])
+		else:
+			_key_action(action, b[1])
+	# Esc always pauses, whatever else is bound, so the menu can never be locked away.
+	if binding_of("pause") != ["key", KEY_ESCAPE]:
+		_key_action("pause", KEY_ESCAPE)
+
+
+## Every gameplay input goes through an action; the rebindable ones come from the settings.
 func _register_actions() -> void:
-	_mouse_action("fire_1", MOUSE_BUTTON_LEFT)
-	_mouse_action("fire_2", MOUSE_BUTTON_RIGHT)
-	_mouse_action("special", MOUSE_BUTTON_MIDDLE)
-	_mouse_action("power_weapons", MOUSE_BUTTON_WHEEL_UP)
-	_mouse_action("power_shields", MOUSE_BUTTON_WHEEL_DOWN)
-	_key_action("pause", KEY_ESCAPE)
+	apply_bindings()
 	_key_action("debug_overlay", KEY_F3)
 	_key_action("debug_stress", KEY_F4)
 	_key_action("debug_invincible", KEY_F5)
@@ -90,17 +169,17 @@ func _register_actions() -> void:
 	_key_action("debug_prev_level", KEY_PAGEUP)
 
 
-func _mouse_action(action: String, button: MouseButton) -> void:
+func _mouse_action(action: String, button: int) -> void:
 	if not InputMap.has_action(action):
 		InputMap.add_action(action)
 	var ev := InputEventMouseButton.new()
-	ev.button_index = button
+	ev.button_index = button as MouseButton
 	InputMap.action_add_event(action, ev)
 
 
-func _key_action(action: String, key: Key) -> void:
+func _key_action(action: String, key: int) -> void:
 	if not InputMap.has_action(action):
 		InputMap.add_action(action)
 	var ev := InputEventKey.new()
-	ev.physical_keycode = key
+	ev.physical_keycode = key as Key
 	InputMap.action_add_event(action, ev)

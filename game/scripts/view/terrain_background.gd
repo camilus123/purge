@@ -38,6 +38,7 @@ var _offset: Vector2 = Vector2.ZERO   # where on the endless map this level flie
 
 var _ground_mat: ShaderMaterial
 var _mm: MultiMesh
+var _detail: bool = true    # false = no 3D buildings and no clouds (options)
 var _mm_node: MultiMeshInstance3D
 var _first_row: int = 2147483647
 var _palette: Array[Color] = [
@@ -95,6 +96,10 @@ func setup(config: Dictionary) -> void:
 		if look.has(pair[0]):
 			var c: Array = look[pair[0]]
 			_ground_mat.set_shader_parameter(pair[1], Color(c[0], c[1], c[2]))
+	_detail = bool(config.get("detail", true))
+	if not _detail:
+		look["cloud_cover"] = 0.0
+	look["brightness"] = float(look.get("brightness", 0.62)) * float(config.get("brightness_scale", 1.0))
 	for key: String in ["ocean", "urban_bias", "cloud_cover", "brightness", "hive", "scorched", "vein_glow"]:
 		if look.has(key):
 			_ground_mat.set_shader_parameter(key, float(look[key]))
@@ -122,6 +127,7 @@ func setup(config: Dictionary) -> void:
 	_mm_node = MultiMeshInstance3D.new()
 	_mm_node.multimesh = _mm
 	_mm_node.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+	_mm_node.visible = _detail
 	add_child(_mm_node)
 	var hidden := Transform3D(Basis.from_scale(Vector3.ZERO), Vector3.ZERO)
 	for i in COLS * ROWS:

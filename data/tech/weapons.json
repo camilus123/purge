@@ -178,7 +178,7 @@
       "beam_visual": "proj.laser.beam",
       "fire_rate": 10,
       "cost": 4600,
-      "damage": 130,
+      "damage": 195,
       "energy_per_shot": 70
     },
     {
@@ -226,7 +226,7 @@
       "beam_visual": "proj.laser.beam.heavy",
       "fire_rate": 10,
       "cost": 7200,
-      "damage": 200,
+      "damage": 280,
       "energy_per_shot": 95
     },
     {

@@ -118,7 +118,7 @@ static func compare(item: Dictionary, current: Dictionary) -> Array:
 			var o: Array = theirs[r[0]]
 			if not is_equal_approx(float(o[1]), float(r[1])):
 				var better: bool = (float(r[1]) > float(o[1])) == bool(r[3])
-				color = UiTheme.GOOD if better else UiTheme.BAD
+				color = UiTheme.good() if better else UiTheme.bad()
 				text = "%s  (now %s)" % [r[2], o[2]]
 		out.append([r[0], text, color])
 	return out
