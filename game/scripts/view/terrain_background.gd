@@ -21,6 +21,15 @@ const THEMES := {
 	"bloom": {"brightness": 0.58, "light_tint": [0.95, 0.9, 1.0], "building_tint": [0.75, 0.55, 0.8], "cloud_cover": 0.15, "cloud_color": [0.32, 0.4, 0.16]},
 	"bloom_storm": {"brightness": 0.52, "light_tint": [0.85, 0.95, 0.75], "building_tint": [0.6, 0.5, 0.65], "cloud_cover": 0.42, "cloud_color": [0.3, 0.38, 0.12]},
 	"bloom_heart": {"brightness": 0.5, "light_tint": [1.0, 0.75, 0.9], "building_tint": [0.55, 0.3, 0.5], "cloud_cover": 0.25, "cloud_color": [0.5, 0.2, 0.4], "urban_bias": 0.3},
+	"pyre_edge": {"tissue_tint": [0.05, 0.03, 0.025], "brightness": 0.58, "scorched": 0.25, "corruption_color": [0.07, 0.03, 0.025], "vein_color": [1.0, 0.36, 0.05], "vein_glow": 2.2,
+		"cloud_cover": 0.15, "cloud_color": [0.2, 0.17, 0.16], "building_tint": [0.8, 0.6, 0.55]},
+	"pyre": {"tissue_tint": [0.05, 0.03, 0.025], "brightness": 0.55, "scorched": 0.6, "corruption_color": [0.07, 0.03, 0.025], "vein_color": [1.0, 0.36, 0.05], "vein_glow": 2.4,
+		"water_color": [1.0, 0.3, 0.04], "light_tint": [1.0, 0.82, 0.72], "cloud_cover": 0.3, "cloud_color": [0.16, 0.13, 0.12], "building_tint": [0.6, 0.4, 0.36]},
+	"pyre_citadel": {"tissue_tint": [0.05, 0.03, 0.025], "brightness": 0.5, "scorched": 0.8, "urban_bias": 0.7, "corruption_color": [0.06, 0.025, 0.02], "vein_color": [1.0, 0.36, 0.05], "vein_glow": 2.4,
+		"water_color": [1.0, 0.3, 0.04], "light_tint": [1.0, 0.75, 0.66], "cloud_cover": 0.25, "cloud_color": [0.14, 0.11, 0.1], "building_tint": [0.3, 0.2, 0.2]},
+	"pyre_throne": {"tissue_tint": [0.06, 0.025, 0.02], "brightness": 0.5, "scorched": 0.9, "urban_bias": 0.3, "corruption_color": [0.06, 0.02, 0.02], "vein_color": [1.0, 0.3, 0.04], "vein_glow": 2.6,
+		"water_color": [1.0, 0.28, 0.03], "light_tint": [1.0, 0.7, 0.6], "cloud_cover": 0.35, "cloud_color": [0.13, 0.09, 0.09], "building_tint": [0.28, 0.16, 0.16]},
+	"hellscape": {"tissue_tint": [0.09, 0.03, 0.01], "hive": 1.0, "urban_bias": -10.0, "brightness": 0.55, "corruption_color": [0.1, 0.03, 0.02], "vein_color": [1.0, 0.36, 0.05], "vein_glow": 2.6},
 	"hive": {"hive": 1.0, "urban_bias": -10.0, "brightness": 0.55},
 	"city_dusk": {"urban_bias": 0.55, "light_tint": [1.0, 0.72, 0.58], "brightness": 0.5, "cloud_cover": 0.18,
 		"building_tint": [1.0, 0.75, 0.62]},
@@ -74,14 +83,19 @@ func setup(config: Dictionary) -> void:
 	_ground_mat.set_shader_parameter("corruption_amount", float(config.get("corruption", 0.0)))
 	_ground_mat.set_shader_parameter("map_offset", _offset)
 	var look: Dictionary = (THEMES.get(String(config.get("theme", "frontier")), {}) as Dictionary).duplicate()
-	for key: String in ["ocean", "urban_bias", "cloud_cover", "brightness", "light_tint", "building_tint", "hive", "cloud_color"]:
+	for key: String in ["ocean", "urban_bias", "cloud_cover", "brightness", "light_tint", "building_tint", "hive", "cloud_color",
+			"scorched", "vein_glow", "corruption_color", "vein_color", "water_color", "tissue_tint"]:
 		if config.has(key):
 			look[key] = config[key]
 	_urban_bias = look.get("urban_bias", 0.0)
 	if look.has("cloud_color"):
 		var cc: Array = look["cloud_color"]
 		_ground_mat.set_shader_parameter("cloud_color", Color(cc[0], cc[1], cc[2]))
-	for key: String in ["ocean", "urban_bias", "cloud_cover", "brightness", "hive"]:
+	for pair: Array in [["corruption_color", "corruption"], ["vein_color", "creep_vein"], ["water_color", "water"], ["tissue_tint", "tissue_tint"]]:
+		if look.has(pair[0]):
+			var c: Array = look[pair[0]]
+			_ground_mat.set_shader_parameter(pair[1], Color(c[0], c[1], c[2]))
+	for key: String in ["ocean", "urban_bias", "cloud_cover", "brightness", "hive", "scorched", "vein_glow"]:
 		if look.has(key):
 			_ground_mat.set_shader_parameter(key, float(look[key]))
 	if look.has("light_tint"):

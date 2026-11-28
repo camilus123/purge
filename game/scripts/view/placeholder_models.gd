@@ -41,6 +41,32 @@ static func get_mesh(id: String) -> Mesh:
 			parts = _bastion()
 		"halberd":
 			parts = _halberd()
+		"pyre_ember":
+			parts = _p_ember()
+		"pyre_imp":
+			parts = _p_imp()
+		"pyre_reaver":
+			parts = _p_reaver()
+		"pyre_turret":
+			parts = _p_turret()
+		"pyre_hulk":
+			parts = _p_hulk()
+		"pyre_caller":
+			parts = _p_caller()
+		"pyre_engine":
+			parts = _p_engine()
+		"pyre_gate_brazier":
+			parts = _p_gate_brazier()
+		"pyre_gatekeeper":
+			parts = _p_gatekeeper()
+		"pyre_king_horn":
+			parts = _p_king_horn()
+		"pyre_king_fist":
+			parts = _p_king_fist()
+		"pyre_king_rift":
+			parts = _p_king_rift()
+		"pyre_furnace_king":
+			parts = _p_furnace_king()
 		"bloom_skitter":
 			parts = _b_skitter()
 		"bloom_flit":
@@ -504,4 +530,186 @@ static func _b_root_mind() -> Array:
 	for i in 10:
 		var a := TAU * i / 10.0
 		parts.append([_sphere(), _xf(Vector3(sin(a) * 8.6, 2.4, cos(a) * 8.6), Vector3(0.9, 0.7, 0.9)), _b_glow(Color(0.6, 1.0, 0.15))])
+	return parts
+
+
+# ---------------------------------------------------------------- Pyre: black iron, horns and fire
+static func _p_iron() -> StandardMaterial3D:
+	return _mat(Color(0.1, 0.09, 0.1), 0.75, 0.4)
+
+
+static func _p_rust() -> StandardMaterial3D:
+	return _mat(Color(0.3, 0.1, 0.07), 0.5, 0.55)
+
+
+static func _p_flesh() -> StandardMaterial3D:
+	return _mat(Color(0.45, 0.12, 0.1), 0.0, 0.6)
+
+
+static func _p_fire(color: Color = Color(1.0, 0.4, 0.05)) -> StandardMaterial3D:
+	return _mat(color, 0.0, 0.4, color, 5.5)
+
+
+## A horn: a cone leaning outwards.
+static func _p_horn(x: float, z: float, length: float, lean: float) -> Array:
+	return [_cyl(0.0, length * 0.2, length), _xf(Vector3(x, 0.6, z), Vector3.ONE, Vector3(-PI * 0.5, 0, lean)), _mat(Color(0.75, 0.7, 0.6), 0.1, 0.5)]
+
+
+static func _p_ember() -> Array:
+	return [
+		[_sphere(), _xf(Vector3.ZERO, Vector3(1.4, 1.0, 1.9)), _p_fire()],
+		[_sphere(), _xf(Vector3(0, 0, -1.6), Vector3(0.8, 0.6, 1.4)), _p_fire(Color(1.0, 0.7, 0.2))],
+		[_sphere(), _xf(Vector3(0, 0.2, 0.8), Vector3(0.7, 0.5, 0.7)), _p_iron()],
+	]
+
+
+static func _p_imp() -> Array:
+	return [
+		[_sphere(), _xf(Vector3.ZERO, Vector3(1.3, 0.9, 1.9)), _p_flesh()],
+		[_box(Vector3(1.6, 0.9, 1.6)), _xf(Vector3(0, 0.5, -1.2)), _p_iron()],
+		[_sphere(), _xf(Vector3(-0.5, 0, -2.3), Vector3(0.4, 0.4, 0.5)), _p_fire()],
+		[_sphere(), _xf(Vector3(0.5, 0, -2.3), Vector3(0.4, 0.4, 0.5)), _p_fire()],
+		_p_horn(-0.7, 1.6, 1.4, 0.5), _p_horn(0.7, 1.6, 1.4, -0.5),
+		[_box(Vector3(4.2, 0.15, 0.9)), _xf(Vector3(0, 0, 0.1)), _p_rust()],
+	]
+
+
+static func _p_reaver() -> Array:
+	var back := PI * 0.5
+	return [
+		[_box(Vector3(5.0, 1.6, 8.0)), _xf(Vector3.ZERO), _p_iron()],
+		[_box(Vector3(3.2, 0.7, 5.0)), _xf(Vector3(0, 1.0, 0.2)), _p_rust()],
+		[_cyl(1.0, 1.0, 6.0), _xf(Vector3(-4.0, 0, 0.5), Vector3.ONE, Vector3(back, 0, 0)), _p_iron()],
+		[_cyl(1.0, 1.0, 6.0), _xf(Vector3(4.0, 0, 0.5), Vector3.ONE, Vector3(back, 0, 0)), _p_iron()],
+		[_sphere(), _xf(Vector3(0, 1.3, 2.4), Vector3(1.0, 0.6, 0.8)), _p_fire()],
+		_p_horn(-2.2, 4.6, 3.6, 0.45), _p_horn(2.2, 4.6, 3.6, -0.45),
+		[_box(Vector3(3.6, 0.8, 0.4)), _xf(Vector3(0, 0, -4.1)), _p_fire(Color(1.0, 0.55, 0.15))],
+	]
+
+
+static func _p_turret() -> Array:
+	var back := PI * 0.5
+	return [
+		[_cyl(2.8, 3.3, 1.2), _xf(Vector3.ZERO), _p_iron()],
+		[_cyl(1.8, 2.2, 1.3), _xf(Vector3(0, 1.0, 0)), _p_rust()],
+		[_cyl(0.7, 0.9, 3.4), _xf(Vector3(0, 1.3, 1.9), Vector3.ONE, Vector3(back, 0, 0)), _p_iron()],
+		[_sphere(), _xf(Vector3(0, 1.3, 3.7), Vector3(0.7, 0.7, 0.5)), _p_fire()],
+		_p_horn(-2.2, -0.6, 2.2, 0.7), _p_horn(2.2, -0.6, 2.2, -0.7),
+	]
+
+
+static func _p_hulk() -> Array:
+	return [
+		[_box(Vector3(9.0, 3.0, 12.0)), _xf(Vector3.ZERO), _p_iron()],
+		[_box(Vector3(6.0, 1.4, 8.0)), _xf(Vector3(0, 2.0, -0.6)), _p_rust()],
+		[_box(Vector3(3.0, 2.0, 3.0)), _xf(Vector3(-5.6, 0.2, 0)), _p_iron()],
+		[_box(Vector3(3.0, 2.0, 3.0)), _xf(Vector3(5.6, 0.2, 0)), _p_iron()],
+		[_sphere(), _xf(Vector3(0, 2.6, 2.6), Vector3(1.6, 0.9, 1.2)), _p_fire()],
+		[_box(Vector3(1.0, 0.6, 0.6)), _xf(Vector3(-2.4, 1.0, 6.1)), _p_fire(Color(1.0, 0.6, 0.15))],
+		[_box(Vector3(1.0, 0.6, 0.6)), _xf(Vector3(2.4, 1.0, 6.1)), _p_fire(Color(1.0, 0.6, 0.15))],
+		_p_horn(-3.4, 5.8, 3.0, 0.5), _p_horn(3.4, 5.8, 3.0, -0.5),
+	]
+
+
+static func _p_caller() -> Array:
+	var rift := _p_fire(Color(0.85, 0.25, 1.0))
+	var parts: Array = [
+		[_sphere(), _xf(Vector3.ZERO, Vector3(2.2, 1.6, 2.2)), _p_flesh()],
+		[_cyl(3.6, 3.6, 0.3), _xf(Vector3(0, 0.2, 0)), _p_iron()],
+		[_cyl(2.6, 2.6, 0.5), _xf(Vector3(0, 0.3, 0)), rift],
+	]
+	for i in 5:
+		var a := TAU * i / 5.0
+		parts.append(_p_horn(sin(a) * 3.4, cos(a) * 3.4, 2.4, 0.0))
+	return parts
+
+
+static func _p_engine() -> Array:
+	var parts: Array = []
+	for side: float in [-9.0, 9.0]:
+		parts.append([_cyl(4.4, 4.8, 2.0), _xf(Vector3(side, 0, 0)), _p_iron()])
+		parts.append([_cyl(2.6, 3.0, 1.4), _xf(Vector3(side, 1.5, 0)), _p_rust()])
+		parts.append([_sphere(), _xf(Vector3(side, 2.4, 0), Vector3(1.5, 0.9, 1.5)), _p_fire()])
+	for i in 7:
+		parts.append([_box(Vector3(1.4, 0.7, 1.0)), _xf(Vector3(-6.0 + i * 2.0, 0.2, 0), Vector3.ONE, Vector3(0, 0.6 if i % 2 == 0 else -0.6, 0)), _p_rust()])
+	return parts
+
+
+static func _p_gate_brazier() -> Array:
+	return [
+		[_cyl(3.0, 2.2, 1.8), _xf(Vector3.ZERO), _p_iron()],
+		[_sphere(), _xf(Vector3(0, 1.4, 0), Vector3(2.4, 1.6, 2.4)), _p_fire()],
+		[_sphere(), _xf(Vector3(0, 2.4, 0), Vector3(1.2, 1.0, 1.2)), _p_fire(Color(1.0, 0.8, 0.3))],
+	]
+
+
+static func _p_gatekeeper() -> Array:
+	var parts: Array = [
+		# A wall with two towers and a gate mouth.
+		[_box(Vector3(46.0, 4.0, 8.0)), _xf(Vector3(0, 0, 1.0)), _p_iron()],
+		[_box(Vector3(10.0, 6.0, 12.0)), _xf(Vector3(-18.0, 0.5, 1.0)), _p_iron()],
+		[_box(Vector3(10.0, 6.0, 12.0)), _xf(Vector3(18.0, 0.5, 1.0)), _p_iron()],
+		[_box(Vector3(24.0, 3.0, 8.0)), _xf(Vector3(0, 1.5, -6.0)), _p_rust()],
+		[_box(Vector3(12.0, 2.0, 5.0)), _xf(Vector3(0, 1.0, 7.5)), _p_rust()],
+		[_sphere(), _xf(Vector3(0, 3.2, 1.0), Vector3(5.0, 2.4, 4.0)), _p_fire()],
+		[_sphere(), _xf(Vector3(0, 4.2, 1.6), Vector3(2.2, 1.4, 1.8)), _p_fire(Color(1.0, 0.85, 0.3))],
+	]
+	for i in 9:
+		parts.append([_box(Vector3(1.6, 2.0, 1.6)), _xf(Vector3(-20.0 + i * 5.0, 3.0, 5.0)), _p_iron()])
+	parts.append(_p_horn(-22.0, 6.5, 6.0, 0.35))
+	parts.append(_p_horn(22.0, 6.5, 6.0, -0.35))
+	return parts
+
+
+static func _p_king_horn() -> Array:
+	return [
+		[_cyl(2.6, 3.2, 1.4), _xf(Vector3.ZERO), _p_iron()],
+		[_cyl(0.0, 1.9, 7.0), _xf(Vector3(0, 1.0, -1.0), Vector3.ONE, Vector3(-0.9, 0, 0)), _mat(Color(0.8, 0.74, 0.62), 0.1, 0.45)],
+		[_sphere(), _xf(Vector3(0, 0.9, 1.6), Vector3(0.9, 0.7, 0.9)), _p_fire(Color(0.85, 0.25, 1.0))],
+	]
+
+
+static func _p_king_fist() -> Array:
+	var parts: Array = [
+		[_box(Vector3(6.0, 3.4, 6.5)), _xf(Vector3.ZERO), _p_iron()],
+		[_box(Vector3(4.6, 1.0, 5.0)), _xf(Vector3(0, 2.0, 0)), _p_rust()],
+		[_sphere(), _xf(Vector3(0, 2.6, 0.6), Vector3(1.5, 0.9, 1.5)), _p_fire(Color(0.3, 1.0, 1.0))],
+	]
+	for i in 4:
+		parts.append([_box(Vector3(1.1, 1.6, 2.0)), _xf(Vector3(-2.1 + i * 1.4, 0.2, 4.0)), _p_iron()])
+	return parts
+
+
+static func _p_king_rift() -> Array:
+	var rift := _p_fire(Color(0.85, 0.25, 1.0))
+	return [
+		[_cyl(3.6, 3.6, 0.6), _xf(Vector3.ZERO), _p_iron()],
+		[_cyl(2.8, 2.8, 0.9), _xf(Vector3(0, 0.3, 0)), rift],
+		[_sphere(), _xf(Vector3(0, 1.0, 0), Vector3(1.4, 1.0, 1.4)), _p_fire(Color(1.0, 0.7, 1.0))],
+	]
+
+
+static func _p_furnace_king() -> Array:
+	var parts: Array = [
+		# Torso: a furnace with a grate of fire in its chest.
+		[_box(Vector3(20.0, 6.0, 20.0)), _xf(Vector3.ZERO), _p_iron()],
+		[_box(Vector3(14.0, 2.0, 14.0)), _xf(Vector3(0, 3.6, 0)), _p_rust()],
+		[_sphere(), _xf(Vector3(0, 4.4, 2.0), Vector3(5.0, 2.4, 5.0)), _p_fire()],
+		# Head and crown towards the bottom of the screen (it faces the player).
+		[_box(Vector3(9.0, 5.0, 8.0)), _xf(Vector3(0, 1.0, 12.0)), _p_iron()],
+		[_sphere(), _xf(Vector3(-2.2, 3.8, 14.6), Vector3(1.1, 0.8, 0.9)), _p_fire(Color(1.0, 0.85, 0.3))],
+		[_sphere(), _xf(Vector3(2.2, 3.8, 14.6), Vector3(1.1, 0.8, 0.9)), _p_fire(Color(1.0, 0.85, 0.3))],
+		# Shoulders and arms out to the fists.
+		[_box(Vector3(12.0, 4.0, 9.0)), _xf(Vector3(-15.0, 0.2, 2.0)), _p_iron()],
+		[_box(Vector3(12.0, 4.0, 9.0)), _xf(Vector3(15.0, 0.2, 2.0)), _p_iron()],
+		[_box(Vector3(6.0, 3.0, 7.0)), _xf(Vector3(-22.0, 0.0, 4.0)), _p_rust()],
+		[_box(Vector3(6.0, 3.0, 7.0)), _xf(Vector3(22.0, 0.0, 4.0)), _p_rust()],
+		# Back: the horn mounts and the rift.
+		[_box(Vector3(22.0, 4.0, 9.0)), _xf(Vector3(0, 0.4, -12.0)), _p_iron()],
+		[_box(Vector3(8.0, 3.0, 6.0)), _xf(Vector3(0, 0.6, -17.0)), _p_rust()],
+	]
+	for i in 7:
+		parts.append([_box(Vector3(0.9, 1.0, 5.0)), _xf(Vector3(-4.5 + i * 1.5, 4.6, 2.0)), _p_iron()])
+	for i in 5:
+		parts.append(_p_horn(-4.0 + i * 2.0, 15.6, 3.0 + (2 - absi(i - 2)) * 1.2, 0.0))
 	return parts

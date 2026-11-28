@@ -1,0 +1,176 @@
+{
+  "name": "Burning Continents",
+  "description": "The rifts have spread. Forests burn, rivers run with lava.",
+  "scroll_speed": 13,
+  "scroll_changes": [
+    {
+      "t": 40,
+      "speed": 17
+    }
+  ],
+  "background": {
+    "type": "terrain",
+    "theme": "pyre",
+    "ground_speed_scale": 2.5,
+    "corruption": 0.55,
+    "map_offset": [
+      0,
+      28800
+    ]
+  },
+  "music": "music.stage.pyre",
+  "waves": [
+    {
+      "t": 3,
+      "enemy": "enemy.pyre.ember",
+      "count": 16,
+      "x": -38,
+      "dx": 5,
+      "dt": 0.09
+    },
+    {
+      "t": 5,
+      "enemy": "enemy.pyre.imp",
+      "count": 8,
+      "x": 32,
+      "dx": -9,
+      "dt": 0.18
+    },
+    {
+      "t": 11,
+      "enemy": "enemy.pyre.hulk",
+      "count": 1,
+      "x": -18,
+      "dx": 0,
+      "dt": 0.0
+    },
+    {
+      "t": 12,
+      "enemy": "enemy.pyre.turret",
+      "count": 3,
+      "x": 0,
+      "dx": 14,
+      "dt": 0.0
+    },
+    {
+      "t": 18,
+      "enemy": "enemy.pyre.caller",
+      "count": 2,
+      "x": -24,
+      "dx": 48,
+      "dt": 0.0
+    },
+    {
+      "t": 20,
+      "enemy": "enemy.pyre.reaver",
+      "count": 1,
+      "x": 0,
+      "dx": 0,
+      "dt": 0.0
+    },
+    {
+      "t": 27,
+      "enemy": "enemy.pyre.engine",
+      "count": 1,
+      "x": -10,
+      "dx": 0,
+      "dt": 0.0
+    },
+    {
+      "t": 28,
+      "enemy": "enemy.pyre.imp",
+      "count": 10,
+      "x": -36,
+      "dx": 8,
+      "dt": 0.15
+    },
+    {
+      "t": 35,
+      "enemy": "enemy.pyre.hulk",
+      "count": 2,
+      "x": -22,
+      "dx": 44,
+      "dt": 0.0
+    },
+    {
+      "t": 37,
+      "enemy": "enemy.pyre.ember",
+      "count": 16,
+      "x": 38,
+      "dx": -5,
+      "dt": 0.09
+    },
+    {
+      "t": 44,
+      "enemy": "enemy.pyre.reaver",
+      "count": 3,
+      "x": -30,
+      "dx": 30,
+      "dt": 0.0
+    },
+    {
+      "t": 45,
+      "enemy": "enemy.pyre.turret",
+      "count": 4,
+      "x": -36,
+      "dx": 24,
+      "dt": 0.0
+    },
+    {
+      "t": 52,
+      "enemy": "enemy.pyre.caller",
+      "count": 2,
+      "x": -30,
+      "dx": 60,
+      "dt": 0.0
+    },
+    {
+      "t": 54,
+      "enemy": "enemy.pyre.imp",
+      "count": 12,
+      "x": -37,
+      "dx": 6.7,
+      "dt": 0.12
+    },
+    {
+      "t": 61,
+      "enemy": "enemy.pyre.engine",
+      "count": 2,
+      "x": -22,
+      "dx": 44,
+      "dt": 0.0
+    },
+    {
+      "t": 68,
+      "enemy": "enemy.pyre.hulk",
+      "count": 2,
+      "x": -16,
+      "dx": 32,
+      "dt": 0.0
+    },
+    {
+      "t": 70,
+      "enemy": "enemy.pyre.ember",
+      "count": 20,
+      "x": -38,
+      "dx": 4,
+      "dt": 0.08
+    },
+    {
+      "t": 77,
+      "enemy": "enemy.pyre.reaver",
+      "count": 2,
+      "x": -20,
+      "dx": 40,
+      "dt": 0.0
+    },
+    {
+      "t": 78,
+      "enemy": "enemy.pyre.caller",
+      "count": 1,
+      "x": 0,
+      "dx": 0,
+      "dt": 0.0
+    }
+  ]
+}

@@ -213,6 +213,11 @@
           "charge_exponent": {
             "type": "number",
             "minimum": 0.1
+          },
+          "armor_pierce": {
+            "type": "number",
+            "minimum": 0,
+            "maximum": 1
           }
         },
         "required": [

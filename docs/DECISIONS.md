@@ -253,3 +253,16 @@ with a 240 cap, tick/frame alignment) before bosses arrive in Milestone 5.
 - Rear turrets could only be hit by the railgun because other shots stopped on the hull circles in
   front of them. Rule added: a shot touching a hull that still has parts keeps going if its path
   leads to one of those parts; a beam that crosses a part ignores the hull of that part's owner.
+
+## 2026-11-28: Milestone 7 decisions (Set 3 "Pyre")
+- Pyre's identity is armor: heavy units resist 60% of kinetic and explosive damage and take 10% extra
+  energy damage. This makes the weapon choice in the shop matter for the first time. So that kinetic
+  builds are not locked out, the Coil Rail ignores 75% of resistance (`armor_pierce`).
+- Pyre bullets are violet and homing shots cyan, on purpose: orange shots would vanish against lava.
+- Homing enemy shots turn slowly (about 1.5 rad/s) and burn out after 5 seconds, so they can be
+  out-flown or led into a wall of the playfield; they are not shot down.
+- Backdrops reuse the planet-surface shader: scorched ground, lava in the river bed, dark cracked
+  rock with glowing veins where Bloom has creep. "Through the Rift" reuses the hive tunnel mode.
+- The terrain noise hash was replaced by one that stays exact far from the origin. Set 1 and 2
+  terrain keeps its character but the exact noise pattern differs from before.
+- Balance of Pyre is untested by a person; the automated pilot clears it only with top-tier gear.

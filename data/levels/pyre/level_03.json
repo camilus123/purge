@@ -1,0 +1,162 @@
+{
+  "name": "Iron Citadel",
+  "description": "Over the walls of the fortress to its gate, and the thing that guards it.",
+  "scroll_speed": 12,
+  "scroll_changes": [
+    {
+      "t": 72,
+      "speed": 5
+    }
+  ],
+  "background": {
+    "type": "terrain",
+    "theme": "pyre_citadel",
+    "ground_speed_scale": 2.5,
+    "corruption": 0.6,
+    "map_offset": [
+      0,
+      32000
+    ]
+  },
+  "music": "music.stage.pyre",
+  "boss_par_time": 110,
+  "waves": [
+    {
+      "t": 3,
+      "enemy": "enemy.pyre.turret",
+      "count": 4,
+      "x": -36,
+      "dx": 24,
+      "dt": 0.0
+    },
+    {
+      "t": 5,
+      "enemy": "enemy.pyre.imp",
+      "count": 10,
+      "x": -36,
+      "dx": 8,
+      "dt": 0.15
+    },
+    {
+      "t": 11,
+      "enemy": "enemy.pyre.hulk",
+      "count": 2,
+      "x": -20,
+      "dx": 40,
+      "dt": 0.0
+    },
+    {
+      "t": 13,
+      "enemy": "enemy.pyre.turret",
+      "count": 3,
+      "x": -30,
+      "dx": 30,
+      "dt": 0.0
+    },
+    {
+      "t": 19,
+      "enemy": "enemy.pyre.caller",
+      "count": 2,
+      "x": -26,
+      "dx": 52,
+      "dt": 0.0
+    },
+    {
+      "t": 20,
+      "enemy": "enemy.pyre.reaver",
+      "count": 2,
+      "x": -14,
+      "dx": 28,
+      "dt": 0.0
+    },
+    {
+      "t": 27,
+      "enemy": "enemy.pyre.turret",
+      "count": 5,
+      "x": -36,
+      "dx": 18,
+      "dt": 0.0
+    },
+    {
+      "t": 29,
+      "enemy": "enemy.pyre.ember",
+      "count": 20,
+      "x": -38,
+      "dx": 4,
+      "dt": 0.08
+    },
+    {
+      "t": 36,
+      "enemy": "enemy.pyre.engine",
+      "count": 2,
+      "x": -22,
+      "dx": 44,
+      "dt": 0.0
+    },
+    {
+      "t": 38,
+      "enemy": "enemy.pyre.imp",
+      "count": 10,
+      "x": 36,
+      "dx": -8,
+      "dt": 0.15
+    },
+    {
+      "t": 45,
+      "enemy": "enemy.pyre.hulk",
+      "count": 3,
+      "x": -28,
+      "dx": 28,
+      "dt": 0.0
+    },
+    {
+      "t": 47,
+      "enemy": "enemy.pyre.turret",
+      "count": 4,
+      "x": -36,
+      "dx": 24,
+      "dt": 0.0
+    },
+    {
+      "t": 54,
+      "enemy": "enemy.pyre.caller",
+      "count": 2,
+      "x": -30,
+      "dx": 60,
+      "dt": 0.0
+    },
+    {
+      "t": 55,
+      "enemy": "enemy.pyre.reaver",
+      "count": 3,
+      "x": -30,
+      "dx": 30,
+      "dt": 0.0
+    },
+    {
+      "t": 63,
+      "enemy": "enemy.pyre.turret",
+      "count": 5,
+      "x": -36,
+      "dx": 18,
+      "dt": 0.0
+    },
+    {
+      "t": 64,
+      "enemy": "enemy.pyre.ember",
+      "count": 20,
+      "x": 38,
+      "dx": -4,
+      "dt": 0.08
+    },
+    {
+      "t": 78,
+      "enemy": "enemy.pyre.gatekeeper",
+      "count": 1,
+      "x": 0,
+      "dx": 0,
+      "dt": 0.0,
+      "boss": true
+    }
+  ]
+}

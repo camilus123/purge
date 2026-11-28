@@ -24,6 +24,7 @@ var dtype: int = 0
 var bullet_radius: float = 1.0
 var bullet_kind: int = 0
 var bullet_lifetime: float = 8.0
+var homing: float = 0.0        # bullets steer towards the ship at this many radians per second
 var persist: bool = false      # the bullet is a lingering hazard (acid pool): it hurts while touched and stays
 var spawn_id: String = ""      # spawn: enemy id to launch
 var spawn_move: String = ""    # spawn: movement pattern id for the launched enemies (optional)
@@ -47,6 +48,7 @@ static func from_def(d: Dictionary, damage_types: Array, sim: GameSim) -> Attack
 	a.bullet_kind = sim.kind_of(d.get("bullet_visual", "proj.enemy.orb"))
 	a.bullet_lifetime = d.get("bullet_lifetime", 8.0)
 	a.persist = d.get("persist", false)
+	a.homing = d.get("homing", 0.0)
 	a.spawn_id = d.get("spawn", "")
 	a.spawn_move = d.get("spawn_movement", "")
 	return a

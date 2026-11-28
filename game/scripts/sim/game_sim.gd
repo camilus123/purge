@@ -625,7 +625,7 @@ func _step_beam(w: WeaponState, firing: bool, slot: int, weapon_share: float, dt
 	var dmg := w.current_damage(weapon_share) * mult * dt
 	var limit := mini(hits.size(), w.pierce + 1)
 	for k in limit:
-		_damage_enemy(enemies[hits[k][1]], dmg, w.dtype)
+		_damage_enemy(enemies[hits[k][1]], dmg, w.dtype, w.armor_pierce)
 	w.beam_len = reach
 	if hits.size() > w.pierce:
 		w.beam_len = hits[w.pierce][0]
@@ -688,7 +688,7 @@ func _step_rail(w: WeaponState, firing: bool, slot: int, weapon_share: float, dt
 	for k in limit:
 		var e := enemies[hits[k][1]]
 		_emit(EV_HIT, e.x, e.y + e.radius * 0.5, w.dtype)
-		_damage_enemy(e, dmg, w.dtype)
+		_damage_enemy(e, dmg, w.dtype, w.armor_pierce)
 	var length := reach
 	if hits.size() > pierce:
 		length = hits[pierce][0]
@@ -1147,6 +1147,10 @@ func _enemy_fire(e: Enemy, a: AttackPattern, k: int) -> void:
 	for i in count:
 		var ang := base + step * i
 		var bi := ebul.spawn(e.x, e.y, cos(ang) * spd, sin(ang) * spd, a.bullet_radius, dmg, a.dtype, a.bullet_kind, a.bullet_lifetime, e.slot)
+		if bi >= 0 and a.homing > 0.0:
+			# Homing shot: `turn` is its steering rate.
+			ebul.has_extra[bi] = 2
+			ebul.turn[bi] = a.homing
 		if bi >= 0 and a.persist:
 			# A lingering hazard: `fuse` counts down to its next damage tick.
 			ebul.has_extra[bi] = 1
@@ -1258,11 +1262,15 @@ func _step_extra(i: int, dt: float) -> bool:
 	return false
 
 
-func _damage_enemy(e: Enemy, amount: float, dtype: int) -> void:
+## armor_pierce (0..1) is the share of a positive resistance the hit ignores.
+func _damage_enemy(e: Enemy, amount: float, dtype: int, armor_pierce: float = 0.0) -> void:
 	if not e.alive:
 		return
 	var t := e.type
-	var dealt := amount * (1.0 - t.resist[dtype]) * e.shield_mult
+	var resist := t.resist[dtype]
+	if resist > 0.0:
+		resist *= 1.0 - armor_pierce
+	var dealt := amount * (1.0 - resist) * e.shield_mult
 	if e.parts_alive > 0:
 		dealt *= t.protected_mult
 	e.hp -= dealt
@@ -1461,7 +1469,19 @@ func _step_enemy_bullets(dt: float) -> void:
 			var ddx := nx - px
 			var ddy := ny - py
 			var rr := brad[i] + pr
-			if b.has_extra[i] != 0:
+			if b.has_extra[i] == 2:
+				# Homing shot: turn towards the ship, then hit like any bullet.
+				var cur := atan2(bvy[i], bvx[i])
+				var diff := wrapf(atan2(py - ny, px - nx) - cur, -PI, PI)
+				var steer := clampf(diff, -b.turn[i] * dt, b.turn[i] * dt)
+				var sp := sqrt(bvx[i] * bvx[i] + bvy[i] * bvy[i])
+				bvx[i] = cos(cur + steer) * sp
+				bvy[i] = sin(cur + steer) * sp
+				if ddx * ddx + ddy * ddy <= rr * rr:
+					damage_player(b.damage[i], b.dtype[i], b.pierce[i])
+					can_hit = p.alive
+					dead = true
+			elif b.has_extra[i] != 0:
 				# Lingering hazard (acid pool): hurts every POOL_TICK while the ship is inside, and stays.
 				b.fuse[i] -= dt
 				if b.fuse[i] <= 0.0 and ddx * ddx + ddy * ddy <= rr * rr:

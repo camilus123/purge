@@ -1,0 +1,17 @@
+{
+  "id": "pyre",
+  "name": "Pyre",
+  "theme": "pyre",
+  "order": 3,
+  "description": "Rifts are tearing worlds half into a burning place. What comes through wears iron: bullets and blasts glance off, beams and rails do not.",
+  "levels": [
+    "level_01.json",
+    "level_02.json",
+    "level_03.json",
+    "level_04.json",
+    "level_05.json"
+  ],
+  "single_set": {
+    "credits": 60000
+  }
+}

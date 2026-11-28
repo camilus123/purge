@@ -73,7 +73,9 @@ Attack types: `aimed` (fan of `count` over `spread_deg`, centred on the player),
 bullets all round; `rotate_deg` turns it into a spiral), `fan_down`, and `spawn` (launches `count`
 enemies of type `spawn`, optionally with `spawn_movement`). Any shooting attack can fire in volleys
 with `burst` and `burst_interval`; `bullet_lifetime` makes slow bullets linger (mines), and `persist` turns a
-bullet into a hazard that stays and hurts for as long as the ship touches it (acid pools).
+bullet into a hazard that stays and hurts for as long as the ship touches it (acid pools, fire).
+`homing` (radians per second) makes bullets steer towards the ship; give them a `bullet_lifetime` so they burn out.
+Weapons can set `armor_pierce` (0 to 1): the share of an enemy's resistance the hit ignores (beams and rails only).
 `bullet_visual` names a sprite in the manifest.
 
 ### Special enemy features

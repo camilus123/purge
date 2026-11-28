@@ -1,5 +1,16 @@
 # Changelog
 
+## Milestone 7: Set 3 "Pyre" (2026-11-28)
+- Third level set, five stages: The First Rift, Burning Continents, Iron Citadel (mini-boss:
+  The Gatekeeper), Through the Rift, The Throne World (final boss: The Furnace King). The campaign
+  is now 15 stages from start to end.
+- 13 Pyre enemies. Heavy units resist 60% of kinetic and explosive damage, so energy weapons and
+  rails matter. Rift Callers keep summoning Imps, War-Engines and Hulks leave fire on the ground.
+- New data features: `homing` on enemy attacks, `armor_pierce` on weapons (Coil Rail: 75%).
+- Burning-world backdrops (themes `pyre_edge`, `pyre`, `pyre_citadel`, `hellscape`, `pyre_throne`)
+  and a Pyre music loop.
+- Fixed: ground noise broke into stripes far from the map origin.
+
 ## Saves that cannot be silently off (2026-11-28)
 - Starting the game with any command-line switch (for example `--windowed`) used to switch off
   saving of the run as well as of the settings. Now only automated test runs skip saving.

@@ -24,13 +24,17 @@ uniform vec3 light_tint : source_color = vec3(1.0);
 uniform vec3 cloud_color : source_color = vec3(0.92, 0.94, 0.97);
 uniform vec3 creep_vein : source_color = vec3(0.3, 0.6, 0.1);
 uniform float hive = 0.0;                // 1 = inside a living structure: everything is tissue
+uniform vec3 tissue_tint : source_color = vec3(0.1, 0.0, 0.03);   // fine mottling added to corrupted ground
+uniform float vein_glow = 1.0;           // > 1 makes veins and lava bright enough to bloom
+uniform float scorched = 0.0;            // 0..1 browns and blackens the healthy ground (burning worlds)
 
 varying vec2 v_ground;
 
 float hash(vec2 p) {
-	p = fract(p * vec2(123.34, 456.21));
-	p += dot(p, p + 45.32);
-	return fract(p.x * p.y);
+	// Small multipliers keep this exact far out on the map (levels fly tens of thousands of units from the origin).
+	vec3 p3 = fract(vec3(p.xyx) * 0.1031);
+	p3 += dot(p3, p3.yzx + 33.33);
+	return fract((p3.x + p3.y) * p3.z);
 }
 
 float vnoise(vec2 p) {
@@ -111,13 +115,14 @@ void fragment() {
 	}
 
 	// Spreading corruption: creep that swallows fields, roads and city blocks alike, with glowing veins.
+	col = mix(col, vec3(dot(col, vec3(0.33))) * vec3(0.55, 0.42, 0.34), scorched);
 	float cn = fbm(p * 0.02 + 300.0);
 	float creep = smoothstep(1.0 - corruption_amount, 1.06 - corruption_amount, cn + vnoise(p * 0.11) * 0.08) * step(0.001, corruption_amount);
-	vec3 tissue = corruption * (0.45 + 0.75 * vnoise(p * 0.45)) + vec3(0.1, 0.0, 0.03) * vnoise(p * 1.7);
+	vec3 tissue = corruption * (0.45 + 0.75 * vnoise(p * 0.45)) + tissue_tint * vnoise(p * 1.7);
 	// Veins: thin bright lines where two noise fields cross, pulsing slowly.
 	float vein = 1.0 - smoothstep(0.0, 0.02, abs(vnoise(p * 0.085 + 17.0) - 0.5));
 	vein *= 0.6 + 0.4 * sin(TIME * 1.6 + cn * 20.0);
-	tissue = mix(tissue, creep_vein, vein * 0.4);
+	tissue = mix(tissue, creep_vein * vein_glow, vein * 0.4);
 	// A sickly rim where the creep meets healthy ground.
 	float rim = creep * (1.0 - creep) * 4.0;
 	col = mix(col, tissue, creep);
@@ -127,7 +132,7 @@ void fragment() {
 		float rib = 0.5 + 0.5 * sin(p.y * 0.35 + sin(p.x * 0.08) * 3.0);
 		float pulse = 0.85 + 0.15 * sin(TIME * 2.0 + p.y * 0.05);
 		col = mix(tissue * 0.75, tissue * 1.25, rib) * pulse;
-		col = mix(col, creep_vein, vein * 0.45);
+		col = mix(col, creep_vein * vein_glow, vein * 0.45);
 		float wall_edge = smoothstep(46.0, 60.0, abs(p.x + sin(p.y * 0.02) * 6.0));
 		col = mix(col, vec3(0.05, 0.01, 0.05), wall_edge * 0.8);
 	}
