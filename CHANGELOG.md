@@ -1,5 +1,11 @@
 # Changelog
 
+## Coil Rail and river (2026-11-28)
+- Coil Rail fires when the button is released instead of by itself once charged. An early release
+  fires a weaker shot: power = charge fraction ^ `charge_exponent` (2.41, so 75% charge = 50% power);
+  power scales damage, pierce count and energy used.
+- The river no longer runs along the same line as the highway.
+
 ## Fixes (2026-11-28)
 - Both engines now leave a flame trail (one side was being skipped most of the time).
 - Buildings are no longer placed on highways, and footprints are smaller so they stay off city streets.

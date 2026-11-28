@@ -72,7 +72,8 @@ void fragment() {
 	col = mix(col, forest * (0.7 + 0.6 * vnoise(p * 0.9)), trees);
 
 	// River wandering down the map.
-	float river_x = sin(p.y * 0.008) * 28.0 + sin(p.y * 0.021 + 2.0) * 9.0 - 18.0;
+	// The river keeps to the right of the highway that runs along the flight path, so the two never share a bed.
+	float river_x = sin(p.y * 0.008) * 13.0 + sin(p.y * 0.021 + 2.0) * 5.0 + 36.0;
 	float rd = abs(p.x - river_x);
 	col = mix(col, vec3(0.5, 0.47, 0.33), 1.0 - smoothstep(5.0, 7.0, rd));
 	col = mix(col, water * (0.85 + 0.3 * vnoise(p * 0.4 + vec2(0.0, TIME * 0.6))), 1.0 - smoothstep(4.0, 5.0, rd));

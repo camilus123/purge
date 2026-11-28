@@ -58,7 +58,7 @@ static func _weapon(item: Dictionary, out: Array) -> void:
 		"rail":
 			out.append(["Damage", dmg, "%d" % roundi(dmg), true])
 			out.append(["Shots per second", rate, "%.2f" % rate, true])
-			out.append(["Charge time", float(item.get("charge_time", 0)), "%.2f s" % float(item.get("charge_time", 0)), false])
+			out.append(["Full charge", float(item.get("charge_time", 0)), "%.2f s" % float(item.get("charge_time", 0)), false])
 			out.append(["Energy per shot", float(item.get("energy_per_shot", 0)), "%d" % roundi(float(item.get("energy_per_shot", 0))), false])
 			out.append(["Damage per second", dmg * rate, "%d" % roundi(dmg * rate), true])
 		_:

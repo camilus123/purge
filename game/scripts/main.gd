@@ -629,7 +629,7 @@ func _physics_process(delta: float) -> void:
 		sim.invincible = true
 		sim.in_absolute = true
 		sim.in_target = Vector2(sin(sim.time * 0.9) * 30.0, 34.0 + sin(sim.time * 0.37) * 10.0)
-		sim.in_fire_1 = true
+		sim.in_fire_1 = fmod(sim.time, 0.7) < 0.6   # lets go now and then so charged weapons fire
 		sim.in_fire_2 = fmod(sim.time, 6.0) < 4.0
 		if _special_at >= 0.0 and sim.time >= _special_at:
 			_special_at = -1.0

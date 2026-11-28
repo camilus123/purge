@@ -113,7 +113,7 @@ Weapons are built from components, so new weapons need no code:
 | `pierce` | enemies a shot or beam passes through |
 | `splash` | explosion radius on impact (damages everything in it) |
 | `sweep_deg`, `sweep_speed`, `range`, `beam_width` | beams: side-to-side sweep, reach and thickness |
-| `charge_time` | rails: seconds of holding before each shot |
+| `charge_time`, `charge_exponent` | rails: seconds to full charge; fired on release, power = charge fraction ^ exponent (2.41: 75% charge = 50% power) |
 | `heat_per_shot`, `heat_capacity`, `heat_dissipation`, `spin_up` | kinetic drawbacks |
 | `power_scaling` | `[multiplier at 0% weapon power, at 100%]` for `damage` and `fire_rate` |
 
