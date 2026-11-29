@@ -139,6 +139,12 @@ Ideas the owner asked to keep in view; none is scheduled.
   compressed or the ship flown higher; roads, rivers, trees and buildings must all follow the
   surface; and shadows are flat shapes today. See `STAGE_MAPS.md` for what the stage has now.
 - **Maps for the other planet stages**, made the way stage 1's was (`STAGE_MAPS.md`).
+- **FSR 4** (owner, 2026-11-29: "consider later"). AMD's upscaler. Not checked yet: Godot 4.7 has
+  FSR 1 and FSR 2.2 built in; FSR 4 usually reaches a game through the driver upgrading an FSR 3.1
+  integration and needs a Radeon RX 9000 card, so it would probably mean adding FSR 3.1 ourselves
+  (an engine module or extension). First step is to check what Godot supports at that time. The
+  game does not need upscaling for speed (about 390 fps at 3440x1440 with 150% scale and 8x MSAA);
+  the reason to do it would be image quality or as an option for weaker machines.
 - **Night lights** on the dark side of the planet (`planet_night` is already supported).
 - **Art plan steps 2 and 3:** real models for Frontier as a trial, then Bloom, Pyre and bosses.
 - Buildings, ground textures and the ground hazards (fire, acid) still use the plain look.
