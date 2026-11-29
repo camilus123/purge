@@ -1,5 +1,11 @@
 # Changelog
 
+## Climb-out: visible pitch and a growing flame (2026-11-29)
+- The engine flame used to grow underneath the ship, where it could not be seen. It now trails
+  behind the engines and grows to several ship lengths, with a glare at the nozzles and fire and
+  smoke streaming back.
+- The nose pitches up further, and the white-out starts later so the climb is not hidden by it.
+
 ## Real hills and a climb-out (2026-11-29)
 - Stage 1's ground is shaded by the real terrain (SRTM heights, 278 to 681 m along the route):
   the flat plain at the start and the hills the motorway climbs into further on. The made-up
