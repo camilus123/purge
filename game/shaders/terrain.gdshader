@@ -288,22 +288,30 @@ void fragment() {
 	ht = mix(ht, lum(block) * 0.15, city);
 	float street_x = line_mask(p.x, 32.0, 1.3);
 	float street_y = line_mask(p.y, 32.0, 1.3);
-	float street = max(street_x, street_y) * city_near;
+	// A stretch of street exists where the block on either side of it is built up; the square
+	// where two streets cross exists when any of its four corners is. (Testing only the corners
+	// made every street overshoot the last block and stop in the grass.)
+	float beside_x = max(step(0.75, block_urban(p + vec2(2.6, 0.0)) + urban_bias), step(0.75, block_urban(p - vec2(2.6, 0.0)) + urban_bias));
+	float beside_y = max(step(0.75, block_urban(p + vec2(0.0, 2.6)) + urban_bias), step(0.75, block_urban(p - vec2(0.0, 2.6)) + urban_bias));
+	float near_x = line_mask(p.x, 32.0, 2.45);
+	float near_y = line_mask(p.y, 32.0, 2.45);
+	float road_near = max(max(near_x * beside_x, near_y * beside_y), near_x * near_y * city_near);
+	float street = max(street_x, street_y) * road_near;
 	// Pavements: a paler strip with a kerb on both sides of every street.
-	float walk = max(line_mask(p.x, 32.0, 2.2), line_mask(p.y, 32.0, 2.2)) * city_near;
-	col = mix(col, block * 1.22, clamp(walk - street, 0.0, 1.0));
-	ht += clamp(walk - street, 0.0, 1.0) * 0.14;
+	float walk = max(line_mask(p.x, 32.0, 2.2), line_mask(p.y, 32.0, 2.2)) * road_near;
+	col = mix(col, block * 1.22, clamp(walk - street, 0.0, 1.0) * city);
+	ht += clamp(walk - street, 0.0, 1.0) * city * 0.14;
 	col = mix(col, tarmac, street);
 	// Lane markings, stopping short of the crossings.
 	float mark_x = line_mask(p.x, 32.0, 0.07) * step(0.45, fract(p.y / 2.6)) * (1.0 - line_mask(p.y, 32.0, 3.0));
 	float mark_y = line_mask(p.y, 32.0, 0.07) * step(0.45, fract(p.x / 2.6)) * (1.0 - line_mask(p.x, 32.0, 3.0));
-	col = mix(col, vec3(0.75, 0.75, 0.7), max(mark_x, mark_y) * city_near * 0.8);
+	col = mix(col, vec3(0.75, 0.75, 0.7), max(mark_x, mark_y) * road_near * 0.8);
 
 	// Country lanes: narrow roads on some of the same grid lines the city streets use, so a street
 	// that leaves a city carries on across the fields instead of stopping at the last house.
 	float lane_col_x = step(0.6, hash(vec2(floor(p.x / 32.0 + 0.5), 3.0)));
 	float lane_row_y = step(0.6, hash(vec2(floor(p.y / 32.0 + 0.5), 5.0)));
-	float lanes = max(line_mask(p.x, 32.0, 0.85) * lane_col_x, line_mask(p.y, 32.0, 0.85) * lane_row_y) * mainland * (1.0 - city_near);
+	float lanes = max(line_mask(p.x, 32.0, 0.85) * lane_col_x, line_mask(p.y, 32.0, 0.85) * lane_row_y) * mainland * (1.0 - road_near);
 	col = mix(col, mix(tarmac, vec3(0.4, 0.37, 0.31), 0.45), lanes);
 	ht = mix(ht, 0.15, lanes);
 
@@ -322,15 +330,15 @@ void fragment() {
 	float outside_hub = smoothstep(8.2, 8.6, hub_r);
 	// Centre lines and edge lines are broken wherever another road joins (side streets, lanes, the
 	// roundabout), so a crossing reads as a junction on the level and not as an overpass.
-	float cross_rows = line_mask(p.y, 32.0, 2.8) * max(city_near, lane_row_y);
-	float cross_cols = line_mask(p.x, 32.0, 2.8) * max(city_near, lane_col_x);
-	float mouth_rows = line_mask(p.y, 32.0, 1.6) * max(city_near, lane_row_y);
-	float mouth_cols = line_mask(p.x, 32.0, 1.6) * max(city_near, lane_col_x);
+	float cross_rows = line_mask(p.y, 32.0, 2.8) * max(beside_y, lane_row_y);
+	float cross_cols = line_mask(p.x, 32.0, 2.8) * max(beside_x, lane_col_x);
+	float mouth_rows = line_mask(p.y, 32.0, 1.6) * max(beside_y, lane_row_y);
+	float mouth_cols = line_mask(p.x, 32.0, 1.6) * max(beside_x, lane_col_x);
 	float shoulder = max((line_mask(p.x, 192.0, 2.2) - line_mask(p.x, 192.0, 1.95)) * (1.0 - mouth_rows),
 			(line_mask(p.y, 256.0, 2.2) - line_mask(p.y, 256.0, 1.95)) * (1.0 - mouth_cols)) * mainland;
 	col = mix(col, vec3(0.6, 0.6, 0.57), clamp(shoulder, 0.0, 1.0) * 0.6 * outside_hub);
-	float stop_rows = (line_mask(abs(p.x - round(p.x / 192.0) * 192.0) - 2.9, 1000.0, 0.16)) * line_mask(p.y, 32.0, 1.2) * city_near * (1.0 - line_mask(p.y, 256.0, 3.0));
-	float stop_cols = (line_mask(abs(p.y - round(p.y / 256.0) * 256.0) - 2.9, 1000.0, 0.16)) * line_mask(p.x, 32.0, 1.2) * city_near * (1.0 - line_mask(p.x, 192.0, 3.0));
+	float stop_rows = (line_mask(abs(p.x - round(p.x / 192.0) * 192.0) - 2.9, 1000.0, 0.16)) * line_mask(p.y, 32.0, 1.2) * beside_y * (1.0 - line_mask(p.y, 256.0, 3.0));
+	float stop_cols = (line_mask(abs(p.y - round(p.y / 256.0) * 256.0) - 2.9, 1000.0, 0.16)) * line_mask(p.x, 32.0, 1.2) * beside_x * (1.0 - line_mask(p.x, 192.0, 3.0));
 	col = mix(col, vec3(0.78, 0.78, 0.74), max(stop_rows, stop_cols) * mainland * 0.85);
 	float dash_x = line_mask(p.x, 192.0, 0.15) * step(0.5, fract(p.y / 6.0)) * mainland * outside_hub * (1.0 - cross_rows);
 	float dash_y = line_mask(p.y, 256.0, 0.15) * step(0.5, fract(p.x / 6.0)) * mainland * outside_hub * (1.0 - cross_cols);
@@ -544,14 +552,14 @@ void fragment() {
 			col += vec3(1.0, 0.97, 0.9) * glint * 0.16 * water_mask;
 		}
 	}
-	if (street_light > 0.001 && city_near > 0.001) {
+	if (street_light > 0.001 && road_near > 0.001) {
 		// Street lamps: pools of warm light every few metres along both kerbs.
 		float sx_ = abs(abs(fract(p.x / 32.0 + 0.5) - 0.5) * 32.0 - 1.7);
 		float sy_ = abs(abs(fract(p.y / 32.0 + 0.5) - 0.5) * 32.0 - 1.7);
 		float ax = (fract(p.y / 8.0) - 0.5) * 8.0;
 		float ay = (fract(p.x / 8.0 + 0.5) - 0.5) * 8.0;
 		float lamp = exp(-(sx_ * sx_ + ax * ax) * 0.45) + exp(-(sy_ * sy_ + ay * ay) * 0.45);
-		col += vec3(1.0, 0.72, 0.4) * lamp * 0.5 * street_light * city_near;
+		col += vec3(1.0, 0.72, 0.4) * lamp * 0.5 * street_light * road_near;
 	}
 
 	// Broad, faint patches of light and shade drifting across the ground.
