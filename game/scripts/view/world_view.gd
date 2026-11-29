@@ -233,6 +233,11 @@ func _load_stage_map(config: Dictionary) -> void:
 		var layout: Variant = JSON.parse_string(FileAccess.get_file_as_string(base + ".json"))
 		var ground := Image.load_from_file(base + "_ground.png")
 		var roads := Image.load_from_file(base + "_roads.png")
+		# Bridges are optional: without the file there simply are none.
+		var over: Image = Image.load_from_file(base + "_over.png") if FileAccess.file_exists(base + "_over.png") else null
+		if over == null or over.is_empty():
+			over = Image.create(4, 4, false, Image.FORMAT_RGBA8)
+			over.fill(Color(1, 0, 0, 0))
 		if layout is Dictionary and ground != null and roads != null and not ground.is_empty() and not roads.is_empty():
 			var width := float(layout.get("width", 144.0))
 			var length := float(layout.get("length", 3200.0))
@@ -241,6 +246,7 @@ func _load_stage_map(config: Dictionary) -> void:
 			_map_cache["roads_img"] = roads
 			_map_cache["ground_tex"] = ImageTexture.create_from_image(ground)
 			_map_cache["roads_tex"] = ImageTexture.create_from_image(roads)
+			_map_cache["over_tex"] = ImageTexture.create_from_image(over)
 		else:
 			push_warning("Stage map '%s' could not be read; using the rule-made ground" % base)
 	if _map_cache.has("rect"):

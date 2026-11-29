@@ -835,7 +835,7 @@ func _debug_screen(which: String) -> void:
 			_set_mode(Mode.RESULTS)
 			var stats := {"kills": 41, "spawned": 47, "kill_credits": 930, "shots_fired": 860, "shots_hit": 517,
 				"hull_damage": 24.0, "armor_start": 100.0, "boss_spawned": false}
-			results.open("FRONTIER 1: COASTAL APPROACH  CLEAR", Economy.stage_results(stats, economy, {"credit_mult": 1.0}))
+			results.open("FRONTIER 1: DOMŽALE APPROACH  CLEAR", Economy.stage_results(stats, economy, {"credit_mult": 1.0}))
 		"end":
 			_set_mode(Mode.END)
 			end_screen.open("FRONTIER COMPLETE", run)
