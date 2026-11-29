@@ -9,7 +9,8 @@ images the game reads:
   <level>_map_roads.png    red = square root of (distance to the nearest road's centre line / 16), which
                            keeps the distance fine close to the line,
                            green = that road's half width (1/8 per unit), blue = centre-line dashes,
-                           alpha = kind of road (0 lane, 0.25 railway, 0.5 street, 1 highway)
+                           alpha = kind of road (0 railway, 0.33 lane, 0.66 street, 1 highway), moved
+                           0.08 towards the middle where the nearest point is the end of a road
   <level>_map_over.png     the same four values for bridges, which are drawn above everything else
                            (a road in the layout with "bridge": true)
 
@@ -32,7 +33,9 @@ from scipy import ndimage
 PX = 4            # pixels per unit
 BLOCK = 32.0      # city blocks; streets run on the lines between them
 ROAD_WIDTH = {"lane": 0.85, "rail": 0.75, "street": 1.3, "highway": 2.2}
-ROAD_KIND = {"lane": 0.0, "rail": 0.25, "street": 0.5, "highway": 1.0}
+# Railway is at the far end of the scale: values blended between a lane and a street at a junction
+# must not land on it.
+ROAD_KIND = {"rail": 0.0, "lane": 0.33, "street": 0.66, "highway": 1.0}
 
 
 # ---------------------------------------------------------------- helpers
@@ -230,12 +233,15 @@ def bake(layout_path):
         meets a highway the highway keeps its full width."""
         dist_k = {k: np.full((h, w), INF, dtype=np.float32) for k in kinds}
         along_k = {k: np.zeros((h, w), dtype=np.float32) for k in kinds}
+        # True where the nearest point of the nearest road is one of its two ends: the round cap a
+        # measured line has there. A bridge must not have one (its deck ends square).
+        end_k = {k: np.zeros((h, w), dtype=bool) for k in kinds}
         reach = 20.0                                         # units either side of a road that are measured
         for road in road_list:
-            d_img, s_img = dist_k[road["type"]], along_k[road["type"]]
+            d_img, s_img, e_img = dist_k[road["type"]], along_k[road["type"]], end_k[road["type"]]
             pts = road["points"]
             s0 = 0.0
-            for a, b in zip(pts[:-1], pts[1:]):
+            for n_seg, (a, b) in enumerate(zip(pts[:-1], pts[1:])):
                 ax, ay, bx_, by_ = a[0], a[1], b[0], b[1]
                 seg = math.hypot(bx_ - ax, by_ - ay)
                 if seg < 1e-6:
@@ -249,19 +255,22 @@ def bake(layout_path):
                     continue
                 gx_ = X[r0:r1, c0:c1]
                 gy_ = Y[r0:r1, c0:c1]
-                t = np.clip(((gx_ - ax) * (bx_ - ax) + (gy_ - ay) * (by_ - ay)) / (seg * seg), 0.0, 1.0)
+                t_raw = ((gx_ - ax) * (bx_ - ax) + (gy_ - ay) * (by_ - ay)) / (seg * seg)
+                t = np.clip(t_raw, 0.0, 1.0)
+                beyond = ((t_raw < 0.0) & (n_seg == 0)) | ((t_raw > 1.0) & (n_seg == len(pts) - 2))
                 d = np.hypot(gx_ - (ax + (bx_ - ax) * t), gy_ - (ay + (by_ - ay) * t)).astype(np.float32)
                 win_d = d_img[r0:r1, c0:c1]
                 closer = d < win_d
                 win_d[closer] = d[closer]
                 s_img[r0:r1, c0:c1][closer] = (s0 + t * seg)[closer]
+                e_img[r0:r1, c0:c1][closer] = beyond[closer]
                 s0 += seg
         # At each pixel the road that matters is the one whose edge is nearest (or that we are deepest inside).
         best = None
         for k in kinds:
             edge = dist_k[k] - ROAD_WIDTH[k]
             if best is None:
-                best, r_dist, s_near = edge, dist_k[k].copy(), along_k[k].copy()
+                best, r_dist, s_near, r_end = edge, dist_k[k].copy(), along_k[k].copy(), end_k[k].copy()
                 r_half = np.full((h, w), ROAD_WIDTH[k], dtype=np.float32)
                 r_kind = np.full((h, w), ROAD_KIND[k], dtype=np.float32)
             else:
@@ -269,6 +278,7 @@ def bake(layout_path):
                 best = np.where(take, edge, best)
                 r_dist = np.where(take, dist_k[k], r_dist)
                 s_near = np.where(take, along_k[k], s_near)
+                r_end = np.where(take, end_k[k], r_end)
                 r_half = np.where(take, ROAD_WIDTH[k], r_half).astype(np.float32)
                 r_kind = np.where(take, ROAD_KIND[k], r_kind).astype(np.float32)
         # A junction is wherever a second road of another kind comes within reach of this one.
@@ -281,7 +291,9 @@ def bake(layout_path):
         if spec.get("towns"):
             near_other |= (dist_k["street"] < ROAD_WIDTH["street"]) & (street_x < 1.5) & (street_y < 1.5)
         to_junction = ndimage.distance_transform_edt(~near_other) / PX if near_other.any() else np.full((h, w), INF)
-        r_dash = ((np.mod(s_near, 6.0) < 3.0) & (to_junction > 3.5) & (r_kind > 0.4)).astype(np.float32)
+        r_dash = ((np.mod(s_near, 6.0) < 3.0) & (to_junction > 3.5) & (r_kind > 0.5)).astype(np.float32)   # before the nudge below
+        # The kind is nudged by a tenth where the nearest point is a road's end (see the game's shader).
+        r_kind = np.where(r_end, np.where(r_kind > 0.9, r_kind - 0.08, r_kind + 0.08), r_kind).astype(np.float32)
         return r_dist, r_half, r_kind, ndimage.gaussian_filter(r_dash, 0.6)
 
     def packed(layer):
