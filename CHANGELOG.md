@@ -7,7 +7,7 @@
 - Orchards are rows of small trees, gardens have a tree here and there, and the odd lone tree
   stands in open grass. No tree stands on a road, in water or on a car park.
 - The ground under a wood is now its shaded floor instead of a picture of treetops.
-- Trees are part of "background detail" in the options and go when that is off. Stages without a
+- Trees are part of "Buildings, trees and clouds" in the video options and go when that is off. Stages without a
   map (all but stage 1) are unchanged.
 
 ## Car parks: real shapes, smaller cars (2026-11-29)

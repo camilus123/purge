@@ -205,7 +205,7 @@ func _build_background() -> void:
 		config["detail"] = bool(Settings.values["background_detail"])
 		config["brightness_scale"] = float(Settings.values["background_brightness"])
 		config["shadows"] = bool(Settings.values["shadows"])
-		# Ground photos (skipped with "Buildings and clouds" off, which is the low-detail ground).
+		# Ground photos (skipped with "Buildings, trees and clouds" off, which is the low-detail ground).
 		var ground_tex: Dictionary = {}
 		if config["detail"]:
 			for n: String in TerrainBackground.GROUND_TEXTURES:
