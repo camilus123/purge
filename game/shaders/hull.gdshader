@@ -11,6 +11,7 @@ uniform vec3 rim_color : source_color = vec3(0.5, 0.7, 1.0);
 uniform float rim_strength = 0.3;
 uniform vec3 seam_color : source_color = vec3(0.0);   // forged iron: light in the seams
 uniform float panel_size = 2.2;
+uniform float relief = 0.9;        // how strongly seams, plates and veins catch the light (bump)
 
 varying vec3 v_pos;
 varying vec3 v_nrm;
@@ -45,6 +46,7 @@ void fragment() {
 	vec3 col = albedo;
 	float rough = roughness;
 	vec3 emit = vec3(0.0);
+	float height = 0.0;      // surface height in model units, for the relief lighting below
 
 	if (style == 1) {
 		// Tissue: mottled, wet in patches, with dark veins.
@@ -55,6 +57,7 @@ void fragment() {
 		float spots = smoothstep(0.72, 0.8, vnoise(uv * 3.1 + 9.0));
 		col = mix(col, col * 1.5 + vec3(0.05, 0.06, 0.0), spots * 0.5);
 		rough = mix(roughness, 0.18, smoothstep(0.35, 0.7, n));
+		height = n * 0.25 - vein * 0.12 + spots * 0.05;
 	} else {
 		// Plating: staggered panels, each a slightly different shade, with dark seams.
 		// Panels are longer than they are wide, and each row is shifted against the next.
@@ -84,7 +87,18 @@ void fragment() {
 			emit += seam_color * seam * (0.55 + 0.45 * sin(TIME * 2.0 + shade * 6.28));
 		}
 		rough += seam * 0.25;
+		// Plates stand a little proud of the seams between them; worn patches are slightly dished.
+		height = smoothstep(0.0, 0.07, edge) * 0.1 - wear * 0.02;
 	}
+
+	// Relief: tilt the normal by the slope of the height, measured on screen (no UVs or tangents needed).
+	vec3 sx = dFdx(VERTEX);
+	vec3 sy = dFdy(VERTEX);
+	vec3 r1 = cross(sy, NORMAL);
+	vec3 r2 = cross(NORMAL, sx);
+	float det = dot(sx, r1);
+	vec3 slope = sign(det) * (dFdx(height) * r1 + dFdy(height) * r2);
+	NORMAL = normalize(abs(det) * NORMAL - relief * slope);
 
 	float fres = pow(1.0 - clamp(dot(NORMAL, VIEW), 0.0, 1.0), 3.0);
 	emit += rim_color * fres * rim_strength;
