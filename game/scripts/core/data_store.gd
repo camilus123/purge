@@ -129,4 +129,9 @@ func load_level(set_def: Dictionary, index: int) -> Dictionary:
 	var levels: Array = set_def.get("levels", [])
 	if index < 0 or index >= levels.size():
 		return {}
-	return load_dict("levels".path_join(set_def["folder"]).path_join(levels[index]))
+	var level := load_dict("levels".path_join(set_def["folder"]).path_join(levels[index]))
+	# A level may name a designed map (see tools/make_map.py); its files sit beside the level file.
+	var bg: Variant = level.get("background", {})
+	if bg is Dictionary and (bg as Dictionary).has("map"):
+		(bg as Dictionary)["map_base"] = resolve("levels".path_join(set_def["folder"]).path_join(String(bg["map"])) + ".json").trim_suffix(".json")
+	return level

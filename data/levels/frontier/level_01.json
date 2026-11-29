@@ -20,7 +20,8 @@
     "map_offset": [
       0,
       0
-    ]
+    ],
+    "map": "level_01_map"
   },
   "music": "music.stage.frontier",
   "waves": [
