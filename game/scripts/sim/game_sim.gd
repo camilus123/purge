@@ -73,6 +73,12 @@ var spawned_total: int = 0
 var hull_damage_taken: float = 0.0
 var boss_spawned: bool = false
 var boss_killed: bool = false
+# A level may end with the ship leaving in a particular way. "climb": it pitches up and accelerates
+# away (the next stage is in orbit). `climb` runs from 0 to 1 while that happens.
+var exit_style: String = ""
+var climb: float = 0.0
+const CLIMB_START := 0.9      # seconds after the stage is cleared (time to pick up what is left)
+const CLIMB_TIME := 3.2
 var boss_kill_time: float = 0.0  # seconds from the boss appearing to its death
 var boss_par_time: float = 0.0
 var pickup_credits: int = 0
@@ -226,6 +232,7 @@ func set_power_step(step: float) -> void:
 
 func _load_level(level: Dictionary) -> void:
 	level_name = level.get("name", "")
+	exit_style = level.get("exit", "")
 	music = level.get("music", "")
 	boss_par_time = level.get("boss_par_time", 0.0)
 	_base_scroll_speed = level.get("scroll_speed", 12.0)
@@ -351,6 +358,7 @@ func restart() -> void:
 	shots_hit = 0
 	loop_index = 0
 	level_time = 0.0
+	climb = 0.0
 	# The ground starts from the same place every time: a stage with a map must begin at its start,
 	# however long the scenery has been drifting behind the menus or the stage before ran.
 	scroll = 0.0
@@ -456,7 +464,7 @@ func fire_special() -> void:
 
 func step(dt: float) -> void:
 	time += dt
-	scroll += scroll_speed * dt
+	scroll += scroll_speed * dt * (1.0 + climb * climb * 5.0)     # the ground streams past as the ship accelerates
 	if state == STATE_DEAD:
 		_dead_timer -= dt
 		if _dead_timer <= 0.0:
@@ -484,7 +492,14 @@ func _step_player(dt: float) -> void:
 		p.invulnerable -= dt
 
 	# The aim point moves with the mouse; the ship chases it within its speed and acceleration.
-	if in_absolute:
+	if climb > 0.0:
+		# Leaving: the controls are out of the pilot's hands; the ship lines up and pulls ahead.
+		p.tx = lerpf(p.tx, 0.0, minf(1.0, dt * 1.6))
+		p.ty = lerpf(p.ty, 14.0 - climb * 34.0, minf(1.0, dt * 1.6))
+		in_fire_1 = false
+		in_fire_2 = false
+		p.invulnerable = maxf(p.invulnerable, 0.5)
+	elif in_absolute:
 		p.tx = in_target.x
 		p.ty = in_target.y
 	else:
@@ -940,6 +955,8 @@ func _step_spawner(dt: float) -> void:
 		_emit(EV_STAGE_CLEAR, player.x, player.y, 0.0)
 	elif state == STATE_CLEAR:
 		clear_time += dt
+		if exit_style == "climb" and player.alive:
+			climb = clampf((clear_time - CLIMB_START) / CLIMB_TIME, 0.0, 1.0)
 
 
 func _step_enemies(dt: float) -> void:

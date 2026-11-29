@@ -247,6 +247,10 @@ func _load_stage_map(config: Dictionary) -> void:
 			_map_cache["ground_tex"] = ImageTexture.create_from_image(ground)
 			_map_cache["roads_tex"] = ImageTexture.create_from_image(roads)
 			_map_cache["over_tex"] = ImageTexture.create_from_image(over)
+			if FileAccess.file_exists(base + "_relief.png"):
+				var relief := Image.load_from_file(base + "_relief.png")
+				if relief != null and not relief.is_empty():
+					_map_cache["relief_tex"] = ImageTexture.create_from_image(relief)
 		else:
 			push_warning("Stage map '%s' could not be read; using the rule-made ground" % base)
 	if _map_cache.has("rect"):
@@ -531,6 +535,12 @@ func render(alpha: float, frame_dt: float, tick_dt: float, running: bool) -> voi
 	_ship.visible = not blink
 	_ship.rotation.z = lerpf(_ship.rotation.z, -clampf(p.vx / maxf(p.max_speed, 1.0), -1.0, 1.0) * 0.55,
 			minf(1.0, frame_dt * 14.0))
+	# Climbing out at the end of a stage: the nose comes up and the ship rises towards the camera.
+	var rise := sim.climb * sim.climb * (3.0 - 2.0 * sim.climb)
+	_ship.rotation.x = rise * 0.8
+	_ship_root.scale = Vector3.ONE * (1.0 + rise * rise * 1.7)
+	if sim.climb > 0.0:
+		_shake = maxf(_shake, 0.12 + sim.climb * 0.25)
 	_shield_flash = maxf(0.0, _shield_flash - frame_dt * 5.0)
 	var charge := 0.0
 	if p.shield_max > 0.0:
@@ -884,14 +894,15 @@ func _append_extras(buf: PackedFloat32Array, start: int) -> int:
 	if p.alive and show_player and n + 2 <= FX_MAX:
 		var px := lerpf(p.ox, p.x, _render_alpha)
 		var py := lerpf(p.oy, p.y, _render_alpha)
-		var thrust := clampf(1.0 - p.vy / maxf(p.max_speed, 1.0) * 0.6, 0.6, 1.5)
-		for side: float in [-0.95, 0.95]:
+		var thrust := clampf(1.0 - p.vy / maxf(p.max_speed, 1.0) * 0.6, 0.6, 1.5) * (1.0 + sim.climb * 3.0)
+		var grown := _ship_root.scale.x
+		for side: float in [-0.95 * grown, 0.95 * grown]:
 			var o := n * STRIDE
 			var flick := 0.9 + 0.2 * sin(sim.time * 90.0 + side * 3.0)
-			buf[o] = 1.0
+			buf[o] = grown
 			buf[o + 10] = thrust * flick
 			buf[o + 3] = px + side
-			buf[o + 11] = py + 4.3 + thrust
+			buf[o + 11] = py + 4.3 * grown + thrust
 			buf[o + 12] = _k_engine
 			buf[o + 13] = 0.8 * flick
 			buf[o + 14] = 0.0

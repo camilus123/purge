@@ -25,6 +25,7 @@ func _init() -> void:
 	test_splash_weapon()
 	test_pyre_abilities()
 	test_scroll_resets()
+	test_climb_out()
 	test_specials()
 	test_stage_start_values()
 	test_difficulty()
@@ -358,6 +359,29 @@ func test_railgun() -> void:
 	sim.in_fire_2 = false
 	_steps(sim, 0.05)
 	check("75% charge deals 50% damage", before - targets[0].hp, 55.0, 8.0)
+
+func test_climb_out() -> void:
+	print("climb out")
+	var sim := _make_sim("", {"name": "t", "exit": "climb", "waves": [{"t": 0.1, "enemy": "enemy.frontier.drone", "count": 1, "x": 0}]})
+	sim.invincible = true
+	_steps(sim, 0.5)
+	for e in sim.enemies:
+		if e.alive:
+			sim._damage_enemy(e, 100000.0, 0)
+	_steps(sim, 0.5)
+	check("no climb in the first moments after the stage is cleared", sim.climb, 0.0)
+	var before := sim.scroll
+	_steps(sim, 2.0)
+	check("then the ship starts to climb", 1.0 if sim.climb > 0.3 and sim.climb < 1.0 else 0.0, 1.0)
+	sim.in_fire_1 = true
+	var shots := sim.shots_fired
+	_steps(sim, 2.5)
+	check("the climb completes", sim.climb, 1.0)
+	check("the ground streams past faster during the climb", 1.0 if sim.scroll - before > sim.scroll_speed * 4.5 * 1.5 else 0.0, 1.0)
+	check("weapons are safe during the climb", float(sim.shots_fired - shots), 0.0)
+	sim.restart()
+	check("restarting clears the climb", sim.climb, 0.0)
+
 
 func test_scroll_resets() -> void:
 	print("scroll resets")

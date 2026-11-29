@@ -172,6 +172,13 @@
     },
     "description": {
       "type": "string"
+    },
+    "exit": {
+      "type": "string",
+      "enum": [
+        "",
+        "climb"
+      ]
     }
   },
   "required": [

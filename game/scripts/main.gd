@@ -57,6 +57,7 @@ var _last_usec: int = 0
 var _no_save: bool = false          # settings were overridden on the command line: do not write them back
 var _test_run: bool = false         # automated run (benchmark, demo, screenshot, flow test): never touches saves or the profile
 var _look_applied: Array = []
+var _exit_fade: ColorRect
 var _mod_check: bool = false
 var _save_note: String = ""         # shown in the shop: when and where the run was last saved, or why not
 
@@ -293,6 +294,12 @@ func _build_screen() -> void:
 	_banner.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	_banner.visible = false
 	ui.add_child(_banner)
+
+	# White-out over the playfield as the ship climbs away at the end of a stage.
+	_exit_fade = ColorRect.new()
+	_exit_fade.color = Color(0.85, 0.93, 1.0, 0.0)
+	_exit_fade.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	ui.add_child(_exit_fade)
 
 	# Boss health bar along the top of the playfield.
 	_boss_bar = Control.new()
@@ -939,7 +946,8 @@ func _process(delta: float) -> void:
 	if playing and run != null:
 		run.stats["play_time"] += delta
 	# After a boss, the results wait until its wreck has finished blowing up.
-	if mode == Mode.PLAY and sim.state == GameSim.STATE_CLEAR and sim.clear_time > CLEAR_DELAY + (2.4 if sim.boss_killed else 0.0):
+	if mode == Mode.PLAY and sim.state == GameSim.STATE_CLEAR \
+			and sim.clear_time > CLEAR_DELAY + (2.4 if sim.boss_killed else 0.0) + (2.0 if sim.exit_style == "climb" else 0.0):
 		_finish_stage()
 	if mode != Mode.PLAY:
 		# Keep the scenery drifting behind the menus.
@@ -984,6 +992,9 @@ func _process(delta: float) -> void:
 
 ## Boss bar, damage numbers and the low-armor alarm.
 func _update_overlays(delta: float, playing: bool) -> void:
+	_exit_fade.position = _field_rect.position
+	_exit_fade.size = _field_rect.size
+	_exit_fade.color.a = smoothstep(0.62, 1.0, sim.climb) if mode == Mode.PLAY else 0.0
 	var b := sim.boss
 	var show_boss := mode == Mode.PLAY and b != null and b.alive
 	_boss_bar.visible = show_boss
@@ -1075,6 +1086,8 @@ func _drain_events() -> void:
 				Sfx.play_asset("sfx.boss.phase")
 			GameSim.EV_BOSS_DEATH:
 				print("Boss destroyed at %.1f s" % sim.level_time)
+			GameSim.EV_STAGE_CLEAR:
+				print("Stage cleared at %.1f s" % sim.level_time)
 			GameSim.EV_PLAYER_DEAD:
 				if run != null:
 					run.stats["deaths"] += 1
