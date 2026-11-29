@@ -1,5 +1,15 @@
 # Changelog
 
+## Stage 1 over a real place (2026-11-29)
+- Stage 1's map is now made from OpenStreetMap data: the A1 motorway corridor north-east of
+  Dragomelj in Slovenia, about 22 km of it. The motorway with its real interchanges, main and
+  minor roads, the rivers and streams, lakes, villages, woods and farmland are all where they are
+  on the map. Buildings are stand-ins placed in the built-up areas.
+- `tools/osm_to_map.py` follows a motorway, smooths its path into the centre line of the stage
+  and unrolls everything near it into a straight strip. A recipe names the place.
+- Minor roads are drawn as narrow tarmac with a grass verge instead of a flat grey strip, and
+  streams have a thin muddy edge instead of a sandy beach.
+
 ## Designed maps (2026-11-29)
 - A stage can now fly over a map that was laid out as a whole instead of ground made by rules.
   Stage 1, "Coastal Approach", has the first one: in from the sea over a harbour town, up a river

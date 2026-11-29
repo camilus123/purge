@@ -166,9 +166,25 @@ def bake(layout_path):
         d = np.sqrt(((bx - cx) / rx) ** 2 + ((by - cy) / ry) ** 2)
         urban = np.maximum(urban, np.where((d < 1.0) & block_dry, np.where(d < town.get("core", 0.0), 1.0, 0.5), 0.0))
 
-    # ---- roads: the layout's own, plus a street on every grid line beside a built-up block
+    # ---- roads: the layout's own, plus a street on every grid line beside a block of a gridded town
     roads = [dict(r) for r in spec.get("roads", [])]
     built = urban > 0.0
+
+    def fill(polygons):
+        """The area covered by a list of outlines (points in strip units)."""
+        img = Image.new("L", (w, h), 0)
+        draw = ImageDraw.Draw(img)
+        for poly in polygons:
+            if len(poly) >= 3:
+                draw.polygon([to_px(p) for p in poly], fill=255)
+        return np.array(img) > 127
+
+    # Built-up areas given as outlines (from a real map): suburb, or centre where marked.
+    outlines = spec.get("built", [])
+    if outlines:
+        urban = np.maximum(urban, np.where(fill([o["polygon"] for o in outlines]) & (sd < -1.0), 0.5, 0.0))
+        urban = np.maximum(urban, np.where(fill([o["polygon"] for o in outlines if o.get("core")]) & (sd < -1.0), 1.0, 0.0))
+        urban = urban.astype(np.float32)
     def block_built(x, y):
         px = int(((x + width * 0.5) * PX))
         py = int((y_top - y) * PX)
@@ -273,10 +289,15 @@ def bake(layout_path):
             amp *= 0.5
         return ndimage.zoom(f / total, 4, order=1)[:h, :w]
     clear = (urban > 0.0) | (sd > -3.0) | (road_dist < half + 3.0)
-    woods_f = field(spec.get("woods", {}).get("size", 70.0))
-    woods = (woods_f > np.quantile(woods_f, 1.0 - spec.get("woods", {}).get("amount", 0.3))) & ~clear
-    farms_f = field(spec.get("farms", {}).get("size", 110.0))
-    farms = (farms_f > np.quantile(farms_f, 1.0 - spec.get("farms", {}).get("amount", 0.45))) & ~woods & (urban == 0.0) & (sd < -4.0)
+    if "woods_areas" in spec:
+        # Outlines from a real map; only the road itself and its verge are cleared through a wood.
+        woods = fill(spec["woods_areas"]) & ~((urban > 0.0) | (sd > -1.0) | (road_dist < half + 1.2))
+        farms = fill(spec.get("farm_areas", [])) & ~woods & (urban == 0.0) & (sd < -1.0)
+    else:
+        woods_f = field(spec.get("woods", {}).get("size", 70.0))
+        woods = (woods_f > np.quantile(woods_f, 1.0 - spec.get("woods", {}).get("amount", 0.3))) & ~clear
+        farms_f = field(spec.get("farms", {}).get("size", 110.0))
+        farms = (farms_f > np.quantile(farms_f, 1.0 - spec.get("farms", {}).get("amount", 0.45))) & ~woods & (urban == 0.0) & (sd < -4.0)
     woods_s = ndimage.gaussian_filter(woods.astype(np.float32), 1.5 * PX / 4)
     farms_s = ndimage.gaussian_filter(farms.astype(np.float32), 0.6)
 

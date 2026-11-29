@@ -1,0 +1,235 @@
+"""Makes a stage map from a real place, using OpenStreetMap data.
+
+A stage is a long straight strip, but a real road corridor bends. This tool follows a named
+motorway for the length of the stage, smooths that path into the strip's centre line, and
+"unrolls" everything within reach of it: distance along the line becomes distance flown, distance
+to the left or right of it becomes position across the strip. Roads, rivers, lakes, built-up
+areas, woods and fields come out as the layout file that tools/make_map.py bakes.
+
+Usage:
+  python tools/osm_to_map.py frontier1
+
+Each recipe below names the place. Downloads go to build/osm_cache/ and are reused. The data is
+(c) OpenStreetMap contributors, under the Open Database License; see assets/CREDITS.md.
+Needs numpy, scipy and Pillow (through make_map.py).
+"""
+import json
+import math
+import os
+import sys
+import urllib.parse
+import urllib.request
+
+import numpy as np
+
+import make_map
+
+ROOT = os.path.join(os.path.dirname(os.path.abspath(__file__)), "..")
+CACHE = os.path.join(ROOT, "build", "osm_cache")
+SERVERS = ["https://overpass-api.de/api/interpreter", "https://overpass.kumi.systems/api/interpreter",
+           "https://overpass.private.coffee/api/interpreter"]
+
+RECIPES = {
+    # Stage 1 of Frontier: north-east from Dragomelj along the A1 motorway (Slovenia).
+    "frontier1": {
+        "layout": "data/levels/frontier/level_01_map.json",
+        "motorway_ref": "A1", "bbox": [46.06, 14.52, 46.24, 14.95],
+        "start": [46.0965, 14.5905], "heading": [0.35, 1.0],        # lat, lon of the start; rough direction (east, north)
+        "metres_per_unit": 7.0, "width": 144.0, "length": 3200.0, "y_top": 160.0, "lead_in": 420.0,
+        "credit": "Map data (c) OpenStreetMap contributors (ODbL): the A1 corridor north-east of Dragomelj, Slovenia.",
+    },
+}
+
+ROAD_KIND = {
+    "motorway": "highway", "trunk": "highway",
+    "motorway_link": "street", "trunk_link": "street", "primary": "street", "primary_link": "street",
+    "secondary": "street", "secondary_link": "street", "tertiary": "street",
+    "unclassified": "lane", "residential": "lane", "living_street": "lane",
+}
+
+
+def overpass(query, name):
+    os.makedirs(CACHE, exist_ok=True)
+    path = os.path.join(CACHE, name + ".json")
+    if os.path.exists(path):
+        return json.load(open(path, encoding="utf-8"))
+    last = None
+    for attempt in range(2):
+        for server in SERVERS:
+            try:
+                req = urllib.request.Request(server, data=urllib.parse.urlencode({"data": query}).encode(), headers={"User-Agent": "map-layout-tool/1.0"})
+                with urllib.request.urlopen(req, timeout=300) as r:
+                    raw = r.read()
+                data = json.loads(raw)
+                with open(path, "wb") as f:
+                    f.write(raw)
+                return data
+            except Exception as e:      # busy servers are common; try the next one
+                last = e
+    raise SystemExit("OpenStreetMap download failed: %s" % last)
+
+
+def main(recipe_name):
+    rc = RECIPES[recipe_name]
+    lat0, lon0 = rc["start"]
+    kx = 111320.0 * math.cos(math.radians(lat0))
+    ky = 110540.0
+
+    def metres(lat, lon):
+        return ((lon - lon0) * kx, (lat - lat0) * ky)
+
+    # ---- the motorway, as one path from the start
+    b = rc["bbox"]
+    mw = overpass('[out:json][timeout:120];way["highway"="motorway"]["ref"="%s"](%f,%f,%f,%f);out geom;' % (rc["motorway_ref"], b[0], b[1], b[2], b[3]), recipe_name + "_motorway")
+    pts = np.array([metres(p["lat"], p["lon"]) for w in mw["elements"] for p in w["geometry"]])
+    pos = np.array([0.0, 0.0])
+    pos = pts[np.argmin(np.hypot(*(pts - pos).T))]
+    heading = np.array(rc["heading"], dtype=float)
+    heading /= np.linalg.norm(heading)
+    need = (rc["length"] + 200.0) * rc["metres_per_unit"]
+    path = [pos - heading * rc["lead_in"] * rc["metres_per_unit"], pos]
+    travelled = 0.0
+    while travelled < need:
+        rel = pts - pos
+        dist = np.hypot(rel[:, 0], rel[:, 1])
+        ahead = (rel @ heading) / np.maximum(dist, 1e-6)
+        ok = (dist > 150.0) & (dist < 450.0) & (ahead > 0.6)
+        if not ok.any():
+            # The motorway has left the downloaded area (or ends): carry straight on.
+            pos = pos + heading * 300.0
+        else:
+            i = np.argmax(np.where(ok, dist * ahead, -1.0))
+            step = pts[i] - pos
+            heading = heading * 0.5 + step / np.linalg.norm(step) * 0.5
+            heading /= np.linalg.norm(heading)
+            pos = pts[i]
+        travelled += 300.0
+        path.append(pos)
+    path = np.array(path)
+    # Smooth it well: the strip's centre line should sway gently, so the motorway still wanders
+    # from side to side on the map instead of being ruled straight down the middle.
+    seg = np.hypot(*np.diff(path, axis=0).T)
+    s = np.concatenate([[0.0], np.cumsum(seg)])
+    even = np.arange(0.0, s[-1], 50.0)
+    axis = np.stack([np.interp(even, s, path[:, 0]), np.interp(even, s, path[:, 1])], axis=1)
+    win = 81
+    kernel = np.hanning(win)
+    kernel /= kernel.sum()
+    padded = np.concatenate([axis[:1] + (axis[:1] - axis[1:2]) * np.arange(win // 2, 0, -1)[:, None], axis,
+                             axis[-1:] + (axis[-1:] - axis[-2:-1]) * np.arange(1, win // 2 + 1)[:, None]])
+    axis = np.stack([np.convolve(padded[:, 0], kernel, mode="valid"), np.convolve(padded[:, 1], kernel, mode="valid")], axis=1)
+    aseg = np.hypot(*np.diff(axis, axis=0).T)
+    a_s = np.concatenate([[0.0], np.cumsum(aseg)])
+    a_dir = np.diff(axis, axis=0) / aseg[:, None]
+
+    scale = rc["metres_per_unit"]
+    half_reach = rc["width"] * 0.5 * scale + 250.0
+
+    def unroll(xy):
+        """Metres -> strip units (x across, y along; y decreases as the ship flies on)."""
+        xy = np.asarray(xy, dtype=float)
+        d = xy[:, None, :] - axis[None, :-1, :]
+        t = np.clip(np.einsum("nmk,mk->nm", d, a_dir) / aseg[None, :], 0.0, 1.0)
+        near = axis[None, :-1, :] + a_dir[None, :, :] * (t * aseg[None, :])[:, :, None]
+        dist = np.hypot(*(xy[:, None, :] - near).transpose(2, 0, 1))
+        j = np.argmin(dist, axis=1)
+        idx = np.arange(len(xy))
+        along = a_s[j] + t[idx, j] * aseg[j]
+        side = (xy[idx, 0] - near[idx, j, 0]) * a_dir[j, 1] - (xy[idx, 1] - near[idx, j, 1]) * a_dir[j, 0]
+        return np.stack([side / scale, rc["y_top"] + rc["lead_in"] - along / scale], axis=1), dist[idx, j]
+
+    # ---- everything near the centre line
+    sample = axis[::20]
+    line = ",".join("%.5f,%.5f" % (lat0 + p[1] / ky, lon0 + p[0] / kx) for p in sample)
+    around = "(around:%d,%s)" % (int(half_reach + 300), line)
+    q = "[out:json][timeout:240];(" \
+        'way["highway"~"^(motorway|trunk|primary|secondary|tertiary|unclassified|residential|living_street|motorway_link|trunk_link|primary_link|secondary_link)$"]%s;' \
+        'way["waterway"~"^(river|stream|canal)$"]%s;' \
+        'way["natural"~"^(water|wood)$"]%s;' \
+        'way["landuse"~"^(forest|residential|industrial|commercial|retail|farmland|meadow|orchard)$"]%s;' \
+        'relation["natural"~"^(water|wood)$"]%s;' \
+        'relation["landuse"~"^(forest|residential|industrial|commercial|retail|farmland|meadow)$"]%s;' \
+        ");out geom;" % ((around,) * 6)
+    data = overpass(q, recipe_name + "_corridor")
+
+    def to_strip(geometry, simplify=1.2):
+        """A way's points in strip units, dropping it if it is entirely out of reach."""
+        xy = np.array([metres(p["lat"], p["lon"]) for p in geometry])
+        uv, dist = unroll(xy)
+        if dist.min() > half_reach:
+            return None
+        out = [uv[0]]
+        for p in uv[1:-1]:
+            if math.hypot(p[0] - out[-1][0], p[1] - out[-1][1]) >= simplify:
+                out.append(p)
+        out.append(uv[-1])
+        return [[round(float(p[0]), 2), round(float(p[1]), 2)] for p in out]
+
+    roads, rivers, water, built, woods, farms = [], [], [], [], [], []
+    lanes_seen = 0
+    for el in data["elements"]:
+        tags = el.get("tags", {})
+        rings = []
+        if el["type"] == "way":
+            rings = [el["geometry"]]
+        elif el["type"] == "relation":
+            rings = [m["geometry"] for m in el.get("members", []) if m.get("role") in ("outer", "") and "geometry" in m]
+        for geom in rings:
+            if len(geom) < 2:
+                continue
+            if el["type"] == "way" and "highway" in tags:
+                kind = ROAD_KIND.get(tags["highway"])
+                if kind is None:
+                    continue
+                if tags["highway"] in ("motorway", "trunk"):
+                    # A motorway is mapped as two carriageways side by side. Keep the one that runs
+                    # our way; the map's highway is wide enough to stand for both.
+                    line_pts = to_strip(geom)
+                    if line_pts is None or line_pts[-1][1] > line_pts[0][1]:
+                        continue
+                    roads.append({"type": kind, "points": line_pts})
+                    continue
+                line_pts = to_strip(geom)
+                if line_pts is not None:
+                    roads.append({"type": kind, "points": line_pts})
+            elif el["type"] == "way" and "waterway" in tags:
+                line_pts = to_strip(geom)
+                if line_pts is not None:
+                    hw = {"river": 2.0, "canal": 0.5, "stream": 0.35}[tags["waterway"]]
+                    rivers.append({"points": line_pts, "half_width": [hw] * len(line_pts)})
+            else:
+                poly = to_strip(geom, 2.0)
+                if poly is None or len(poly) < 3:
+                    continue
+                use = tags.get("landuse", tags.get("natural", ""))
+                if use == "water":
+                    water.append(poly)
+                elif use in ("forest", "wood"):
+                    woods.append(poly)
+                elif use in ("farmland", "orchard"):       # meadows stay as open grass
+                    farms.append(poly)
+                elif use in ("residential", "industrial", "commercial", "retail"):
+                    built.append({"polygon": poly, "core": use != "residential"})
+
+    layout = {
+        "_comment": "Made by tools/osm_to_map.py from OpenStreetMap data. " + rc["credit"] + " x runs across the strip, y from y_top (start) down.",
+        "width": rc["width"], "length": rc["length"], "y_top": rc["y_top"], "seed": 7,
+        "source": rc["credit"],
+        "sea": water, "rivers": rivers, "towns": [], "built": built, "roads": roads,
+        "woods_areas": woods, "farm_areas": farms,
+    }
+    path_out = os.path.join(ROOT, rc["layout"])
+    with open(path_out, "w", encoding="utf-8", newline="\n") as f:
+        json.dump(layout, f, separators=(",", ":"))
+        f.write("\n")
+    print("wrote", os.path.normpath(path_out), "-", len(roads), "roads,", len(rivers), "waterways,", len(water), "lakes,",
+          len(built), "built-up areas,", len(woods), "woods,", len(farms), "fields")
+    make_map.bake(path_out)
+
+
+if __name__ == "__main__":
+    if len(sys.argv) != 2 or sys.argv[1] not in RECIPES:
+        print(__doc__)
+        print("Recipes:", ", ".join(RECIPES))
+    else:
+        main(sys.argv[1])

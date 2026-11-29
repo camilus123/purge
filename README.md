@@ -63,6 +63,11 @@ over 4.6 ms. Real stages run at about 1,200 fps. Run `tools\run.ps1 --bench` to 
 - [Changelog](CHANGELOG.md)
 - [Original build brief](GAME_BUILD_INSTRUCTIONS.md)
 
+## Credits
+
+Stage maps contain map data (c) OpenStreetMap contributors (ODbL). Planet images are from NASA.
+Ground textures are from ambientCG (CC0). Full list: `assets/CREDITS.md`.
+
 ## License
 
 GPL-3.0, see `LICENSE`.

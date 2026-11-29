@@ -387,3 +387,21 @@ with a 240 cap, tick/frame alignment) before bosses arrive in Milestone 5.
   the map's last row repeats.
 - Not done: the other ten planet stages still use the rules; the sea on a map is drawn like wide
   river water, not with the wave map the ocean stage uses; no roundabouts or interchanges on maps.
+
+## 2026-11-29: Stage 1 from OpenStreetMap (owner request)
+- The owner asked for the area "around Dragomelj, up along the A1" and allowed OpenStreetMap as
+  the source. Google and similar maps were ruled out earlier for licensing.
+- A stage is a straight strip but the motorway bends, so the corridor is unrolled along a heavily
+  smoothed copy of the motorway's path (a 4 km smoothing window). The motorway therefore still
+  sways a little on the map, and shapes are slightly sheared where the real road turns.
+- Scale: 7 metres to a unit, so the strip is about 1 km by 22 km.
+- OSM maps a motorway as two carriageways; only the one running in the direction of flight is
+  kept and the game's highway width stands for both. Primary to tertiary roads and ramps are
+  "street" (marked), residential and unclassified roads are "lane" (unmarked).
+- Buildings are not taken from the map (tens of thousands at this scale would be specks). The
+  game places its stand-in buildings in the built-up outlines, clear of roads and water.
+- Meadows are left as grass; only farmland and orchards get the field pattern.
+- Licence: the layout and baked images are derived OSM data under the ODbL; credited in
+  `assets/CREDITS.md` and the README. The game code stays GPL-3.0.
+- Open: the stage is still called "Coastal Approach" though this place has no coast; railways
+  are not drawn; the other planet stages still use the rules.

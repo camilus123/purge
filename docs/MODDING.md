@@ -250,6 +250,14 @@ its recipe in the tool and bakes it.
 
 If the files are missing the stage falls back to the rule-made ground.
 
+**From a real place.** `python tools\osm_to_map.py frontier1` builds a layout from OpenStreetMap.
+A recipe at the top of that tool names a motorway, a start point, a rough heading and the scale
+(7 metres to a unit). The tool follows the motorway for the length of the stage, smooths that path
+into the strip's centre line and unrolls everything within about 750 m of it. In such a layout,
+`built` holds outlines of built-up areas, and `woods_areas` and `farm_areas` hold outlines of woods
+and fields, in place of the generated ones. Downloads are kept in `build\osm_cache`. Anything made
+this way must credit OpenStreetMap and stays under the Open Database License.
+
 ### Colour palettes
 
 `palettes` in the manifest lists alternative looks the player can pick under Options,
