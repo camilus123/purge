@@ -324,3 +324,18 @@ with a 240 cap, tick/frame alignment) before bosses arrive in Milestone 5.
 - Asteroids are generated: a 48x28 sphere displaced by noise with craters, five variants.
 - Cost at the owner's settings in the stress scene: 394 fps average with ground textures, 403
   without; real stages 450 to 470 fps. Buildings and asteroids made no measurable difference.
+
+## 2026-11-29: Shipyard, islands, ocean, clouds (owner feedback on stages 3 and 4)
+- Rendering was already physically based with ambient occlusion (tied to the Shadows option);
+  what was missing was relief. `hull.gdshader` now tilts the normal by the screen-space slope of
+  a height it already computes (plate edges, wear, veins), so no normal maps or tangents are needed.
+- Shipyard structures are generated meshes using the same plated material as the ships, in darker
+  steel so they stay behind the action; 26 structures instead of 80 beams.
+- Open-sea stages switch off farms, highways and the river in the shader (`mainland`); the height
+  field that decides land and sea also drives the beach, the shallows and the surf.
+- Clouds are one density function sampled three times (cloud, its shadow, and towards the sun for
+  shading). Coverage was retuned: `cloud_cover` 0.45 is now roughly a sixth of the sky.
+- Measured at the owner's settings: real stages 385 to 450 fps average with the slowest 1% of
+  frames above 325; the stress scene 350 to 360 average with 1% lows near 232, lower than the 269
+  measured earlier in the day. Runs varied with what else the machine was doing, so the cause is
+  not pinned down. Shadows off gives 438 and 265.

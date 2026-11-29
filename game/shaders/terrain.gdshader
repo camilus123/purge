@@ -72,6 +72,36 @@ float fbm(vec2 p) {
 	return vnoise(p) * 0.5 + vnoise(p * 2.1 + 7.3) * 0.3 + vnoise(p * 4.3 + 1.9) * 0.2;
 }
 
+float fbm5(vec2 p) {
+	float a = 0.5;
+	float sum = 0.0;
+	for (int i = 0; i < 5; i++) {
+		sum += a * vnoise(p);
+		p = vec2(p.x * 0.8 - p.y * 0.6, p.x * 0.6 + p.y * 0.8) * 2.03 + 7.1;
+		a *= 0.5;
+	}
+	return sum / 0.97;
+}
+
+// Open-water swell: four layers of noise, each pushed around by the one before and each moving
+// its own way, so no grid or repeat shows. Returns about 0..1.
+float sea_waves(vec2 p, float t) {
+	vec2 q = p * 0.07;
+	float a = vnoise(q + vec2(t * 0.10, t * 0.06));
+	float b = vnoise(vec2(q.x * 0.8 - q.y * 0.6, q.x * 0.6 + q.y * 0.8) * 2.3 + vec2(-t * 0.17, t * 0.13) + a * 1.4);
+	float c = vnoise(vec2(q.x * 0.6 + q.y * 0.8, -q.x * 0.8 + q.y * 0.6) * 5.9 + vec2(t * 0.3, -t * 0.26) + b * 1.2);
+	float d = vnoise(q * 14.0 + vec2(t * 0.55, t * 0.45) + c * 1.1);
+	return a * 0.38 + b * 0.3 + c * 0.2 + d * 0.12;
+}
+
+// How much cloud there is at a point of the cloud layer (0 = clear sky).
+float cloud_density(vec2 cp, float cover) {
+	float base = fbm5(cp);
+	float wisps = fbm(cp * 3.9 + 31.0);
+	// Big shapes from the base; the fine layer eats into their edges so they end in wisps, not blur.
+	return smoothstep(0.0, 0.2, base - (0.62 - cover * 0.22) - (1.0 - wisps) * 0.15);
+}
+
 // > 0.75 means city. Must match TerrainBackground.urban().
 float urban(vec2 p) {
 	return sin(p.x * 0.021 + 1.7) * 0.6 + sin(p.y * 0.011 + 0.4) * 0.8 + sin((p.x + p.y) * 0.007) * 0.5;
@@ -115,7 +145,8 @@ void fragment() {
 		col *= detail2(tex_grass, avg_grass, p, 34.0, dx, dy);
 	}
 	vec2 fcell = floor(p / vec2(26.0, 18.0));
-	float farm = smoothstep(0.5, 0.56, vnoise(p * 0.009 + 40.0));
+	float mainland = 1.0 - step(0.5, ocean);       // islands have no farms, highways or rivers
+	float farm = smoothstep(0.5, 0.56, vnoise(p * 0.009 + 40.0)) * mainland;
 	vec2 fin = fract(p / vec2(26.0, 18.0));
 	float border = step(0.04, fin.x) * step(0.05, fin.y);
 	float furrow = 0.92 + 0.08 * sin((hash(fcell) > 0.5 ? p.x : p.y) * 3.0);
@@ -152,17 +183,17 @@ void fragment() {
 	col = mix(col, tarmac, max(street_x, street_y) * city);
 
 	// Highways run everywhere, with a dashed centre line.
-	float hx = line_mask(p.x + sin(p.y * 0.006) * 12.0, 192.0, 2.2);
-	float hy = line_mask(p.y, 256.0, 2.2);
+	float hx = line_mask(p.x + sin(p.y * 0.006) * 12.0, 192.0, 2.2) * mainland;
+	float hy = line_mask(p.y, 256.0, 2.2) * mainland;
 	float highway = max(hx, hy);
 	col = mix(col, tarmac * 0.9, highway);
-	float dash_x = line_mask(p.x + sin(p.y * 0.006) * 12.0, 192.0, 0.15) * step(0.5, fract(p.y / 6.0));
-	float dash_y = line_mask(p.y, 256.0, 0.15) * step(0.5, fract(p.x / 6.0));
+	float dash_x = line_mask(p.x + sin(p.y * 0.006) * 12.0, 192.0, 0.15) * step(0.5, fract(p.y / 6.0)) * mainland;
+	float dash_y = line_mask(p.y, 256.0, 0.15) * step(0.5, fract(p.x / 6.0)) * mainland;
 	col = mix(col, vec3(0.8, 0.75, 0.5), max(dash_x, dash_y));
 
 	// The river, drawn over fields and city alike. In the country it has sandy banks; in a city it
 	// runs between stone quays. Must match TerrainBackground.river_distance().
-	if (rd < 9.0) {
+	if (rd < 9.0 && mainland > 0.5) {
 		float in_water = 1.0 - smoothstep(4.2, 4.6, rd);
 		vec3 bank = vec3(0.5, 0.47, 0.33);
 		vec3 quay = pavement * 0.8;
@@ -220,14 +251,46 @@ void fragment() {
 		col *= 1.0 - 0.4 * max(sh_main, sh_street) * in_water * (1.0 - deck);
 	}
 
-	// Open sea: only the high ground stays above water, ringed by sand.
+	// Open sea with islands. `h` is the height of the sea bed and the land; the shore is where it
+	// crosses `shore`. Islands are wild: beach, grass and woods, bare rock on the high ground.
 	if (ocean > 0.5) {
-		float h = fbm(p * 0.011 + 55.0);
-		float swell = vnoise(p * 0.12 + vec2(TIME * 0.3, TIME * 0.2)) * 0.5 + vnoise(p * 0.5 + vec2(0.0, TIME * 0.8)) * 0.5;
-		vec3 sea = mix(water * 0.55, water * 1.15, swell);
-		sea = mix(sea, vec3(0.1, 0.45, 0.5), smoothstep(0.5, 0.6, h) * 0.6);
-		vec3 land = mix(vec3(0.62, 0.58, 0.4), col, smoothstep(0.63, 0.67, h));
-		col = mix(sea, land, smoothstep(0.6, 0.63, h));
+		float shore = 0.6;
+		float h = fbm(p * 0.011 + 55.0) + (vnoise(p * 0.06 + 3.0) - 0.5) * 0.025;
+		float wave = sea_waves(p, TIME);
+		// Land.
+		vec3 sand = vec3(0.74, 0.68, 0.5);
+		vec3 crag = vec3(0.4, 0.38, 0.35);
+		if (use_tex) {
+			if (h > shore - 0.12) {
+				sand *= detail(tex_sand, avg_sand, p, 18.0, dx, dy);
+			}
+			if (h > 0.7) {
+				crag *= detail2(tex_rock, avg_rock, p, 30.0, dx, dy);
+			}
+		}
+		vec3 land = mix(col, crag, smoothstep(0.74, 0.79, h + (vnoise(p * 0.25) - 0.5) * 0.03));
+		// The beach: dry sand, then a darker wet strip where the waves reach.
+		float inland = smoothstep(shore + 0.022, shore + 0.04, h + (vnoise(p * 0.3 + 5.0) - 0.5) * 0.012);
+		float wet = 1.0 - smoothstep(shore + 0.002, shore + 0.012, h);
+		land = mix(mix(sand, sand * vec3(0.62, 0.6, 0.58), wet), land, inland);
+		// Water: turquoise over the sandy shallows, deep blue further out.
+		float depth = smoothstep(shore, shore - 0.2, h);
+		vec3 shallow = mix(sand * vec3(0.22, 0.62, 0.6), vec3(0.05, 0.36, 0.44), smoothstep(0.0, 0.2, depth));
+		vec3 open_sea = mix(water * 1.15, water * 0.5, smoothstep(0.35, 1.0, depth));
+		vec3 sea = mix(shallow, open_sea, smoothstep(0.06, 0.34, depth));
+		sea *= 0.78 + 0.5 * wave;
+		// Light on the swell: a broad sheen on the crests and a little sharp glitter.
+		sea += vec3(0.3, 0.42, 0.5) * smoothstep(0.52, 0.78, wave) * 0.14;
+		sea += vec3(0.95, 0.97, 1.0) * smoothstep(0.71, 0.76, wave) * 0.12 * smoothstep(0.15, 0.5, depth);
+		// Surf: lines of foam that roll in towards the beach and break up along it.
+		float reach = shore - h;
+		float roll = sin(reach * 330.0 + TIME * 1.1 + vnoise(p * 0.08) * 6.0);
+		// Only close to the beach, and broken into short stretches rather than unbroken rings.
+		float broken = smoothstep(0.45, 0.7, vnoise(p * 0.22 + vec2(TIME * 0.15, 0.0)) * 0.6 + vnoise(p * 0.9) * 0.4);
+		float surf = smoothstep(0.7, 1.0, roll) * smoothstep(0.024, 0.006, reach) * broken;
+		float lap = smoothstep(0.006 + 0.004 * sin(TIME * 0.9 + vnoise(p * 0.05) * 8.0), 0.0, reach);
+		sea = mix(sea, vec3(0.92, 0.95, 0.95), clamp(surf * 0.7 + lap * 0.8, 0.0, 1.0));
+		col = mix(sea, land, smoothstep(shore - 0.001, shore + 0.002, h));
 	}
 
 	// Spreading corruption: creep that swallows fields, roads and city blocks alike, with glowing veins.
@@ -262,14 +325,24 @@ void fragment() {
 		col = mix(col, vec3(0.05, 0.01, 0.05), wall_edge * 0.8);
 	}
 
-	// Soft cloud shadows drifting across the ground.
+	// Broad, faint patches of light and shade drifting across the ground.
 	float shade = smoothstep(0.45, 0.7, fbm(p * 0.006 + vec2(TIME * 0.01, 0.0)));
-	col *= mix(1.0, 0.6, shade);
-	// Clouds scroll faster than the ground, so they read as being closer to the camera.
+	col *= mix(1.0, 0.78, shade);
+	// A layer of broken cloud between the ground and the ship. It scrolls faster than the ground,
+	// so it reads as closer to the camera, and it throws its shadow on the ground beside it.
 	if (cloud_cover > 0.0) {
-		vec2 cp = (p + vec2(0.0, -scroll * 0.9)) * 0.012 + vec2(TIME * 0.01, 0.0);
-		float c = smoothstep(1.0 - cloud_cover, 1.15 - cloud_cover, fbm(cp) * 0.7 + vnoise(cp * 3.1) * 0.3);
-		col = mix(col, cloud_color, c * 0.75);
+		vec2 cp = (p + vec2(0.0, -scroll * 0.9)) * 0.017 + vec2(TIME * 0.01, 0.0);
+		vec2 sun_step = vec2(0.05, 0.075);
+		float shadow = cloud_density(cp - sun_step * 2.2, cloud_cover);
+		col *= 1.0 - 0.38 * shadow;
+		float c = cloud_density(cp, cloud_cover);
+		if (c > 0.001) {
+			// Lit from one side: where there is more cloud towards the sun, this part is in shade.
+			float toward_sun = cloud_density(cp + sun_step * 0.35, cloud_cover);
+			float lit = clamp(1.0 - (toward_sun - c) * 1.6 - c * 0.18, 0.0, 1.0);
+			vec3 cloud = mix(cloud_color * vec3(0.55, 0.6, 0.7), cloud_color * 1.08, lit);
+			col = mix(col, cloud, c * 0.88);
+		}
 	}
 	ALBEDO = col * light_tint * brightness;
 }

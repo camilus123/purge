@@ -1,5 +1,16 @@
 # Changelog
 
+## Shipyard, islands, ocean and clouds (2026-11-29)
+- The shipyard is built of real structures: lattice girders with bracing and lights, pressurised
+  modules with windows, solar wings, a dry dock holding a half-plated ship, and fuel tanks.
+- Islands have no roads, fields or rivers. They have beaches with a wet strip, grass and woods,
+  and bare rock on high ground.
+- The sea has a moving swell, turquoise shallows over sand, deep blue further out, light on the
+  crests and surf rolling in on the beaches.
+- Clouds have ragged, wispy edges, are lit from one side and throw shadows on the ground.
+- Hulls have surface relief: plates stand proud of their seams and catch the light (a bump effect
+  worked out in the shader, no texture needed).
+
 ## River, water and asteroid fixes (2026-11-29)
 - The river now runs through cities between stone quays instead of vanishing under them. Every
   highway and about one city street in three crosses it on a bridge; no buildings stand in it.
