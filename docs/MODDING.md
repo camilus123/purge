@@ -215,7 +215,7 @@ Marble maps are in this form). JPEG, PNG or WebP; 4096x2048 or 5400x2700 is plen
 Optional keys in the background: `planet_clouds` (a greyscale cloud map, drifts slowly),
 `planet_night` (city lights, shown on the dark side), `planet_latitude` (which latitude passes
 under the ship, default 25), `planet_longitude` (where the flight starts, in degrees) and
-`planet_brightness`. If a file is missing the planet is painted by the shader instead.
+`planet_brightness`. `planet_cloud_threshold` (default 0.35) treats cloud-map values below it as clear sky. If a file is missing the planet is painted by the shader instead.
 
 ### Colour palettes
 

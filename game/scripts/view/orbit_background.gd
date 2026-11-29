@@ -55,6 +55,7 @@ func setup(config: Dictionary) -> void:
 		# and the planet turns under the ship like ground passing below.
 		_planet.rotation_degrees = Vector3(90.0 + float(config.get("planet_latitude", 25.0)), 0, 0)
 	_planet_mat.set_shader_parameter("map_brightness", float(config.get("planet_brightness", 1.0)))
+	_planet_mat.set_shader_parameter("cloud_threshold", float(config.get("planet_cloud_threshold", 0.35)))
 	_spin_start = float(config.get("planet_longitude", 0.0)) / 360.0 * TAU
 
 	match _theme:
