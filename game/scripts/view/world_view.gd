@@ -537,8 +537,10 @@ func render(alpha: float, frame_dt: float, tick_dt: float, running: bool) -> voi
 			minf(1.0, frame_dt * 14.0))
 	# Climbing out at the end of a stage: the nose comes up and the ship rises towards the camera.
 	var rise := sim.climb * sim.climb * (3.0 - 2.0 * sim.climb)
-	_ship.rotation.x = rise * 1.05
-	_ship_root.scale = Vector3.ONE * (1.0 + rise * rise * 1.7)
+	# The pilot hauls the stick back: the nose swings up through almost a right angle in the first
+	# half of the climb, until we are looking at the ship from the front. Then it comes straight at us.
+	_ship.rotation.x = smoothstep(0.0, 0.55, sim.climb) * deg_to_rad(86.0)
+	_ship_root.scale = Vector3.ONE * (1.0 + rise * rise * 1.4 + smoothstep(0.5, 1.0, sim.climb) * 2.2)
 	if sim.climb > 0.0:
 		_shake = maxf(_shake, 0.12 + sim.climb * 0.25)
 	_shield_flash = maxf(0.0, _shield_flash - frame_dt * 5.0)
@@ -556,11 +558,14 @@ func render(alpha: float, frame_dt: float, tick_dt: float, running: bool) -> voi
 			_trail_acc -= 1.0
 			# One puff from each engine, every time.
 			var big := _ship_root.scale.x
-			_spawn_fx(_k_trail, px - 0.95 * big, py + 4.2 * big, p.vx * 0.2, 55.0, 0.16, big)
-			_spawn_fx(_k_trail, px + 0.95 * big, py + 4.2 * big, p.vx * 0.2, 55.0, 0.16, big)
-			if sim.climb > 0.05:
+			if cos(_ship.rotation.x) > 0.3:      # not once the ship stands on its tail: the trail is behind it
+				_spawn_fx(_k_trail, px - 0.95 * big, py + 4.2 * big, p.vx * 0.2, 55.0, 0.16, big)
+				_spawn_fx(_k_trail, px + 0.95 * big, py + 4.2 * big, p.vx * 0.2, 55.0, 0.16, big)
+			if sim.climb > 0.05 and cos(_ship.rotation.x) > 0.3:
 				# Full power: fire and a little smoke pour out behind.
-				_spawn_fx(_k_fire, px + _rng.randf_range(-1.2, 1.2) * big, py + 5.0 * big, 0.0, 70.0 + sim.climb * 90.0, 0.3, big * (1.0 + sim.climb * 1.6))
+				var away := cos(_ship.rotation.x)      # the exhaust streams back less and less as the ship stands up
+				_spawn_fx(_k_fire, px + _rng.randf_range(-1.2, 1.2) * big, py + (1.0 + 4.0 * away) * big, _rng.randf_range(-12.0, 12.0) * (1.0 - away),
+						(70.0 + sim.climb * 90.0) * away + _rng.randf_range(-12.0, 12.0) * (1.0 - away), 0.3, big * (1.0 + sim.climb * 1.6))
 				if _rng.randf() < 0.25:
 					_spawn_fx(_k_smoke, px, py + 7.0 * big, _rng.randf_range(-6.0, 6.0), 60.0, 0.9, big * 1.6)
 
@@ -908,7 +913,8 @@ func _append_extras(buf: PackedFloat32Array, start: int) -> int:
 		for side: float in [-0.95 * grown, 0.95 * grown]:
 			var o := n * STRIDE
 			var flick := 0.9 + 0.2 * sin(sim.time * 90.0 + side * 3.0)
-			var length := thrust * flick
+			# Seen from above, a flame pointing straight down away from us is foreshortened to a stub.
+			var length := thrust * flick * maxf(cos(_ship.rotation.x), 0.1)
 			buf[o] = grown * (1.0 + rise * 1.4)
 			buf[o + 10] = length
 			buf[o + 3] = px + side
@@ -916,20 +922,23 @@ func _append_extras(buf: PackedFloat32Array, start: int) -> int:
 			# all of the flame trails out behind the ship however long it grows.
 			buf[o + 11] = py + tail + 1.7 * length * 0.9
 			buf[o + 12] = _k_engine
-			buf[o + 13] = minf(1.0, 0.8 * flick + rise * 0.5)
+			# Once the ship stands on its tail the flames are behind the hull and cannot be seen.
+			buf[o + 13] = minf(1.0, 0.8 * flick + rise * 0.5) * smoothstep(0.06, 0.45, cos(_ship.rotation.x))
 			buf[o + 14] = 0.0
 			buf[o + 15] = 1.0
 			n += 1
 		if rise > 0.0 and n < FX_MAX:
 			# The glare of the engines at full power.
 			var o := n * STRIDE
-			var glare := grown * (2.0 + rise * 5.0)
+			# With the ship vertical its exhaust points away from the camera: what shows is a halo round it.
+			var glare := grown * (2.2 + rise * 2.0 + (1.0 - cos(_ship.rotation.x)) * 3.2)
 			buf[o] = glare
 			buf[o + 10] = glare
 			buf[o + 3] = px
 			buf[o + 11] = py + tail + 0.6
 			buf[o + 12] = _k_flash
-			buf[o + 13] = 0.2 + rise * 0.45
+			# Kept faint: it is a glow behind the ship, and must not hide the ship itself.
+			buf[o + 13] = 0.07 + rise * 0.1
 			buf[o + 14] = 0.0
 			buf[o + 15] = 0.0
 			n += 1
