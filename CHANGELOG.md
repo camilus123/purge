@@ -1,5 +1,15 @@
 # Changelog
 
+## Real building outlines (2026-11-29)
+- Stage 1's buildings are the real ones: 3,145 footprints from OpenStreetMap, each in its real
+  place, shape and direction, with walls, windows, a shadow and a roof. Houses have pitched tile
+  roofs (a real ridge on plain four-cornered ones), halls and blocks of flats have flat roofs.
+  The stand-in boxes are gone from this stage.
+- Houses are drawn up to 1.4 times life size so they are not specks; large buildings keep their
+  size. The game's roads are wider than the real ones, so 786 buildings beside a road are nudged
+  off it and 21 that could not be are left out.
+- Trees keep off the buildings, and the made-up grid of garden plots is no longer drawn.
+
 ## Trees are trees (2026-11-29)
 - On a stage with a map, woods are made of separate 3D trees: broadleaf crowns and stands of
   conifers, each with its own size, shade of green and shadow. They lean with the view as you fly

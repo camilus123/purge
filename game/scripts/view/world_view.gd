@@ -253,6 +253,14 @@ func _load_stage_map(config: Dictionary) -> void:
 					if img != null and not img.is_empty():
 						_map_cache[extra + "_tex"] = ImageTexture.create_from_image(img)
 					_map_cache[extra + "_img"] = img
+			# Real building outlines, and the picture of where they stand.
+			if FileAccess.file_exists(base + "_buildings.json"):
+				var listed: Variant = JSON.parse_string(FileAccess.get_file_as_string(base + "_buildings.json"))
+				if listed is Dictionary and listed.get("buildings") is Array:
+					_map_cache["buildings"] = listed["buildings"]
+					var roofs: Image = Image.load_from_file(base + "_roofs.png") if FileAccess.file_exists(base + "_roofs.png") else null
+					if roofs != null and not roofs.is_empty():
+						_map_cache["roofs_img"] = roofs
 			if FileAccess.file_exists(base + "_relief.png"):
 				var relief := Image.load_from_file(base + "_relief.png")
 				if relief != null and not relief.is_empty():

@@ -74,6 +74,8 @@ uniform float real_relief = 5.0;         // how much real slopes are exaggerated
 // More kinds of ground on the map: r mown or grazed grass, g orchard, b bare ground, a paved yard.
 // 1 when real trees stand in the woods and orchards: the ground there is then the floor beneath them.
 uniform float trees_3d = 0.0;
+// 1 when the map brings real buildings: the made-up grid of garden plots is then left out.
+uniform float real_buildings = 0.0;
 uniform bool use_cover_map = false;
 uniform sampler2D map_cover : filter_linear, repeat_disable;
 // What the satellite saw, as a multiple of the average colour of that kind of ground (0.5 = equal).
@@ -383,7 +385,7 @@ void fragment() {
 		garden = mix(grass_a, grass_b, 0.55) * vec3(0.95, 1.05, 0.9) * detail2(tex_grass, avg_grass, p, 34.0, dx, dy, broad_g);
 	}
 	float plot = max(line_mask(p.x, 8.0, 0.14), line_mask(p.y, 8.0, 0.14));
-	garden = mix(garden, pavement * 0.75, plot * 0.55);
+	garden = mix(garden, pavement * 0.75, plot * 0.55 * (1.0 - real_buildings));
 	col = mix(col, mix(garden, block, downtown), city);
 	ht = mix(ht, lum(block) * 0.15, city);
 	if (mapped && use_cover_map) {

@@ -262,6 +262,13 @@ paved yard or car park); `tools\make_map.py` bakes it from `meadows`, `orchards`
 factor the ground colour is multiplied by (0.5 = unchanged). `tools\osm_to_map.py` makes it from
 a satellite picture. Leave either out and the stage looks as it did without it.
 
+Real buildings are optional too. `<level>_map_buildings.json` holds `"buildings"`, a list in which
+each building is a row of numbers: 1 for a flat roof or 0 for a pitched one, its height, the
+direction of its ridge (radians), the centre x and y, half its short side, then its corners
+(x, y, x, y, ...) in order, anticlockwise, in map units. When the file is there the game builds
+them and leaves out its stand-in boxes. `<level>_map_roofs.png` (grey, same size as the ground
+image, white where a building stands) keeps trees off them. `tools\osm_to_map.py` writes both.
+
 If the files are missing the stage falls back to the rule-made ground.
 
 **From a real place.** `python tools\osm_to_map.py frontier1` builds a layout from OpenStreetMap.

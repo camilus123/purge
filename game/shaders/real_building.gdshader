@@ -1,0 +1,70 @@
+// Buildings with their real outlines (stages with a map). The mesh is made in
+// terrain_background.gd: walls and a roof for each footprint.
+//   Roof points:  UV = (how far across the roof, -1..1 from eave to eave; 0 pitched, 1 flat),
+//                 UV2 = the direction across the roof, for a pitched roof drawn on a flat top.
+//   Wall points:  UV = (distance along the wall, height above the ground).
+//   COLOR.rgb is the roof or wall colour, COLOR.a a random number per building.
+// Drawn unlit with the ground's own sun, like the ground and the trees.
+shader_type spatial;
+render_mode unshaded, cull_disabled, shadows_disabled;
+
+uniform float brightness = 0.62;
+uniform vec3 light_tint : source_color = vec3(1.0);
+
+varying vec3 v_nrm;
+varying vec3 v_at;
+
+float hash(vec2 p) {
+	vec3 p3 = fract(vec3(p.xyx) * 0.1031);
+	p3 += dot(p3, p3.yzx + 33.33);
+	return fract((p3.x + p3.y) * p3.z);
+}
+
+float vnoise(vec2 p) {
+	vec2 i = floor(p);
+	vec2 f = fract(p);
+	f = f * f * (3.0 - 2.0 * f);
+	return mix(mix(hash(i), hash(i + vec2(1.0, 0.0)), f.x),
+			mix(hash(i + vec2(0.0, 1.0)), hash(i + vec2(1.0, 1.0)), f.x), f.y);
+}
+
+void vertex() {
+	v_nrm = NORMAL;
+	v_at = VERTEX;
+}
+
+void fragment() {
+	vec3 sun = normalize(vec3(-0.5, 0.72, -0.48));
+	vec3 n = normalize(v_nrm);
+	vec3 col = COLOR.rgb;
+	float seed = COLOR.a * 53.0;
+	if (n.y > 0.35) {
+		if (UV.y < 0.5) {
+			// Pitched: the two sides catch the sun differently; a ridge line and darker eaves.
+			float side = UV.x < 0.0 ? -1.0 : 1.0;
+			vec3 slope = normalize(n + vec3(UV2.x, 0.0, UV2.y) * side * 0.75);
+			float lit = clamp(dot(slope, sun) / sun.y, 0.0, 1.4);
+			col *= 0.5 + 0.62 * lit;
+			col *= 0.9 + 0.2 * vnoise(v_at.xz * 5.0 + seed);
+			col *= 1.0 - 0.3 * (1.0 - smoothstep(0.03, 0.09, abs(UV.x)));
+			col *= 1.0 - 0.22 * smoothstep(0.86, 0.97, abs(UV.x));
+		} else {
+			// Flat: felt or sheet metal, weathered in patches, with a few roof units.
+			col *= 0.86 + 0.28 * vnoise(v_at.xz * 1.3 + seed);
+			col *= 0.94 + 0.12 * vnoise(vec2(v_at.x * 6.0, v_at.z * 0.7) + seed);
+			vec2 g = v_at.xz / 0.9 + seed;
+			vec2 f = fract(g);
+			float unit = step(0.88, hash(floor(g))) * step(0.25, f.x) * step(f.x, 0.75) * step(0.3, f.y) * step(f.y, 0.7);
+			col = mix(col, vec3(0.3, 0.31, 0.33) * (0.6 + 0.8 * hash(floor(g) + 5.0)), unit * 0.8);
+		}
+	} else {
+		float lit = clamp(dot(n, sun), 0.0, 1.0);
+		col *= 0.5 + 0.75 * lit;
+		col *= mix(0.72, 1.0, smoothstep(0.0, 0.35, UV.y));
+		// Rows of windows.
+		vec2 w = vec2(fract(UV.x / 0.52), fract(UV.y / 0.46));
+		float window = step(0.3, w.x) * step(w.x, 0.7) * step(0.35, w.y) * step(w.y, 0.8);
+		col = mix(col, vec3(0.05, 0.07, 0.1), window * 0.75);
+	}
+	ALBEDO = col * light_tint * brightness;
+}
