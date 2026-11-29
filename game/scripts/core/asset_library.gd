@@ -11,6 +11,7 @@ var _model_cache: Dictionary = {}   # id -> Mesh or PackedScene-like Node3D temp
 var _sound_cache: Dictionary = {}   # id -> AudioStream or String (synth name)
 var _warned: Dictionary = {}
 var _texture_cache: Dictionary = {}  # id -> Texture2D or null
+var _texture_average: Dictionary = {}
 
 
 func _ready() -> void:
@@ -29,6 +30,7 @@ func reload() -> void:
 	_model_cache.clear()
 	_sound_cache.clear()
 	_texture_cache.clear()
+	_texture_average.clear()
 	_warned.clear()
 
 
@@ -144,6 +146,22 @@ func texture(id: String) -> Texture2D:
 			_warn_once("texture:" + id, "Texture file for '%s' could not be loaded (%s), using the painted look" % [id, path])
 	_texture_cache[id] = result
 	return result
+
+
+## The average colour of a texture in linear light (what a shader sees), or mid grey when the
+## texture is missing. Lets a shader use a photo for detail only.
+func texture_average(id: String) -> Color:
+	if _texture_average.has(id):
+		return _texture_average[id]
+	var avg := Color(0.5, 0.5, 0.5)
+	var tex := texture(id)
+	if tex != null:
+		var img := tex.get_image()
+		img.clear_mipmaps()
+		img.resize(1, 1, Image.INTERPOLATE_LANCZOS)
+		avg = img.get_pixel(0, 0).srgb_to_linear()
+	_texture_average[id] = avg
+	return avg
 
 
 # ---------------------------------------------------------------- sounds

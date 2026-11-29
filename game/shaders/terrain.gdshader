@@ -28,6 +28,29 @@ uniform vec3 tissue_tint : source_color = vec3(0.1, 0.0, 0.03);   // fine mottli
 uniform float vein_glow = 1.0;           // > 1 makes veins and lava bright enough to bloom
 uniform float scorched = 0.0;            // 0..1 browns and blackens the healthy ground (burning worlds)
 
+// Photo textures for the ground. Each one only supplies detail: its colour relative to its own
+// average multiplies the colours above, so the palette (and how readable shots are) stays as tuned.
+uniform bool use_tex = false;
+uniform float crust = 0.0;               // 1 = corrupted ground is cracked lava rock (Pyre) instead of living creep
+uniform sampler2D tex_grass : source_color, filter_linear_mipmap, repeat_enable;
+uniform vec3 avg_grass = vec3(0.5);
+uniform sampler2D tex_soil : source_color, filter_linear_mipmap, repeat_enable;
+uniform vec3 avg_soil = vec3(0.5);
+uniform sampler2D tex_forest : source_color, filter_linear_mipmap, repeat_enable;
+uniform vec3 avg_forest = vec3(0.5);
+uniform sampler2D tex_sand : source_color, filter_linear_mipmap, repeat_enable;
+uniform vec3 avg_sand = vec3(0.5);
+uniform sampler2D tex_concrete : source_color, filter_linear_mipmap, repeat_enable;
+uniform vec3 avg_concrete = vec3(0.5);
+uniform sampler2D tex_asphalt : source_color, filter_linear_mipmap, repeat_enable;
+uniform vec3 avg_asphalt = vec3(0.5);
+uniform sampler2D tex_rock : source_color, filter_linear_mipmap, repeat_enable;
+uniform vec3 avg_rock = vec3(0.5);
+uniform sampler2D tex_crust : source_color, filter_linear_mipmap, repeat_enable;
+uniform vec3 avg_crust = vec3(0.5);
+uniform sampler2D tex_lava : source_color, filter_linear_mipmap, repeat_enable;
+uniform vec3 avg_lava = vec3(0.5);
+
 varying vec2 v_ground;
 
 float hash(vec2 p) {
@@ -59,6 +82,20 @@ float line_mask(float coord, float period, float half_width) {
 	return 1.0 - smoothstep(half_width - 0.25, half_width + 0.25, d);
 }
 
+// Detail from a tiled photo: 1.0 on average, lighter and darker where the photo is. The screen-space
+// rates of change are passed in so it can be called inside branches without mip-map artefacts.
+vec3 detail(sampler2D t, vec3 avg, vec2 p, float tile, vec2 dx, vec2 dy) {
+	return clamp(textureGrad(t, p / tile, dx / tile, dy / tile).rgb / max(avg, vec3(0.02)), vec3(0.25), vec3(3.0));
+}
+
+// The same at two sizes, turned against each other, so the repeat of the tile does not show from the air.
+vec3 detail2(sampler2D t, vec3 avg, vec2 p, float tile, vec2 dx, vec2 dy) {
+	vec2 q = vec2(p.x * 0.8 - p.y * 0.6, p.x * 0.6 + p.y * 0.8) + 13.7;
+	vec2 qx = vec2(dx.x * 0.8 - dx.y * 0.6, dx.x * 0.6 + dx.y * 0.8);
+	vec2 qy = vec2(dy.x * 0.8 - dy.y * 0.6, dy.x * 0.6 + dy.y * 0.8);
+	return detail(t, avg, p, tile, dx, dy) * mix(vec3(1.0), detail(t, avg, q, tile * 4.3, qx, qy), 0.6);
+}
+
 void vertex() {
 	vec3 world = (MODEL_MATRIX * vec4(VERTEX, 1.0)).xyz;
 	v_ground = vec2(world.x, world.z - scroll) + map_offset;
@@ -66,40 +103,74 @@ void vertex() {
 
 void fragment() {
 	vec2 p = v_ground;
+	vec2 dx = dFdx(p);
+	vec2 dy = dFdy(p);
 	float u = urban(p) + urban_bias;
 	float city = smoothstep(0.7, 0.8, u);
 
 	// Countryside: grass with large colour drift, a patchwork of fields, dark forest patches.
 	float n = fbm(p * 0.03);
 	vec3 col = mix(grass_a, grass_b, n);
+	if (use_tex) {
+		col *= detail2(tex_grass, avg_grass, p, 34.0, dx, dy);
+	}
 	vec2 fcell = floor(p / vec2(26.0, 18.0));
 	float farm = smoothstep(0.5, 0.56, vnoise(p * 0.009 + 40.0));
 	vec2 fin = fract(p / vec2(26.0, 18.0));
 	float border = step(0.04, fin.x) * step(0.05, fin.y);
 	float furrow = 0.92 + 0.08 * sin((hash(fcell) > 0.5 ? p.x : p.y) * 3.0);
 	vec3 fieldc = mix(field_a, field_b, hash(fcell + 3.7)) * furrow;
+	if (use_tex && farm > 0.001) {
+		// Crop rows follow each field's own direction; the soil shows through between them.
+		fieldc *= mix(vec3(1.0), detail2(tex_soil, avg_soil, p, 26.0, dx, dy), 0.8);
+	}
 	col = mix(col, mix(col * 0.7, fieldc, border), farm);
 	float trees = smoothstep(0.55, 0.62, fbm(p * 0.018 + 90.0)) * (1.0 - farm);
-	col = mix(col, forest * (0.7 + 0.6 * vnoise(p * 0.9)), trees);
+	vec3 woods = forest * (0.7 + 0.6 * vnoise(p * 0.9));
+	if (use_tex && trees > 0.001) {
+		woods = forest * 2.4 * pow(detail2(tex_forest, avg_forest, p, 42.0, dx, dy), vec3(1.4));
+	}
+	col = mix(col, woods, trees);
 
 	// River wandering down the map.
 	// The river keeps to the right of the highway that runs along the flight path, so the two never share a bed.
 	float river_x = sin(p.y * 0.008) * 13.0 + sin(p.y * 0.021 + 2.0) * 5.0 + 36.0;
 	float rd = abs(p.x - river_x);
-	col = mix(col, vec3(0.5, 0.47, 0.33), 1.0 - smoothstep(5.0, 7.0, rd));
-	col = mix(col, water * (0.85 + 0.3 * vnoise(p * 0.4 + vec2(0.0, TIME * 0.6))), 1.0 - smoothstep(4.0, 5.0, rd));
+	vec3 bank = vec3(0.5, 0.47, 0.33);
+	vec3 river = water * (0.85 + 0.3 * vnoise(p * 0.4 + vec2(0.0, TIME * 0.6)));
+	if (use_tex && rd < 7.5) {
+		bank *= detail(tex_sand, avg_sand, p, 22.0, dx, dy);
+		if (crust > 0.5) {
+			// A river of lava: the texture slides downstream and pulses.
+			river = water * detail(tex_lava, avg_lava, p + vec2(0.0, TIME * 1.5), 30.0, dx, dy) * (0.9 + 0.15 * sin(TIME * 1.3 + p.y * 0.1));
+		} else {
+			// Ripples moving downstream and small glints of sun.
+			float ripple = vnoise(vec2(p.x * 1.6, p.y * 0.5 + TIME * 1.2)) * 0.6 + vnoise(vec2(p.x * 3.1, p.y * 1.1 + TIME * 2.0)) * 0.4;
+			river = water * (0.75 + 0.5 * ripple) + vec3(0.5, 0.6, 0.65) * smoothstep(0.78, 0.9, ripple) * 0.35;
+			river = mix(river, river * 1.5 + vec3(0.02, 0.05, 0.05), smoothstep(3.0, 4.6, rd));   // shallows at the banks
+		}
+	}
+	col = mix(col, bank, 1.0 - smoothstep(5.0, 7.0, rd));
+	col = mix(col, river, 1.0 - smoothstep(4.0, 5.0, rd));
 
 	// City blocks: pavement with a street grid.
 	vec3 block = pavement * (0.85 + 0.25 * hash(floor(p / 8.0)));
+	vec3 tarmac = road;
+	if (use_tex) {
+		if (city > 0.001) {
+			block *= detail(tex_concrete, avg_concrete, p, 20.0, dx, dy);
+		}
+		tarmac *= detail(tex_asphalt, avg_asphalt, p, 14.0, dx, dy);
+	}
 	col = mix(col, block, city);
 	float streets = max(line_mask(p.x, 32.0, 1.3), line_mask(p.y, 32.0, 1.3));
-	col = mix(col, road, streets * city);
+	col = mix(col, tarmac, streets * city);
 
 	// Highways run everywhere, with a dashed centre line.
 	float hx = line_mask(p.x + sin(p.y * 0.006) * 12.0, 192.0, 2.2);
 	float hy = line_mask(p.y, 256.0, 2.2);
 	float highway = max(hx, hy);
-	col = mix(col, road * 0.9, highway);
+	col = mix(col, tarmac * 0.9, highway);
 	float dash_x = line_mask(p.x + sin(p.y * 0.006) * 12.0, 192.0, 0.15) * step(0.5, fract(p.y / 6.0));
 	float dash_y = line_mask(p.y, 256.0, 0.15) * step(0.5, fract(p.x / 6.0));
 	col = mix(col, vec3(0.8, 0.75, 0.5), max(dash_x, dash_y));
@@ -115,13 +186,22 @@ void fragment() {
 	}
 
 	// Spreading corruption: creep that swallows fields, roads and city blocks alike, with glowing veins.
-	col = mix(col, vec3(dot(col, vec3(0.33))) * vec3(0.55, 0.42, 0.34), scorched);
+	vec3 burnt = vec3(dot(col, vec3(0.33))) * vec3(0.55, 0.42, 0.34);
+	if (use_tex && scorched > 0.001) {
+		burnt *= mix(vec3(1.0), detail2(tex_rock, avg_rock, p, 40.0, dx, dy), 0.6);
+	}
+	col = mix(col, burnt, scorched);
 	float cn = fbm(p * 0.02 + 300.0);
 	float creep = smoothstep(1.0 - corruption_amount, 1.06 - corruption_amount, cn + vnoise(p * 0.11) * 0.08) * step(0.001, corruption_amount);
 	vec3 tissue = corruption * (0.45 + 0.75 * vnoise(p * 0.45)) + tissue_tint * vnoise(p * 1.7);
 	// Veins: thin bright lines where two noise fields cross, pulsing slowly.
 	float vein = 1.0 - smoothstep(0.0, 0.02, abs(vnoise(p * 0.085 + 17.0) - 0.5));
 	vein *= 0.6 + 0.4 * sin(TIME * 1.6 + cn * 20.0);
+	if (use_tex && crust > 0.5 && (creep > 0.001 || hive > 0.5)) {
+		// Cracked lava rock: the photo's glowing cracks come through as heat.
+		vec3 d = detail2(tex_crust, avg_crust, p, 56.0, dx, dy);
+		tissue = corruption * 1.6 * d + creep_vein * 0.22 * smoothstep(1.5, 3.0, d.r);
+	}
 	tissue = mix(tissue, creep_vein * vein_glow, vein * 0.4);
 	// A sickly rim where the creep meets healthy ground.
 	float rim = creep * (1.0 - creep) * 4.0;

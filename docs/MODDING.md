@@ -217,6 +217,15 @@ Optional keys in the background: `planet_clouds` (a greyscale cloud map, drifts 
 under the ship, default 25), `planet_longitude` (where the flight starts, in degrees) and
 `planet_brightness`. `planet_cloud_threshold` (default 0.35) treats cloud-map values below it as clear sky. If a file is missing the planet is painted by the shader instead.
 
+### Ground textures
+
+The ground shader takes detail from nine tiled photos named `tex.ground.grass`, `soil`, `forest`,
+`sand`, `concrete`, `asphalt`, `rock`, `crust` and `lava` in the manifest's `textures`, and
+asteroids use `tex.rock`. Only the pattern of each photo is used (its colour relative to its own
+average), so replacing one changes the grain of the ground, not the colours of a stage; those are
+the theme's. Any square, seamless image works. If any of the nine is missing the ground is painted
+by the shader as before.
+
 ### Colour palettes
 
 `palettes` in the manifest lists alternative looks the player can pick under Options,

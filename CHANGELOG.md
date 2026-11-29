@@ -1,5 +1,13 @@
 # Changelog
 
+## Ground textures (2026-11-29)
+- The ground takes its detail from photo textures (grass, soil, tree canopy, sand, concrete,
+  asphalt, rock, lava crust, lava; CC0 from ambientCG), mixed at two sizes so the tiling does not
+  show. The colours stay those of each stage. Rivers have ripples, glints and shallows; Pyre's
+  rivers are flowing lava and its dead ground is cracked lava rock.
+- Asteroids use a rock texture and have about three times as many polygons.
+- Turning "Buildings and clouds" off also turns the ground textures off.
+
 ## Buildings, asteroids and ground hazards (2026-11-29)
 - Buildings have roofs with a parapet, machinery and helipads, rows of windows (some lit, many
   at dusk), and taller ones are towers on a podium or step in near the top. Pyre's are burnt out

@@ -9,6 +9,7 @@ const CELL := 8.0
 const COLS := 20          # cells across, centred on x = 0
 const ROWS := 32          # cells along the flight direction
 const TOP_Z := -128.0     # world z where new rows appear
+const GROUND_TEXTURES := ["grass", "soil", "forest", "sand", "concrete", "asphalt", "rock", "crust", "lava"]
 const TIERS := 2          # boxes per building: the base and, on taller ones, a narrower upper part
 
 var ground_speed_scale: float = 1.0
@@ -22,15 +23,15 @@ const THEMES := {
 	"bloom": {"window_lit": 0.03, "growth": 0.4, "growth_color": [0.1, 0.16, 0.04], "brightness": 0.58, "light_tint": [0.95, 0.9, 1.0], "building_tint": [0.75, 0.55, 0.8], "cloud_cover": 0.15, "cloud_color": [0.32, 0.4, 0.16]},
 	"bloom_storm": {"window_lit": 0.02, "growth": 0.6, "growth_color": [0.1, 0.16, 0.04], "brightness": 0.52, "light_tint": [0.85, 0.95, 0.75], "building_tint": [0.6, 0.5, 0.65], "cloud_cover": 0.42, "cloud_color": [0.3, 0.38, 0.12]},
 	"bloom_heart": {"window_lit": 0.0, "growth": 0.9, "growth_color": [0.16, 0.05, 0.12], "brightness": 0.5, "light_tint": [1.0, 0.75, 0.9], "building_tint": [0.55, 0.3, 0.5], "cloud_cover": 0.25, "cloud_color": [0.5, 0.2, 0.4], "urban_bias": 0.3},
-	"pyre_edge": {"window_lit": 0.06, "ruin": 0.25, "tissue_tint": [0.05, 0.03, 0.025], "brightness": 0.58, "scorched": 0.25, "corruption_color": [0.07, 0.03, 0.025], "vein_color": [1.0, 0.36, 0.05], "vein_glow": 2.2,
+	"pyre_edge": {"crust": 1.0, "window_lit": 0.06, "ruin": 0.25, "tissue_tint": [0.05, 0.03, 0.025], "brightness": 0.58, "scorched": 0.25, "corruption_color": [0.07, 0.03, 0.025], "vein_color": [1.0, 0.36, 0.05], "vein_glow": 2.2,
 		"cloud_cover": 0.15, "cloud_color": [0.2, 0.17, 0.16], "building_tint": [0.8, 0.6, 0.55]},
-	"pyre": {"window_lit": 0.1, "window_color": [1.0, 0.4, 0.1], "ruin": 0.6, "tissue_tint": [0.05, 0.03, 0.025], "brightness": 0.55, "scorched": 0.6, "corruption_color": [0.07, 0.03, 0.025], "vein_color": [1.0, 0.36, 0.05], "vein_glow": 2.4,
+	"pyre": {"crust": 1.0, "window_lit": 0.1, "window_color": [1.0, 0.4, 0.1], "ruin": 0.6, "tissue_tint": [0.05, 0.03, 0.025], "brightness": 0.55, "scorched": 0.6, "corruption_color": [0.07, 0.03, 0.025], "vein_color": [1.0, 0.36, 0.05], "vein_glow": 2.4,
 		"water_color": [1.0, 0.3, 0.04], "light_tint": [1.0, 0.82, 0.72], "cloud_cover": 0.3, "cloud_color": [0.16, 0.13, 0.12], "building_tint": [0.6, 0.4, 0.36]},
-	"pyre_citadel": {"window_lit": 0.16, "window_color": [1.0, 0.32, 0.06], "ruin": 0.85, "tissue_tint": [0.05, 0.03, 0.025], "brightness": 0.5, "scorched": 0.8, "urban_bias": 0.7, "corruption_color": [0.06, 0.025, 0.02], "vein_color": [1.0, 0.36, 0.05], "vein_glow": 2.4,
+	"pyre_citadel": {"crust": 1.0, "window_lit": 0.16, "window_color": [1.0, 0.32, 0.06], "ruin": 0.85, "tissue_tint": [0.05, 0.03, 0.025], "brightness": 0.5, "scorched": 0.8, "urban_bias": 0.7, "corruption_color": [0.06, 0.025, 0.02], "vein_color": [1.0, 0.36, 0.05], "vein_glow": 2.4,
 		"water_color": [1.0, 0.3, 0.04], "light_tint": [1.0, 0.75, 0.66], "cloud_cover": 0.25, "cloud_color": [0.14, 0.11, 0.1], "building_tint": [0.3, 0.2, 0.2]},
-	"pyre_throne": {"window_lit": 0.2, "window_color": [1.0, 0.28, 0.05], "ruin": 0.95, "tissue_tint": [0.06, 0.025, 0.02], "brightness": 0.5, "scorched": 0.9, "urban_bias": 0.3, "corruption_color": [0.06, 0.02, 0.02], "vein_color": [1.0, 0.3, 0.04], "vein_glow": 2.6,
+	"pyre_throne": {"crust": 1.0, "window_lit": 0.2, "window_color": [1.0, 0.28, 0.05], "ruin": 0.95, "tissue_tint": [0.06, 0.025, 0.02], "brightness": 0.5, "scorched": 0.9, "urban_bias": 0.3, "corruption_color": [0.06, 0.02, 0.02], "vein_color": [1.0, 0.3, 0.04], "vein_glow": 2.6,
 		"water_color": [1.0, 0.28, 0.03], "light_tint": [1.0, 0.7, 0.6], "cloud_cover": 0.35, "cloud_color": [0.13, 0.09, 0.09], "building_tint": [0.28, 0.16, 0.16]},
-	"hellscape": {"tissue_tint": [0.09, 0.03, 0.01], "hive": 1.0, "urban_bias": -10.0, "brightness": 0.55, "corruption_color": [0.1, 0.03, 0.02], "vein_color": [1.0, 0.36, 0.05], "vein_glow": 2.6},
+	"hellscape": {"crust": 1.0, "tissue_tint": [0.09, 0.03, 0.01], "hive": 1.0, "urban_bias": -10.0, "brightness": 0.55, "corruption_color": [0.1, 0.03, 0.02], "vein_color": [1.0, 0.36, 0.05], "vein_glow": 2.6},
 	"hive": {"hive": 1.0, "urban_bias": -10.0, "brightness": 0.55},
 	"city_dusk": {"window_lit": 0.42, "urban_bias": 0.55, "light_tint": [1.0, 0.72, 0.58], "brightness": 0.5, "cloud_cover": 0.18,
 		"building_tint": [1.0, 0.75, 0.62]},
@@ -87,7 +88,7 @@ func setup(config: Dictionary) -> void:
 	var look: Dictionary = (THEMES.get(String(config.get("theme", "frontier")), {}) as Dictionary).duplicate()
 	for key: String in ["ocean", "urban_bias", "cloud_cover", "brightness", "light_tint", "building_tint", "hive", "cloud_color",
 			"scorched", "vein_glow", "corruption_color", "vein_color", "water_color", "tissue_tint",
-			"window_lit", "window_color", "ruin", "growth", "growth_color"]:
+			"window_lit", "window_color", "ruin", "growth", "growth_color", "crust"]:
 		if config.has(key):
 			look[key] = config[key]
 	_urban_bias = look.get("urban_bias", 0.0)
@@ -111,6 +112,15 @@ func setup(config: Dictionary) -> void:
 	if look.has("building_tint"):
 		var bt: Array = look["building_tint"]
 		_building_tint = Color(bt[0], bt[1], bt[2])
+	# Photo detail for the ground, when the textures are installed (all of them, or none).
+	var ground_tex: Dictionary = config.get("ground_textures", {})
+	if ground_tex.size() == GROUND_TEXTURES.size():
+		for n: String in GROUND_TEXTURES:
+			_ground_mat.set_shader_parameter("tex_" + n, ground_tex[n][0])
+			var avg: Color = ground_tex[n][1]
+			_ground_mat.set_shader_parameter("avg_" + n, Vector3(avg.r, avg.g, avg.b))
+		_ground_mat.set_shader_parameter("use_tex", true)
+		_ground_mat.set_shader_parameter("crust", float(look.get("crust", 0.0)))
 	ground.material_override = _ground_mat
 	add_child(ground)
 

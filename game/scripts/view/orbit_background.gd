@@ -72,8 +72,8 @@ func _rock_mesh(rock_seed: int = 1) -> Mesh:
 	var sphere := SphereMesh.new()
 	sphere.radius = 1.0
 	sphere.height = 2.0
-	sphere.radial_segments = 28
-	sphere.rings = 16
+	sphere.radial_segments = 48
+	sphere.rings = 28
 	var arrays := sphere.get_mesh_arrays()
 	var verts: PackedVector3Array = arrays[Mesh.ARRAY_VERTEX]
 	var indices: PackedInt32Array = arrays[Mesh.ARRAY_INDEX]
@@ -96,7 +96,7 @@ func _rock_mesh(rock_seed: int = 1) -> Mesh:
 	st.begin(Mesh.PRIMITIVE_TRIANGLES)
 	for v in verts:
 		var d := v.normalized()
-		var r := 1.0 + lumps.get_noise_3dv(d * 1.4) * 0.42 + grit.get_noise_3dv(d) * 0.07
+		var r := 1.0 + lumps.get_noise_3dv(d * 1.4) * 0.42 + grit.get_noise_3dv(d) * 0.07 + lumps.get_noise_3dv(d * 4.5 + Vector3(9, 9, 9)) * 0.06
 		for crater: Array in craters:
 			var dist: float = d.distance_to(crater[0]) / float(crater[1])
 			if dist < 1.3:
