@@ -193,6 +193,7 @@ func _build_background() -> void:
 		var config: Dictionary = sim.background.duplicate()
 		config["detail"] = bool(Settings.values["background_detail"])
 		config["brightness_scale"] = float(Settings.values["background_brightness"])
+		config["shadows"] = bool(Settings.values["shadows"])
 		# Ground photos (skipped with "Buildings and clouds" off, which is the low-detail ground).
 		var ground_tex: Dictionary = {}
 		if config["detail"]:

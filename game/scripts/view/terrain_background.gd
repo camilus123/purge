@@ -33,7 +33,7 @@ const THEMES := {
 		"water_color": [1.0, 0.28, 0.03], "light_tint": [1.0, 0.7, 0.6], "cloud_cover": 0.35, "cloud_color": [0.13, 0.09, 0.09], "building_tint": [0.28, 0.16, 0.16]},
 	"hellscape": {"crust": 1.0, "tissue_tint": [0.09, 0.03, 0.01], "hive": 1.0, "urban_bias": -10.0, "brightness": 0.55, "corruption_color": [0.1, 0.03, 0.02], "vein_color": [1.0, 0.36, 0.05], "vein_glow": 2.6},
 	"hive": {"hive": 1.0, "urban_bias": -10.0, "brightness": 0.55},
-	"city_dusk": {"window_lit": 0.42, "urban_bias": 0.55, "light_tint": [1.0, 0.72, 0.58], "brightness": 0.5, "cloud_cover": 0.18,
+	"city_dusk": {"street_light": 1.0, "window_lit": 0.42, "urban_bias": 0.55, "light_tint": [1.0, 0.72, 0.58], "brightness": 0.5, "cloud_cover": 0.18,
 		"building_tint": [1.0, 0.75, 0.62]},
 }
 var _offset: Vector2 = Vector2.ZERO   # where on the endless map this level flies
@@ -43,6 +43,8 @@ var _mm: MultiMesh
 var _ocean: bool = false   # open sea: there is no river to keep clear of
 var _detail: bool = true    # false = no 3D buildings and no clouds (options)
 var _mm_node: MultiMeshInstance3D
+var _shadow_mm: MultiMesh
+var _shadow_node: MultiMeshInstance3D
 var _first_row: int = 2147483647
 var _palette: Array[Color] = [
 	Color(0.55, 0.56, 0.6), Color(0.62, 0.58, 0.5), Color(0.4, 0.47, 0.56),
@@ -95,7 +97,7 @@ func setup(config: Dictionary) -> void:
 	var look: Dictionary = (THEMES.get(String(config.get("theme", "frontier")), {}) as Dictionary).duplicate()
 	for key: String in ["ocean", "urban_bias", "cloud_cover", "brightness", "light_tint", "building_tint", "hive", "cloud_color",
 			"scorched", "vein_glow", "corruption_color", "vein_color", "water_color", "tissue_tint",
-			"window_lit", "window_color", "ruin", "growth", "growth_color", "crust"]:
+			"window_lit", "window_color", "ruin", "growth", "growth_color", "crust", "street_light", "relief"]:
 		if config.has(key):
 			look[key] = config[key]
 	_urban_bias = look.get("urban_bias", 0.0)
@@ -111,7 +113,7 @@ func setup(config: Dictionary) -> void:
 	if not _detail:
 		look["cloud_cover"] = 0.0
 	look["brightness"] = float(look.get("brightness", 0.62)) * float(config.get("brightness_scale", 1.0))
-	for key: String in ["ocean", "urban_bias", "cloud_cover", "brightness", "hive", "scorched", "vein_glow"]:
+	for key: String in ["ocean", "urban_bias", "cloud_cover", "brightness", "hive", "scorched", "vein_glow", "street_light", "relief"]:
 		if look.has(key):
 			_ground_mat.set_shader_parameter(key, float(look[key]))
 	if look.has("light_tint"):
@@ -155,7 +157,25 @@ func setup(config: Dictionary) -> void:
 	_mm_node.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
 	_mm_node.visible = _detail
 	add_child(_mm_node)
+	# One shadow per building plot, laid on the ground on the side away from the sun.
+	var quad := PlaneMesh.new()
+	quad.size = Vector2(1, 1)
+	var shadow_mat := ShaderMaterial.new()
+	shadow_mat.shader = load("res://shaders/ground_shadow.gdshader")
+	quad.material = shadow_mat
+	_shadow_mm = MultiMesh.new()
+	_shadow_mm.transform_format = MultiMesh.TRANSFORM_3D
+	_shadow_mm.mesh = quad
+	_shadow_mm.instance_count = COLS * ROWS
+	_shadow_mm.custom_aabb = AABB(Vector3(-1e6, -100, -1e6), Vector3(2e6, 200, 2e6))
+	_shadow_node = MultiMeshInstance3D.new()
+	_shadow_node.multimesh = _shadow_mm
+	_shadow_node.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+	_shadow_node.visible = _detail and bool(config.get("shadows", true))
+	add_child(_shadow_node)
 	var hidden := Transform3D(Basis.from_scale(Vector3.ZERO), Vector3.ZERO)
+	for i in COLS * ROWS:
+		_shadow_mm.set_instance_transform(i, hidden)
 	for i in COLS * ROWS * TIERS:
 		_mm.set_instance_transform(i, hidden)
 
@@ -165,6 +185,7 @@ func update(scroll: float) -> void:
 	var ground_scroll := scroll * ground_speed_scale
 	_ground_mat.set_shader_parameter("scroll", ground_scroll)
 	_mm_node.position.z = ground_scroll
+	_shadow_node.position.z = ground_scroll
 	# Rows are indexed in ground space; as the ground slides down the screen, lower indices appear at the top.
 	var first := floori((TOP_Z - ground_scroll) / CELL)
 	if _first_row == 2147483647 or absi(first - _first_row) >= ROWS:
@@ -185,6 +206,7 @@ func _build_row(j: int) -> void:
 		var u := urban(gx + _offset.x, gz + _offset.y) + _urban_bias
 		var t := Transform3D(Basis.from_scale(Vector3.ZERO), Vector3.ZERO)
 		var t2 := t
+		var ts := t
 		var k := slot + c * TIERS
 		if u > 0.78 and _cell_random(i, j + int(_offset.y), 1) > 0.18 and not on_highway(gx + _offset.x, gz + _offset.y) \
 				and (_ocean or river_distance(gx + _offset.x, gz + _offset.y) > 6.5 + 3.4):
@@ -193,6 +215,10 @@ func _build_row(j: int) -> void:
 			# Footprints stay clear of the streets on either side of the 8-unit cell.
 			var w := 3.6 + _cell_random(i, j, 4) * 1.2
 			var d := 3.6 + _cell_random(i, j, 5) * 1.2
+			# The shadow reaches further the taller the building (same sun as the ships' shadows).
+			var reach := Vector2(height * 0.2, height * 0.29)
+			ts = Transform3D(Basis.from_scale(Vector3(w + reach.x, 1.0, d + reach.y)),
+					Vector3(gx + reach.x * 0.5, GROUND_Y + 0.08, gz + reach.y * 0.5))
 			var col := _palette[int(_cell_random(i, j, 6) * (_palette.size() - 0.01))] * _building_tint * (0.34 + 0.14 * _cell_random(i, j, 7))
 			var seed := _cell_random(i, j, 8)
 			var shape := _cell_random(i, j, 9)
@@ -211,3 +237,4 @@ func _build_row(j: int) -> void:
 			_mm.set_instance_color(k, Color(col.r, col.g, col.b, seed))
 		_mm.set_instance_transform(k, t)
 		_mm.set_instance_transform(k + 1, t2)
+		_shadow_mm.set_instance_transform(posmod(j, ROWS) * COLS + c, ts)

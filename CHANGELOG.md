@@ -1,5 +1,17 @@
 # Changelog
 
+## Ground relief and detail (2026-11-29)
+- The ground is shaded by its own shape: hills, tree canopy, hedges and ploughed rows, river
+  banks, island hills, lava rock and the grain of each texture catch the sun or fall in shade.
+  Woods throw a shadow on the grass beside them.
+- Cities: every building throws a shadow on the ground; streets have pavements with kerbs and lane
+  markings; at dusk the street lamps are lit.
+- Islands: the sea bed shows through the shallows (rippled sand, weed, moving lines of light);
+  foam is a soft breathing band; sandbanks no longer get a white ring.
+- Open sea: a smooth swell with faint wind ripples. The white specks and blocky patches are gone
+  (they came from the noise used for shading; shading now uses a smoother noise).
+- Clouds use the smoother noise too, and their shadows are soft.
+
 ## Shipyard, islands, ocean and clouds (2026-11-29)
 - The shipyard is built of real structures: lattice girders with bracing and lights, pressurised
   modules with windows, solar wings, a dry dock holding a half-plated ship, and fuel tanks.
