@@ -252,6 +252,7 @@ func _load_stage_map(config: Dictionary) -> void:
 					var img := Image.load_from_file(base + "_" + extra + ".png")
 					if img != null and not img.is_empty():
 						_map_cache[extra + "_tex"] = ImageTexture.create_from_image(img)
+					_map_cache[extra + "_img"] = img
 			if FileAccess.file_exists(base + "_relief.png"):
 				var relief := Image.load_from_file(base + "_relief.png")
 				if relief != null and not relief.is_empty():
