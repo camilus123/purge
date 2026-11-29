@@ -1,5 +1,12 @@
 # Changelog
 
+## Bridges that look like bridges; river water (2026-11-29)
+- A bridge no longer has a ring round it. The road carries straight across; there is a concrete
+  edge and a railing along each side only, the ends are square, and the shadow falls to one side.
+- River water on a map uses the wave map at a small scale, so ripples look right whichever way
+  the river runs (the old ripples only suited a river flowing up the screen), and its colour is a
+  river's: green over the shallows, dark in the channel.
+
 ## Real bridges, railway support, "Domžale Approach" (2026-11-29)
 - Stage 1 is now called "Domžale Approach".
 - Bridges come from the map data and are drawn above whatever they cross, with a deck, parapets

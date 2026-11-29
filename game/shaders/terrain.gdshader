@@ -62,7 +62,7 @@ uniform sampler2D tex_waves : filter_linear_mipmap, repeat_enable;
 // for where woods, farms, towns, water and roads are; everything else is drawn the same way.
 // map_ground: r woods, g farmland, b built-up (0.5 suburb, 1 centre), a water (0.5 = shore, 1/32 per unit).
 // map_roads: r = sqrt(distance to the nearest road centre / 16), g its half width (1/8 per unit),
-//            b centre-line dashes, a kind (0 lane, 0.25 railway, 0.5 street, 1 highway).
+//            b centre-line dashes, a kind (0 railway, 0.33 lane, 0.66 street, 1 highway; 0.08 off at a road's end).
 uniform bool use_map = false;
 uniform sampler2D map_ground : filter_linear, repeat_disable;
 uniform sampler2D map_roads : filter_linear, repeat_disable;
@@ -443,11 +443,23 @@ void fragment() {
 			river = mix(shallow, deep, depth) * (0.8 + 0.45 * wave);
 			// Sky light on the wave crests: broad and faint, with a few sharper sparkles.
 			river += vec3(0.35, 0.45, 0.55) * smoothstep(0.55, 0.85, wave) * 0.12;
-			ht = mix(ht, -1.4 + (w1 * 0.7 + w2 * 0.3) * 0.5, in_water);
+			ht = mix(ht, -1.4 + (w1 * 0.7 + w2 * 0.3) * 0.5 * rules, in_water);
 			water_mask = max(water_mask, in_water);
 			// A thin line of foam and wet sand where water meets the bank.
+			if (mapped && use_waves) {
+				// On a map a river runs in any direction, so its surface comes from the wave map, which
+				// has no direction of its own, at a small scale: fine ripples, sky on their slopes.
+				// The colour is a river's: green-brown in the shallows over gravel, dark in the channel.
+				vec3 sf = sea_surface(p * 2.6, dx * 2.6, dy * 2.6, 1.0);
+				vec3 rn = normalize(vec3(-sf.x * 1.7, 1.0, -sf.y * 1.7));
+				vec3 sun_dir = normalize(vec3(-0.5, 0.72, -0.48));
+				vec3 channel = water * 0.45 + vec3(0.0, 0.035, 0.03);
+				vec3 shoal = vec3(0.1, 0.24, 0.2) + water * 0.3;
+				river = mix(shoal, channel, depth) * (0.86 + 0.28 * sf.z) * clamp(dot(rn, sun_dir) / sun_dir.y, 0.78, 1.28);
+				river = mix(river, vec3(0.3, 0.42, 0.5), clamp((0.03 + 0.97 * pow(1.0 - rn.y, 3.0)) * 1.5, 0.0, 0.13));
+			}
 			float lap = smoothstep(3.7, 4.4, rd + (w2 - 0.5) * 0.7);
-			river = mix(river, river * 1.3 + vec3(0.18, 0.2, 0.2), lap * 0.55);
+			river = mix(river, river * 1.3 + vec3(0.18, 0.2, 0.2), lap * (mapped ? 0.3 : 0.55));
 		}
 		col = mix(col, river, in_water);
 
@@ -480,24 +492,43 @@ void fragment() {
 			if (r_dist > r_half + 3.0) {
 				continue;
 			}
-			bool is_rail = r_kind > 0.12 && r_kind < 0.37;
-			bool is_lane = r_kind <= 0.12;
-			bool is_highway = r_kind > 0.75;
+			// The kind is 0 (railway), 0.33 (lane), 0.66 (street) or 1 (highway); 0.08 off means this
+			// point is beyond the end of the road.
+			bool is_highway = r_kind > 0.87;
+			bool is_street = r_kind > 0.54 && r_kind <= 0.87;
+			bool is_lane = r_kind > 0.2 && r_kind <= 0.54;
+			bool is_rail = r_kind <= 0.2;
+			float exact = is_highway ? 1.0 : (is_street ? 0.66 : (is_lane ? 0.33 : 0.0));
+			bool past_end = abs(r_kind - exact) > 0.04;
+			if (layer == 1 && past_end) {
+				// A bridge stops square at its abutments; the road on the ground carries on from there.
+				continue;
+			}
 			float on_road = 1.0 - smoothstep(r_half - 0.12, r_half + 0.12, r_dist);
 			// A wide river under a ground-level road is treated as a bridge too (the map does not always
 			// say so). A stream that narrow just runs through a pipe under the road.
-			float over_water = smoothstep(0.5, 0.52, mg.a);
+			float over_water = smoothstep(0.5, 0.52, mg.a) * (past_end ? 0.0 : 1.0);
 			float raised = layer == 1 ? 1.0 : over_water;
 			// Pavements beside streets and avenues in built-up blocks.
-			float paved = (1.0 - smoothstep(r_half + 0.8, r_half + 1.0, r_dist)) * city * step(0.37, r_kind) * (1.0 - raised);
+			float paved = (1.0 - smoothstep(r_half + 0.8, r_half + 1.0, r_dist)) * city * float(is_street || is_highway) * (1.0 - raised);
 			col = mix(col, block * 1.22, paved * (1.0 - on_road));
 			ht += paved * (1.0 - on_road) * 0.14;
 			// A bridge: its shadow falls on whatever is below, and it has a deck wider than the road
 			// with pale parapets along both edges.
-			float deck = (1.0 - smoothstep(r_half + 0.3, r_half + 0.5, r_dist)) * raised;
-			float bridge_shadow = (1.0 - smoothstep(r_half + 0.4, r_half + 2.2, r_dist)) * raised * (1.0 - deck);
-			col *= 1.0 - 0.32 * bridge_shadow;
-			col = mix(col, vec3(0.62, 0.62, 0.6), deck);
+			float deck = (1.0 - smoothstep(r_half + 0.36, r_half + 0.46, r_dist)) * raised;
+			if (layer == 1) {
+				// The shadow lies to one side (the sun is in the upper left): this point is shaded if
+				// the bridge is above the point a little towards the sun.
+				vec4 up = textureLod(map_over, clamp((p - vec2(1.1, 1.5) - map_rect.xy) / map_rect.zw, vec2(0.001), vec2(0.999)), 0.0);
+				float up_dist = up.r * up.r * 16.0;
+				float up_exact = up.a > 0.87 ? 1.0 : (up.a > 0.54 ? 0.66 : (up.a > 0.2 ? 0.33 : 0.0));
+				float shaded = (1.0 - smoothstep(up.g * 8.0 + 0.3, up.g * 8.0 + 0.9, up_dist)) * step(abs(up.a - up_exact), 0.04);
+				col *= 1.0 - 0.42 * shaded * (1.0 - deck);
+			}
+			// The deck: concrete edge beams with a railing line along each side. Nothing across the ends.
+			col = mix(col, vec3(0.5, 0.5, 0.49), deck);
+			float railing = smoothstep(r_half + 0.14, r_half + 0.22, r_dist) * (1.0 - smoothstep(r_half + 0.3, r_half + 0.38, r_dist)) * raised;
+			col = mix(col, vec3(0.78, 0.78, 0.76), railing);
 			vec3 surface = tarmac * (is_highway ? 0.9 : 1.0);
 			if (is_lane) {
 				// Minor roads are plain tarmac, a touch paler and worn, with no markings.
@@ -518,6 +549,7 @@ void fragment() {
 			col = mix(col, surface, on_road);
 			// Edge lines on highways; centre-line dashes on highways and streets.
 			float edge_line = smoothstep(r_half - 0.42, r_half - 0.3, r_dist) * (1.0 - smoothstep(r_half - 0.22, r_half - 0.1, r_dist)) * float(is_highway);
+			// The joint where the bridge deck meets the road: a thin dark line across, seen at each end.
 			col = mix(col, vec3(0.6, 0.6, 0.57), edge_line * 0.6);
 			// (A stored distance cannot quite reach zero on the line itself, so the lines are not hair-thin.)
 			float centre = 1.0 - smoothstep(is_highway ? 0.17 : 0.14, is_highway ? 0.26 : 0.2, r_dist);
