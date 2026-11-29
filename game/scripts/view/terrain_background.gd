@@ -10,6 +10,7 @@ const COLS := 20          # cells across, centred on x = 0
 const ROWS := 32          # cells along the flight direction
 const TOP_Z := -128.0     # world z where new rows appear
 const GROUND_TEXTURES := ["grass", "soil", "forest", "sand", "concrete", "asphalt", "rock", "crust", "lava"]
+const HOUSE_ROOFS: Array[Color] = [Color(0.62, 0.3, 0.22), Color(0.5, 0.36, 0.28), Color(0.4, 0.42, 0.46), Color(0.58, 0.5, 0.4), Color(0.34, 0.32, 0.3)]
 const TIERS := 2          # boxes per building: the base and, on taller ones, a narrower upper part
 
 var ground_speed_scale: float = 1.0
@@ -55,6 +56,11 @@ var _palette: Array[Color] = [
 ## Must match urban() in terrain.gdshader.
 static func urban(x: float, z: float) -> float:
 	return sin(x * 0.021 + 1.7) * 0.6 + sin(z * 0.011 + 0.4) * 0.8 + sin((x + z) * 0.007) * 0.5
+
+
+## The city value of the 32-unit block that contains (x, z). Must match block_urban() in terrain.gdshader.
+static func block_urban(x: float, z: float) -> float:
+	return urban(floorf(x / 32.0) * 32.0 + 16.0, floorf(z / 32.0) * 32.0 + 16.0)
 
 
 ## True where a building centred at ground position (x, z) would stand on a highway.
@@ -131,6 +137,9 @@ func setup(config: Dictionary) -> void:
 			_ground_mat.set_shader_parameter("avg_" + n, Vector3(avg.r, avg.g, avg.b))
 		_ground_mat.set_shader_parameter("use_tex", true)
 		_ground_mat.set_shader_parameter("crust", float(look.get("crust", 0.0)))
+	if config.get("wave_texture") != null:
+		_ground_mat.set_shader_parameter("tex_waves", config["wave_texture"])
+		_ground_mat.set_shader_parameter("use_waves", true)
 	ground.material_override = _ground_mat
 	add_child(ground)
 
@@ -204,22 +213,31 @@ func _build_row(j: int) -> void:
 		var i := c - COLS / 2
 		var gx := (i + 0.5) * CELL
 		var u := urban(gx + _offset.x, gz + _offset.y) + _urban_bias
+		var ub := block_urban(gx + _offset.x, gz + _offset.y) + _urban_bias
+		var suburb := ub < 0.93
 		var t := Transform3D(Basis.from_scale(Vector3.ZERO), Vector3.ZERO)
 		var t2 := t
 		var ts := t
 		var k := slot + c * TIERS
-		if u > 0.78 and _cell_random(i, j + int(_offset.y), 1) > 0.18 and not on_highway(gx + _offset.x, gz + _offset.y) \
+		if ub > 0.75 and _cell_random(i, j + int(_offset.y), 1) > (0.42 if suburb else 0.18) and not on_highway(gx + _offset.x, gz + _offset.y) \
 				and (_ocean or river_distance(gx + _offset.x, gz + _offset.y) > 6.5 + 3.4):
 			# Taller towards the centre of a city.
 			var height := 2.5 + _cell_random(i, j, 2) * 5.0 + maxf(0.0, u - 0.95) * 22.0 * _cell_random(i, j, 3)
 			# Footprints stay clear of the streets on either side of the 8-unit cell.
 			var w := 3.6 + _cell_random(i, j, 4) * 1.2
 			var d := 3.6 + _cell_random(i, j, 5) * 1.2
+			if suburb:
+				# Houses: low, smaller, set back in their gardens.
+				height = 1.4 + _cell_random(i, j, 2) * 1.8
+				w = 2.4 + _cell_random(i, j, 4) * 1.6
+				d = 2.4 + _cell_random(i, j, 5) * 1.6
 			# The shadow reaches further the taller the building (same sun as the ships' shadows).
 			var reach := Vector2(height * 0.2, height * 0.29)
 			ts = Transform3D(Basis.from_scale(Vector3(w + reach.x, 1.0, d + reach.y)),
 					Vector3(gx + reach.x * 0.5, GROUND_Y + 0.08, gz + reach.y * 0.5))
 			var col := _palette[int(_cell_random(i, j, 6) * (_palette.size() - 0.01))] * _building_tint * (0.34 + 0.14 * _cell_random(i, j, 7))
+			if suburb:
+				col = HOUSE_ROOFS[int(_cell_random(i, j, 6) * (HOUSE_ROOFS.size() - 0.01))] * _building_tint * (0.42 + 0.14 * _cell_random(i, j, 7))
 			var seed := _cell_random(i, j, 8)
 			var shape := _cell_random(i, j, 9)
 			if height > 7.0 and shape > 0.35:

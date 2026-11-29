@@ -353,3 +353,19 @@ with a 240 cap, tick/frame alignment) before bosses arrive in Milestone 5.
   away from the sun, stretched by the building's height (a real projection would be sheared).
 - Cost at the owner's settings: stage 4 (sea, clouds) about 330 fps average with 1% lows of 290;
   other stages 375 to 385 with lows above 320; the stress scene 370 with lows of 258.
+
+## 2026-11-29: Ocean, city edges, shimmer, boss deaths (owner feedback)
+- Ocean: flight simulators tile wave normal maps at several sizes moving in different directions,
+  reflect the sky on the slopes and add foam on crests. The game now does the same with a wave map
+  it generates itself (sine waves whose wavelengths divide the tile, most energy with the wind).
+  Looking straight down there is no sun-glitter patch, which is why the earlier sparkle looked wrong.
+- Shimmer came from shading the pixel-fine layer of the ground textures (a slope measured between
+  neighbouring pixels changes every frame as the ground scrolls). Relief now uses only the broad
+  layer. Nothing was blurred to fix it.
+- Cities are decided per 32-unit block (`block_urban`, mirrored in `TerrainBackground`), so their
+  edge is always a street. Blocks below 0.93 are suburbs.
+- A destroyed boss hands its model to the view (`EV_BOSS_DEATH`), which plays the break-up; the
+  simulation has already removed it, so the sequence cannot affect play. The results screen waits
+  2.4 seconds longer after a boss. Enemy bullets are cleared at the moment of death.
+- The acid and fire pattern is fixed to the ground instead of seeded from the blob's position,
+  which had made it jump whenever the blob crossed a whole unit.

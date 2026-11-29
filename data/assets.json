@@ -850,6 +850,9 @@
     },
     "tex.rock": {
       "file": "assets/textures/rock.jpg"
+    },
+    "tex.waves": {
+      "file": "assets/textures/waves.png"
     }
   }
 }

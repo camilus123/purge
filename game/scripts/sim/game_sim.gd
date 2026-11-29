@@ -37,6 +37,7 @@ const EV_SHOCKWAVE := 13    # value = radius
 const EV_PICKUP := 14       # value = drop type
 const EV_DAMAGE := 15       # value = damage dealt to an enemy at x, y (for damage numbers)
 const EV_PHASE := 16        # a boss entered a new phase; value = radius
+const EV_BOSS_DEATH := 17   # a boss was destroyed; value = its enemy slot (the view keeps its wreck burning)
 const MAX_PICKUPS := 64
 const PICKUP_DRIFT := 16.0  # units/s down the screen
 const MAX_EVENTS := 512
@@ -1282,6 +1283,9 @@ func _damage_enemy(e: Enemy, amount: float, dtype: int, armor_pierce: float = 0.
 		if e.is_boss:
 			boss_killed = true
 			boss_kill_time = level_time - e.spawn_time
+			# Its guns fall silent: every shot in the air is gone.
+			ebul.clear()
+			_emit(EV_BOSS_DEATH, e.x, e.y, e.slot)
 		if e == boss:
 			boss = null
 		if e.parent_slot >= 0 and enemies[e.parent_slot].alive and enemies[e.parent_slot].uid == e.parent_uid:

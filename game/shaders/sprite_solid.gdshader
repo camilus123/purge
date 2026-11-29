@@ -12,6 +12,7 @@ varying float v_alpha;
 varying float v_core;
 varying float v_mode;
 varying float v_seed;
+varying vec2 v_world;
 
 float hash(vec2 p) {
 	vec3 p3 = fract(vec3(p.xyx) * 0.1031);
@@ -40,8 +41,10 @@ void vertex() {
 	v_alpha = colors[k].a;
 	v_core = sh.z;
 	v_mode = sh.w;
-	// Pools sit still, so their position tells them apart.
-	v_seed = dot(floor(MODEL_MATRIX[3].xz), vec2(0.37, 0.71));
+	// Where this point is on the ground: the pool's pattern is fixed there, so a blob that is still
+	// moving slides smoothly over it instead of changing in steps.
+	v_world = MODEL_MATRIX[3].xz + w;
+	v_seed = 0.0;
 }
 
 void fragment() {
@@ -51,8 +54,8 @@ void fragment() {
 		// A pool on the ground (acid, fire): a churning surface with a ragged, clearly marked edge.
 		// The edge stays close to the real size of the hazard, so what you see is what hurts.
 		float ang = atan(p.y, p.x);
-		float edge = 0.9 + 0.05 * sin(ang * 5.0 + v_seed + TIME * 1.3) + 0.04 * sin(ang * 9.0 - TIME * 2.1 + v_seed * 2.0);
-		vec2 q = p * 3.0 + v_seed;
+		float edge = 0.9 + 0.05 * sin(ang * 5.0 + TIME * 1.3) + 0.04 * sin(ang * 9.0 - TIME * 2.1);
+		vec2 q = v_world * 0.55;
 		float churn = vnoise(q + vec2(TIME * 0.5, -TIME * 0.35)) * 0.6 + vnoise(q * 2.3 - vec2(TIME * 0.4, TIME * 0.6)) * 0.4;
 		float bubbles = smoothstep(0.68, 0.8, vnoise(q * 3.1 + vec2(0.0, TIME * 0.9)));
 		vec3 c = v_col * (0.45 + 1.1 * churn) + vec3(1.0) * bubbles * 0.35;
