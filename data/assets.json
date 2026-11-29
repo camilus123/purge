@@ -463,7 +463,8 @@
       "width": 10.4,
       "length": 10.4,
       "core": 0.01,
-      "alpha": 0.42
+      "alpha": 0.6,
+      "mode": "pool"
     },
     "proj.pyre.bolt": {
       "color": [
@@ -490,14 +491,15 @@
     "proj.pyre.fire": {
       "color": [
         1.0,
-        0.2,
+        0.32,
         0.05
       ],
-      "intensity": 1.2,
+      "intensity": 1.0,
       "width": 11.2,
       "length": 11.2,
       "core": 0.01,
-      "alpha": 0.45
+      "alpha": 0.65,
+      "mode": "pool"
     },
     "fx.fire": {
       "color": [

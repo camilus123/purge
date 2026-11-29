@@ -1,5 +1,12 @@
 # Changelog
 
+## Buildings, asteroids and ground hazards (2026-11-29)
+- Buildings have roofs with a parapet, machinery and helipads, rows of windows (some lit, many
+  at dusk), and taller ones are towers on a podium or step in near the top. Pyre's are burnt out
+  with ember-lit windows; Bloom's have growth creeping up the walls.
+- Asteroids are five different craggy rocks with craters, each tumbling about its own axis.
+- Acid and fire pools are churning surfaces with a ragged bright edge instead of flat discs.
+
 ## Sharper clouds (2026-11-29)
 - The planet's cloud layer is now an 8192x4096 map (Solar System Scope, CC BY 4.0, via Wikimedia
   Commons). `planet_cloud_threshold` in a level's background sets how much thin haze is dropped.

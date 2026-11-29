@@ -11,7 +11,8 @@ var _stars_mat: ShaderMaterial
 var _planet: MeshInstance3D
 var _planet_mat: ShaderMaterial
 var _spin_start: float = 0.0
-var _props: MultiMesh
+var _props: Array[MultiMesh] = []
+var _prop_axis: PackedVector3Array
 var _prop_base: Array[Transform3D] = []
 var _prop_speed: PackedFloat32Array
 var _prop_spin: PackedFloat32Array
@@ -60,19 +61,52 @@ func setup(config: Dictionary) -> void:
 
 	match _theme:
 		"asteroids":
-			_build_props(_rock_mesh(), Color(0.17, 0.155, 0.145), false)
+			_build_props([_rock_mesh(1), _rock_mesh(2), _rock_mesh(3), _rock_mesh(4), _rock_mesh(5)], Color(0.3, 0.27, 0.25), false)
 		"shipyard":
-			_build_props(_girder_mesh(), Color(0.1, 0.11, 0.14), true)
+			_build_props([_girder_mesh()], Color(0.1, 0.11, 0.14), true)
 
 
-func _rock_mesh() -> Mesh:
-	# A low-poly sphere reads as a faceted rock once it is squashed and turned.
-	var m := SphereMesh.new()
-	m.radius = 1.0
-	m.height = 2.0
-	m.radial_segments = 7
-	m.rings = 4
-	return m
+## A craggy rock about one unit in radius: a sphere pushed in and out by noise, with a few
+## craters punched into it. Each seed gives a different rock.
+func _rock_mesh(rock_seed: int = 1) -> Mesh:
+	var sphere := SphereMesh.new()
+	sphere.radius = 1.0
+	sphere.height = 2.0
+	sphere.radial_segments = 28
+	sphere.rings = 16
+	var arrays := sphere.get_mesh_arrays()
+	var verts: PackedVector3Array = arrays[Mesh.ARRAY_VERTEX]
+	var indices: PackedInt32Array = arrays[Mesh.ARRAY_INDEX]
+	var rng := RandomNumberGenerator.new()
+	rng.seed = rock_seed * 7919
+	var lumps := FastNoiseLite.new()
+	lumps.seed = rock_seed
+	lumps.noise_type = FastNoiseLite.TYPE_SIMPLEX
+	lumps.frequency = 0.75
+	lumps.fractal_octaves = 3
+	var grit := FastNoiseLite.new()
+	grit.seed = rock_seed + 50
+	grit.noise_type = FastNoiseLite.TYPE_CELLULAR
+	grit.frequency = 2.2
+	var craters: Array = []
+	for c in rng.randi_range(4, 7):
+		craters.append([Vector3(rng.randfn(), rng.randfn(), rng.randfn()).normalized(), rng.randf_range(0.22, 0.5), rng.randf_range(0.1, 0.22)])
+	var stretch := Vector3(rng.randf_range(0.8, 1.25), rng.randf_range(0.65, 1.0), rng.randf_range(0.8, 1.25))
+	var st := SurfaceTool.new()
+	st.begin(Mesh.PRIMITIVE_TRIANGLES)
+	for v in verts:
+		var d := v.normalized()
+		var r := 1.0 + lumps.get_noise_3dv(d * 1.4) * 0.42 + grit.get_noise_3dv(d) * 0.07
+		for crater: Array in craters:
+			var dist: float = d.distance_to(crater[0]) / float(crater[1])
+			if dist < 1.3:
+				# A bowl with a slightly raised rim.
+				r += float(crater[2]) * (minf(dist * dist, 1.0) - 1.0) + float(crater[2]) * 0.35 * maxf(0.0, 1.0 - absf(dist - 1.0) * 4.0)
+		st.add_vertex(d * r * stretch)
+	for idx in indices:
+		st.add_index(idx)
+	st.generate_normals()
+	return st.commit()
 
 
 func _girder_mesh() -> Mesh:
@@ -81,21 +115,38 @@ func _girder_mesh() -> Mesh:
 	return m
 
 
-func _build_props(mesh: Mesh, color: Color, girders: bool) -> void:
-	var mat := StandardMaterial3D.new()
-	mat.albedo_color = color
-	mat.roughness = 0.9
-	mat.metallic = 0.5 if girders else 0.0
-	mesh.surface_set_material(0, mat)
-	_props = MultiMesh.new()
-	_props.transform_format = MultiMesh.TRANSFORM_3D
-	_props.mesh = mesh
-	_props.instance_count = PROP_COUNT
-	_props.custom_aabb = AABB(Vector3(-400, -300, -400), Vector3(800, 400, 800))
-	var inst := MultiMeshInstance3D.new()
-	inst.multimesh = _props
-	inst.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
-	add_child(inst)
+## Scatters props below the flight plane. Several meshes are shared out among the props in turn,
+## so a field of asteroids is made of different rocks.
+func _build_props(meshes: Array, color: Color, girders: bool) -> void:
+	var mat: Material
+	if girders:
+		var gm := StandardMaterial3D.new()
+		gm.albedo_color = color
+		gm.roughness = 0.9
+		gm.metallic = 0.5
+		mat = gm
+	else:
+		var rm := ShaderMaterial.new()
+		rm.shader = load("res://shaders/rock.gdshader")
+		rm.set_shader_parameter("albedo", color)
+		var tex := Assets.texture("tex.rock") if Assets.has("textures", "tex.rock") else null
+		if tex != null:
+			rm.set_shader_parameter("rock_tex", tex)
+			rm.set_shader_parameter("use_texture", true)
+		mat = rm
+	_props.clear()
+	for mesh: Mesh in meshes:
+		mesh.surface_set_material(0, mat)
+		var mm := MultiMesh.new()
+		mm.transform_format = MultiMesh.TRANSFORM_3D
+		mm.mesh = mesh
+		mm.instance_count = ceili(float(PROP_COUNT) / meshes.size())
+		mm.custom_aabb = AABB(Vector3(-400, -300, -400), Vector3(800, 400, 800))
+		var inst := MultiMeshInstance3D.new()
+		inst.multimesh = mm
+		inst.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+		add_child(inst)
+		_props.append(mm)
 	_prop_speed.resize(PROP_COUNT)
 	_prop_spin.resize(PROP_COUNT)
 	var rng := RandomNumberGenerator.new()
@@ -119,7 +170,8 @@ func _build_props(mesh: Mesh, color: Color, girders: bool) -> void:
 			var s := rng.randf_range(2.0, 7.0) * (1.0 + (-depth) / 150.0)
 			basis = Basis.from_euler(Vector3(rng.randf() * TAU, rng.randf() * TAU, rng.randf() * TAU)) \
 					* Basis.from_scale(Vector3(s, s * rng.randf_range(0.55, 0.9), s * rng.randf_range(0.7, 1.0)))
-			_prop_spin[i] = rng.randf_range(-0.3, 0.3)
+			_prop_spin[i] = rng.randf_range(-0.35, 0.35)
+		_prop_axis.append(Vector3(rng.randfn(), rng.randfn(), rng.randfn()).normalized())
 		_prop_base.append(Transform3D(basis, Vector3(x, depth, z)))
 		# Nearer props pass by faster.
 		_prop_speed[i] = 1.0 + (170.0 + depth) / 115.0 * 1.6
@@ -132,11 +184,13 @@ func update(scroll: float, time: float) -> void:
 	_planet.position = Vector3(-90.0, -230.0, pz - 30.0)
 	_planet_mat.set_shader_parameter("spin", _spin_start + time * 0.006)
 	_planet_mat.set_shader_parameter("cloud_shift", time * 0.004)
-	if _props == null:
+	if _props.is_empty():
 		return
+	var kinds := _props.size()
 	for i in PROP_COUNT:
 		var t := _prop_base[i]
 		t.origin.z = fposmod(t.origin.z + scroll * _prop_speed[i], TILE) - TILE * 0.5 - 20.0
 		if _prop_spin[i] != 0.0:
-			t.basis = Basis(Vector3.UP, time * _prop_spin[i]) * t.basis
-		_props.set_instance_transform(i, t)
+			# Each rock tumbles about its own axis.
+			t.basis = Basis(_prop_axis[i], time * _prop_spin[i]) * t.basis
+		_props[i % kinds].set_instance_transform(i / kinds, t)
