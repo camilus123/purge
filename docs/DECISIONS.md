@@ -416,3 +416,18 @@ with a 240 cap, tick/frame alignment) before bosses arrive in Milestone 5.
   weapons safe, ship invulnerable, ground speed up to six times. The view pitches and enlarges the
   ship and whites out. It starts 0.9 s after the stage is cleared so pickups can still be taken,
   and the results wait two seconds longer.
+
+## 2026-11-29: Real ground colour and more ground kinds (owner request)
+- The satellite picture (EOX Sentinel-2 cloudless 2016, CC BY 4.0, about 10 m a pixel) is far too
+  coarse to show as the ground, so it is used as a tint only: the picture is divided by its own
+  average, blurred a little and multiplied into the ground colour at 85% strength. Detail still
+  comes from the game's textures. The 2016 set was chosen because it is the one EOX licenses
+  CC BY; the later years are non-commercial.
+- Roads, buildings and water in the picture are masked out and filled in from the surrounding
+  ground before it is stored, otherwise the real roads would show as pale ghosts beside the
+  drawn ones (the two never line up exactly).
+- With real colour the rule-made field grid is switched off: the picture already has the fields.
+  Crop rows are not drawn along the real field edges, because the map data has no outline for
+  each field (farmland is mapped as large areas).
+- Extra kinds come from OSM tags: meadow and grass; orchard, vineyard and plant nursery; quarry,
+  bare rock and construction; parking and other paved areas. Scrub is drawn as woods.

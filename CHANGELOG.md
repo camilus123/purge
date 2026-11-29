@@ -1,5 +1,15 @@
 # Changelog
 
+## Real ground colour and more kinds of ground (2026-11-29)
+- Stage 1's grass, fields and woods take their colour from a satellite picture of the same place
+  (Sentinel-2 cloudless 2016 by EOX), so fields differ from one another the way the real ones do
+  and woods and meadows have their real tones. The picture only tints the ground; the detail still
+  comes from the game's own textures, and roads and roofs in the picture are filled in from the
+  ground around them so they leave no ghost marks.
+- New kinds of ground from the map data: meadows (mown grass), orchards (rows of trees), quarries
+  and bare ground, and car parks and paved yards. Scrub counts as woods.
+- The made-up field grid is off where the real colour is used.
+
 ## Climb-out: a hard pull to vertical (2026-11-29)
 - At the end of stage 1 the ship now pitches up through almost a right angle in the first half of
   the climb, flame streaming behind it, until it is seen from the front; then it comes straight

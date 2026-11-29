@@ -66,6 +66,8 @@ over 4.6 ms. Real stages run at about 1,200 fps. Run `tools\run.ps1 --bench` to 
 ## Credits
 
 Stage maps contain map data (c) OpenStreetMap contributors (ODbL). Planet images are from NASA.
+Stage 1's ground colour: EOxCloudless https://cloudless.eox.at by EOX IT Services GmbH (Contains
+modified Copernicus Sentinel data 2016), CC BY 4.0.
 Ground textures are from ambientCG (CC0). Full list: `assets/CREDITS.md`.
 
 ## License
