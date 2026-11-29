@@ -444,3 +444,21 @@ with a 240 cap, tick/frame alignment) before bosses arrive in Milestone 5.
 - Trees are far larger than life (a crown is about 2 units, 14 m at the map's scale, and woods are
   planted far more thinly than real ones), in keeping with the stand-in buildings.
 - Cost measured at 3440x1440, 8x MSAA, 150% scale: 419 to 399 fps average on stage 1.
+
+## 2026-11-29: Real building outlines (owner request)
+- This reverses the earlier choice not to take buildings from the map. With real colour and trees
+  in, the stand-in boxes on a grid were the least real thing left.
+- Footprints are fitted in the tool, not the game: unrolled with the corridor, enlarged (1.4 times
+  for a house, tapering to life size at about 3,000 square metres), moved off the game's wider
+  roads along the slope of the baked road distance, and dropped if still on a road or in water.
+  Outlines under about 27 square metres are left out.
+- Heights come from `building:levels` where mapped, otherwise from the kind and size of building,
+  times 1.35.
+- The game turns the list into one mesh per 64 units of stage (plus one for shadows) when the
+  stage first loads, and keeps them with the map. Walls are extruded; a four-cornered house gets
+  real roof slopes, any other pitched roof is a flat top shaded as two slopes about its long axis.
+- Shadows are the convex hull of the outline and the outline moved away from the sun. That fills
+  the inside corner of an L-shaped building, which is hidden under the building or barely seen.
+- Drawn unlit with the ground's sun (`real_building.gdshader`), like the trees.
+- Cost at 3440x1440, 8x MSAA, 150%: 399 to 392 fps average.
+- Not done: rule-made stages keep the boxes; roof colours are random, not the real ones.

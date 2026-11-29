@@ -53,6 +53,15 @@ var _shadow_mm: MultiMesh
 var _map_ground: Image
 var _map_roads: Image
 var _map_cover: Image      # optional: orchards are read from it
+var _map_roofs: Image      # optional: where real buildings stand, so trees keep off them
+var _real_node: Node3D     # buildings with their real outlines, when the map has them
+const BAND := 64.0         # real buildings are grouped into meshes by this much distance along the stage
+const TILE_ROOFS: Array[Color] = [Color(0.62, 0.27, 0.18), Color(0.55, 0.25, 0.17), Color(0.48, 0.26, 0.2), Color(0.42, 0.3, 0.26),
+		Color(0.36, 0.34, 0.34), Color(0.58, 0.33, 0.2), Color(0.5, 0.22, 0.16)]
+const FLAT_ROOFS: Array[Color] = [Color(0.5, 0.5, 0.52), Color(0.42, 0.43, 0.45), Color(0.6, 0.6, 0.58), Color(0.36, 0.4, 0.45),
+		Color(0.55, 0.5, 0.45), Color(0.3, 0.31, 0.33)]
+const HOUSE_WALLS: Array[Color] = [Color(0.85, 0.82, 0.74), Color(0.8, 0.76, 0.66), Color(0.88, 0.86, 0.82), Color(0.78, 0.7, 0.6)]
+const HALL_WALLS: Array[Color] = [Color(0.7, 0.7, 0.7), Color(0.62, 0.64, 0.66), Color(0.75, 0.72, 0.66)]
 var _tree_mm: MultiMesh
 var _tree_node: MultiMeshInstance3D
 var _tree_shadow_mm: MultiMesh
@@ -218,12 +227,205 @@ func setup(config: Dictionary) -> void:
 	_shadow_node.visible = _detail and bool(config.get("shadows", true))
 	add_child(_shadow_node)
 	var hidden := Transform3D(Basis.from_scale(Vector3.ZERO), Vector3.ZERO)
+	if _map_ground != null and _detail and stage_map.has("buildings"):
+		_setup_real_buildings(config, look, stage_map)
 	if _map_ground != null and _detail and bool(config.get("trees", true)):
 		_setup_trees(config, look, stage_map)
 	for i in COLS * ROWS:
 		_shadow_mm.set_instance_transform(i, hidden)
 	for i in COLS * ROWS * TIERS:
 		_mm.set_instance_transform(i, hidden)
+
+
+## Buildings with their real outlines, for a map that lists them. They replace the stand-in boxes.
+func _setup_real_buildings(config: Dictionary, look: Dictionary, stage_map: Dictionary) -> void:
+	_map_roofs = stage_map.get("roofs_img")
+	# The meshes are made once and kept with the map, so restarting the stage costs nothing.
+	if not stage_map.has("building_meshes"):
+		stage_map["building_meshes"] = _real_building_meshes(stage_map["buildings"])
+	var mat := ShaderMaterial.new()
+	mat.shader = load("res://shaders/real_building.gdshader")
+	mat.set_shader_parameter("brightness", float(look.get("brightness", 0.62)))
+	if look.has("light_tint"):
+		var lt: Array = look["light_tint"]
+		mat.set_shader_parameter("light_tint", Color(lt[0], lt[1], lt[2]))
+	var shadow_mat := ShaderMaterial.new()
+	shadow_mat.shader = load("res://shaders/flat_shadow.gdshader")
+	_real_node = Node3D.new()
+	add_child(_real_node)
+	for pair: Array in stage_map["building_meshes"]:
+		for n in 2:
+			if pair[n] == null or (n == 1 and not bool(config.get("shadows", true))):
+				continue
+			var mi := MeshInstance3D.new()
+			mi.mesh = pair[n]
+			mi.material_override = mat if n == 0 else shadow_mat
+			mi.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+			_real_node.add_child(mi)
+	_ground_mat.set_shader_parameter("real_buildings", 1.0)
+
+
+## One pair of meshes (buildings, their shadows) for each stretch of the stage. Each building is
+## [flat roof?, height, ridge angle, centre x, centre y, half its short side, corner x, y, ...],
+## corners in order, anticlockwise, in map units.
+func _real_building_meshes(buildings: Array) -> Array:
+	var bands := {}
+	for b: Array in buildings:
+		if b.size() < 12:
+			continue
+		var band := floori(float(b[4]) / BAND)
+		if not bands.has(band):
+			bands[band] = {"v": PackedVector3Array(), "n": PackedVector3Array(), "c": PackedColorArray(), "uv": PackedVector2Array(),
+					"uv2": PackedVector2Array(), "i": PackedInt32Array(), "sv": PackedVector3Array(), "si": PackedInt32Array()}
+		_add_real_building(bands[band], b)
+	var out := []
+	for band: int in bands:
+		var d: Dictionary = bands[band]
+		var arrays := []
+		arrays.resize(Mesh.ARRAY_MAX)
+		arrays[Mesh.ARRAY_VERTEX] = d["v"]
+		arrays[Mesh.ARRAY_NORMAL] = d["n"]
+		arrays[Mesh.ARRAY_COLOR] = d["c"]
+		arrays[Mesh.ARRAY_TEX_UV] = d["uv"]
+		arrays[Mesh.ARRAY_TEX_UV2] = d["uv2"]
+		arrays[Mesh.ARRAY_INDEX] = d["i"]
+		var mesh := ArrayMesh.new()
+		mesh.add_surface_from_arrays(Mesh.PRIMITIVE_TRIANGLES, arrays)
+		var shadow: ArrayMesh = null
+		if (d["si"] as PackedInt32Array).size() > 0:
+			var sa := []
+			sa.resize(Mesh.ARRAY_MAX)
+			sa[Mesh.ARRAY_VERTEX] = d["sv"]
+			sa[Mesh.ARRAY_INDEX] = d["si"]
+			shadow = ArrayMesh.new()
+			shadow.add_surface_from_arrays(Mesh.PRIMITIVE_TRIANGLES, sa)
+		out.append([mesh, shadow])
+	return out
+
+
+func _add_real_building(d: Dictionary, b: Array) -> void:
+	var flat := int(b[0]) == 1
+	var high := float(b[1])
+	var axis := Vector2(cos(float(b[2])), sin(float(b[2])))
+	var perp := Vector2(-axis.y, axis.x)
+	var centre := Vector2(b[3], b[4])
+	var half := maxf(float(b[5]), 0.05)
+	var pts := PackedVector2Array()
+	for k in range(6, b.size() - 1, 2):
+		pts.append(Vector2(b[k], b[k + 1]))
+	var n := pts.size()
+	var ci := int(centre.x * 9.0)
+	var cj := int(centre.y * 9.0)
+	var seed := _cell_random(ci, cj, 31)
+	var shade := 0.8 + 0.25 * _cell_random(ci, cj, 32)
+	var roofs := FLAT_ROOFS if flat else TILE_ROOFS
+	var walls := HALL_WALLS if flat else HOUSE_WALLS
+	var roof_col := (roofs[int(_cell_random(ci, cj, 33) * (roofs.size() - 0.01))] * (shade * (1.0 if flat else 0.84))).srgb_to_linear()
+	var wall_col := (walls[int(_cell_random(ci, cj, 34) * (walls.size() - 0.01))] * (0.78 * shade)).srgb_to_linear()
+	roof_col.a = seed
+	wall_col.a = seed
+	var v: PackedVector3Array = d["v"]
+	var nr: PackedVector3Array = d["n"]
+	var col: PackedColorArray = d["c"]
+	var uv: PackedVector2Array = d["uv"]
+	var uv2: PackedVector2Array = d["uv2"]
+	var idx: PackedInt32Array = d["i"]
+	var y0 := GROUND_Y
+	var y1 := GROUND_Y + high
+	# A plain four-cornered house gets a real pitched roof; other pitched roofs are drawn on a flat top.
+	var gable := not flat and n == 4 and half > 0.3
+	var first_short := 0
+	var rise := 0.0
+	if gable:
+		rise = minf(half * 0.62, 0.95)
+		if absf((pts[1] - pts[0]).normalized().dot(axis)) > absf((pts[2] - pts[1]).normalized().dot(axis)):
+			first_short = 1
+	# Walls.
+	var along := 0.0
+	for k in n:
+		var a := pts[k]
+		var c := pts[(k + 1) % n]
+		var run := a.distance_to(c)
+		if run < 0.001:
+			continue
+		var out := Vector3((c.y - a.y) / run, 0.0, -(c.x - a.x) / run)
+		var base := v.size()
+		v.append_array([Vector3(a.x, y0, a.y), Vector3(c.x, y0, c.y), Vector3(c.x, y1, c.y), Vector3(a.x, y1, a.y)])
+		uv.append_array([Vector2(along, 0.0), Vector2(along + run, 0.0), Vector2(along + run, high), Vector2(along, high)])
+		idx.append_array([base, base + 1, base + 2, base, base + 2, base + 3])
+		var count := 4
+		if gable and (k == first_short or k == first_short + 2):
+			# The triangle of wall under the end of the roof.
+			var m := (a + c) * 0.5
+			v.append(Vector3(m.x, y1 + rise, m.y))
+			uv.append(Vector2(along + run * 0.5, high + rise))
+			idx.append_array([base + 3, base + 2, base + 4])
+			count = 5
+		for q in count:
+			nr.append(out)
+			col.append(wall_col)
+			uv2.append(Vector2.ZERO)
+		along += run
+	# Roof.
+	if gable:
+		var s := first_short
+		var ridge_a := (pts[s] + pts[s + 1]) * 0.5
+		var ridge_b := (pts[s + 2] + pts[(s + 3) % 4]) * 0.5
+		for side: Array in [[pts[s + 1], pts[s + 2], ridge_b, ridge_a], [pts[(s + 3) % 4], pts[s], ridge_a, ridge_b]]:
+			var e0: Vector2 = side[0]
+			var e1: Vector2 = side[1]
+			var r1: Vector2 = side[2]
+			var r0: Vector2 = side[3]
+			var p0 := Vector3(e0.x, y1, e0.y)
+			var p1 := Vector3(e1.x, y1, e1.y)
+			var p2 := Vector3(r1.x, y1 + rise, r1.y)
+			var p3 := Vector3(r0.x, y1 + rise, r0.y)
+			var up := (p1 - p0).cross(p3 - p0).normalized()
+			if up.y < 0.0:
+				up = -up
+			var across := 1.0 if (e0 - centre).dot(perp) > 0.0 else -1.0
+			var base := v.size()
+			v.append_array([p0, p1, p2, p3])
+			uv.append_array([Vector2(across, 0.0), Vector2(across, 0.0), Vector2(0.0, 0.0), Vector2(0.0, 0.0)])
+			idx.append_array([base, base + 1, base + 2, base, base + 2, base + 3])
+			for q in 4:
+				nr.append(up)
+				col.append(roof_col)
+				uv2.append(Vector2.ZERO)
+	else:
+		var tris := Geometry2D.triangulate_polygon(pts)
+		var base := v.size()
+		for p in pts:
+			v.append(Vector3(p.x, y1, p.y))
+			nr.append(Vector3.UP)
+			col.append(roof_col)
+			uv.append(Vector2(clampf((p - centre).dot(perp) / half, -1.0, 1.0), 1.0 if flat else 0.0))
+			uv2.append(Vector2.ZERO if flat else perp)
+		for t in tris:
+			idx.append(base + t)
+	# Shadow: everything the outline sweeps over as it is carried away from the sun to the ground.
+	var top := high + rise * 0.5
+	var reach := Vector2(top * 0.3, top * 0.44)
+	var both := pts.duplicate()
+	for p in pts:
+		both.append(p + reach)
+	var hull := Geometry2D.convex_hull(both)
+	if hull.size() >= 4:
+		var sv: PackedVector3Array = d["sv"]
+		var si: PackedInt32Array = d["si"]
+		var base := sv.size()
+		for k in hull.size() - 1:
+			sv.append(Vector3(hull[k].x, GROUND_Y + 0.07, hull[k].y))
+		for k in range(1, hull.size() - 2):
+			si.append_array([base, base + k, base + k + 1])
+		d["sv"] = sv
+		d["si"] = si
+	d["v"] = v
+	d["n"] = nr
+	d["c"] = col
+	d["uv"] = uv
+	d["uv2"] = uv2
+	d["i"] = idx
 
 
 ## Trees for a stage with a map: woods, orchards, gardens and the odd tree in the open.
@@ -337,6 +539,8 @@ func _build_tree_row(j: int) -> void:
 				var cv := _map_cover.get_pixel(mx, my)
 				orchard = cv.g > 0.5
 				paved = cv.a > 0.3 or cv.b > 0.4
+			if _map_roofs != null and _map_roofs.get_pixel(mx, my).r > 0.3:
+				paved = true                # a building stands here
 			var chance := _cell_random(i, j, 21)
 			var size := _cell_random(i, j, 22)
 			var wood := g.r > 0.5
@@ -360,7 +564,7 @@ func _build_tree_row(j: int) -> void:
 				# Gardens: a tree here and there, clear of where the houses stand (the middle of each 8-unit plot).
 				var ox := absf(fposmod(gx, CELL) - CELL * 0.5)
 				var oz := absf(fposmod(gz, CELL) - CELL * 0.5)
-				grows = chance > 0.86 and maxf(ox, oz) > 2.9
+				grows = chance > 0.86 and (_map_roofs != null or maxf(ox, oz) > 2.9)
 				radius = 0.7 + size * 0.45
 				height = 1.7 + size * 1.3
 			elif g.b <= 0.25 and g.g < 0.5:
@@ -409,6 +613,8 @@ func update(scroll: float) -> void:
 		for j in range(first, _first_row):
 			_build_row(j)
 	_first_row = first
+	if _real_node != null:
+		_real_node.position = Vector3(-_offset.x, 0.0, ground_scroll - _offset.y)
 	if _tree_mm != null:
 		_tree_mat.set_shader_parameter("scroll", ground_scroll)
 		_tree_node.position.z = ground_scroll
@@ -442,7 +648,8 @@ func _build_row(j: int) -> void:
 			if mx >= 0 and my >= 0 and mx < _map_ground.get_width() and my < _map_ground.get_height():
 				var g := _map_ground.get_pixel(mx, my)
 				var rd := _map_roads.get_pixel(mx, my)
-				allowed = g.b > 0.25 and g.a < 0.4 and rd.r * rd.r * 16.0 > rd.g * 8.0 + 2.5
+				# (Not where the map brings its own buildings: those stand there instead.)
+				allowed = _real_node == null and g.b > 0.25 and g.a < 0.4 and rd.r * rd.r * 16.0 > rd.g * 8.0 + 2.5
 				suburb = g.b < 0.75
 				u = 0.8 if suburb else 1.0 + _cell_random(i, j, 12) * 0.5
 		var t := Transform3D(Basis.from_scale(Vector3.ZERO), Vector3.ZERO)

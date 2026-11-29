@@ -357,6 +357,150 @@ def main(recipe_name):
     Image.fromarray((np.clip(ratio[::-1] * 0.5, 0.0, 1.0) * 255.0 + 0.5).astype(np.uint8), "RGB").save(path_out[:-5] + "_colour.png", optimize=True)
     print("satellite colour: %d tiles of Sentinel-2 cloudless 2016" % tiles)
 
+    # ---- real buildings: every mapped footprint in reach, fitted to the game's map
+    from PIL import ImageDraw
+    bq = '[out:json][timeout:300];(way["building"]%s;relation["building"]%s;);out geom;' % (around, around)
+    bdata = overpass(bq, recipe_name + "_buildings_v1")
+    PX = 4
+    ground_img = np.asarray(Image.open(path_out[:-5] + "_ground.png"), dtype=np.float32)[::-1] / 255.0
+    gap_img = road_img[..., 0] ** 2 * 16.0 - road_img[..., 1] * 8.0          # distance to the edge of the nearest road, in units
+    ih, iw = gap_img.shape
+
+    def at(img, x, y):
+        col = int(np.clip((x + rc["width"] * 0.5) * PX, 0, iw - 1))
+        row = int(np.clip((rc["y_top"] - y) * PX, 0, ih - 1))
+        return img[row, col]
+
+    rings = []
+    for el in bdata["elements"]:
+        tags = el.get("tags", {})
+        if el["type"] == "way":
+            geoms = [el["geometry"]]
+        else:
+            geoms = [m["geometry"] for m in el.get("members", []) if m.get("role") in ("outer", "") and "geometry" in m]
+        for geom in geoms:
+            if len(geom) >= 4:
+                rings.append((tags, np.array([metres(p["lat"], p["lon"]) for p in geom[:-1]])))
+    # Unroll all the corners together, in batches (the sum is too large for one go).
+    every = np.concatenate([r[1] for r in rings]) if rings else np.zeros((0, 2))
+    flat, far = [], []
+    for i in range(0, len(every), 4000):
+        uv, dist = unroll(every[i:i + 4000])
+        flat.append(uv)
+        far.append(dist)
+    flat = np.concatenate(flat) if flat else every
+    far = np.concatenate(far) if far else np.zeros(0)
+    rng = np.random.default_rng(11)
+    out_b, n0, dropped_road, moved = [], 0, 0, 0
+    half_w = rc["width"] * 0.5
+    for tags, ring in rings:
+        pts = flat[n0:n0 + len(ring)]
+        reach = far[n0:n0 + len(ring)].min()
+        n0 += len(ring)
+        if reach > half_reach or len(pts) < 3:
+            continue
+        # Thin out corners closer together than a quarter of a unit.
+        keep = [pts[0]]
+        for p in pts[1:]:
+            if math.hypot(p[0] - keep[-1][0], p[1] - keep[-1][1]) >= 0.25:
+                keep.append(p)
+        if len(keep) > 3 and math.hypot(keep[0][0] - keep[-1][0], keep[0][1] - keep[-1][1]) < 0.25:
+            keep.pop()
+        pts = np.array(keep)
+        if len(pts) < 3:
+            continue
+        nxt = np.roll(pts, -1, axis=0)
+        signed = 0.5 * float(np.sum(pts[:, 0] * nxt[:, 1] - nxt[:, 0] * pts[:, 1]))
+        area = abs(signed)
+        if area < 0.55:                                    # sheds and kiosks (under about 27 square metres)
+            continue
+        if signed < 0.0:
+            pts = pts[::-1]
+        centre = pts.mean(axis=0)
+        if abs(centre[0]) > half_w + 14.0 or centre[1] > rc["y_top"] + 20.0 or centre[1] < rc["y_top"] - rc["length"] - 20.0:
+            continue
+        # Houses are drawn larger than life so they are not specks; big sheds and halls keep their size.
+        grow = float(np.interp(math.log(area), [math.log(3.0), math.log(60.0)], [1.4, 1.0]))
+        pts = centre + (pts - centre) * grow
+        # The box that fits it most tightly: its long direction is the roof's ridge.
+        best = None
+        for a, b in zip(pts, np.roll(pts, -1, axis=0)):
+            e = b - a
+            ln = math.hypot(e[0], e[1])
+            if ln < 1e-6:
+                continue
+            e = e / ln
+            u = pts @ e
+            v = pts @ np.array([-e[1], e[0]])
+            size = (u.max() - u.min(), v.max() - v.min())
+            if best is None or size[0] * size[1] < best[0]:
+                mid = e * (u.max() + u.min()) * 0.5 + np.array([-e[1], e[0]]) * (v.max() + v.min()) * 0.5
+                best = (size[0] * size[1], e if size[0] >= size[1] else np.array([-e[1], e[0]]), min(size) * 0.5, mid)
+        if best is None:
+            continue
+        _, ridge, half_short, mid = best
+        if half_short < 0.3:                               # a wall or a canopy, not a building
+            continue
+        # The game's roads are wider than the real ones, so a house beside a road is moved off it.
+        # One still on a road after that, or standing in water, is left out.
+        room = min(half_short, 1.6) + 0.15
+        cx, cy = float(mid[0]), float(mid[1])
+        inside = abs(cx) < half_w and rc["y_top"] - rc["length"] < cy < rc["y_top"]
+        if inside:
+            gap = at(gap_img, cx, cy)
+            if gap < room:
+                gx_ = at(gap_img, cx + 0.5, cy) - at(gap_img, cx - 0.5, cy)
+                gy_ = at(gap_img, cx, cy + 0.5) - at(gap_img, cx, cy - 0.5)
+                gl = math.hypot(gx_, gy_)
+                if gl > 1e-4:
+                    push = min(room - gap + 0.1, 3.0)
+                    shift = np.array([gx_ / gl * push, gy_ / gl * push])
+                    pts = pts + shift
+                    mid = mid + shift
+                    cx, cy = float(mid[0]), float(mid[1])
+                    moved += 1
+                if at(gap_img, cx, cy) < room * 0.7:
+                    dropped_road += 1
+                    continue
+            if at(ground_img[..., 3], cx, cy) > 0.45:
+                continue
+        kind_tag = tags.get("building", "yes")
+        flat_roof = area * grow * grow > 14.0 or kind_tag in ("industrial", "warehouse", "retail", "commercial", "supermarket", "hangar",
+                "apartments", "office", "school", "hospital", "roof", "garages", "service", "kindergarten", "sports_hall")
+        try:
+            levels = float(str(tags.get("building:levels", "")).split(";")[0])
+        except ValueError:
+            levels = 0.0
+        if levels > 0.0:
+            metres_high = 3.0 * levels + (0.0 if flat_roof else 1.0)
+        elif kind_tag == "apartments":
+            metres_high = rng.uniform(11.0, 16.0)
+        elif kind_tag in ("church", "chapel", "cathedral"):
+            metres_high = 14.0
+        elif flat_roof:
+            metres_high = rng.uniform(6.5, 10.5)
+        else:
+            metres_high = rng.uniform(5.5, 8.0)
+        high = min(metres_high, 40.0) / scale * 1.35
+        angle = math.atan2(float(ridge[1]), float(ridge[0]))
+        out_b.append([1 if flat_roof else 0, round(high, 2), round(angle, 3), round(cx, 2), round(cy, 2), round(float(half_short), 2)]
+                     + [round(float(v), 2) for p in pts for v in p])
+    out_b.sort(key=lambda bld: -bld[4])                    # in the order they are flown over
+    with open(path_out[:-5] + "_buildings.json", "w", encoding="utf-8", newline="\n") as f:
+        json.dump({"_comment": "Building footprints from OpenStreetMap, fitted to this map by tools/osm_to_map.py. " + rc["credit"]
+                   + " Each: flat roof (1) or pitched (0), height, ridge angle, centre x, centre y, half the short side, then the corners x, y in order.",
+                   "buildings": out_b}, f, separators=(",", ":"))
+        f.write("\n")
+    # Where the roofs are, a little enlarged, so the game can keep trees off them.
+    roofs = Image.new("L", (iw, ih), 0)
+    draw = ImageDraw.Draw(roofs)
+    for bld in out_b:
+        c = bld[6:]
+        draw.polygon([((c[i] + rc["width"] * 0.5) * PX, (rc["y_top"] - c[i + 1]) * PX) for i in range(0, len(c), 2)], fill=255, outline=255)
+    roofs = ndimage.maximum_filter(np.asarray(roofs), 5)
+    Image.fromarray(np.ascontiguousarray(roofs[::-1]), "L").save(path_out[:-5] + "_roofs.png", optimize=True)
+    print("buildings: %d kept of %d mapped (%d moved off a road, %d left out for standing on one)" % (len(out_b), len(rings), moved, dropped_road))
+
 
 if __name__ == "__main__":
     if len(sys.argv) != 2 or sys.argv[1] not in RECIPES:
