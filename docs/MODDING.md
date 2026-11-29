@@ -125,6 +125,8 @@ Add the file name to `levels` in the set's `set.json`. For a new set, make a fol
 `data/levels/` with its own `set.json` (`id`, `name`, `order`, `levels`); it is picked up
 automatically and ordered by `order`. The stage ends when every wave has been destroyed or has
 left. `"loop": true` with `loop_length` makes an endless level like the test range.
+`"exit": "climb"` makes the ship pitch up and accelerate away once the stage is cleared (for a
+stage that is followed by one in orbit).
 Start any level directly with `tools\run.ps1 --level=frontier/1`, or step through all of them with
 PgUp and PgDn.
 
@@ -249,6 +251,9 @@ the stage) and decreases as the ship flies on, about 25 to 35 units a second. `w
 set how much of the rest is covered and how big the patches are. The tool needs Python with numpy,
 scipy and Pillow. `python tools\make_map.py --design frontier1` rewrites the built-in layout from
 its recipe in the tool and bakes it.
+
+A fourth image, `<level>_map_relief.png`, is optional: the slope of the real ground (red across,
+green along, 0.5 = level) and its height in blue. `tools\osm_to_map.py` makes it from SRTM data.
 
 If the files are missing the stage falls back to the rule-made ground.
 

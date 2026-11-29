@@ -405,3 +405,14 @@ with a 240 cap, tick/frame alignment) before bosses arrive in Milestone 5.
   `assets/CREDITS.md` and the README. The game code stays GPL-3.0.
 - Open: the stage is still called "Coastal Approach" though this place has no coast; railways
   are not drawn; the other planet stages still use the rules.
+
+## 2026-11-29: Real hill shading and the climb-out (owner request)
+- Real terrain is used for shading only ("level 1" of the plan put to the owner): slopes from
+  SRTM, exaggerated five times, are added to the slope the ground shader already lights. The
+  ground stays a flat sheet. Real 3D hills ("level 2") would need the heights flattened or the
+  ship flown higher, because the hills here rise more than the ship's height above the plain.
+- Slopes are stored, not heights: 8 bits of height over 400 m would band, slopes do not.
+- The climb-out is a level option handled in the simulation (`climb` 0..1): controls locked,
+  weapons safe, ship invulnerable, ground speed up to six times. The view pitches and enlarges the
+  ship and whites out. It starts 0.9 s after the stage is cleared so pickups can still be taken,
+  and the results wait two seconds longer.

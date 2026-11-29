@@ -67,6 +67,10 @@ uniform bool use_map = false;
 uniform sampler2D map_ground : filter_linear, repeat_disable;
 uniform sampler2D map_roads : filter_linear, repeat_disable;
 uniform sampler2D map_over : filter_linear, repeat_disable;     // bridges: same values as map_roads, drawn on top
+// Real terrain for the map: r, g = slope across and along (0.5 = level, rise per unit), b = height.
+uniform bool use_relief_map = false;
+uniform sampler2D map_relief : filter_linear, repeat_disable;
+uniform float real_relief = 5.0;         // how much real slopes are exaggerated in the shading
 uniform vec4 map_rect = vec4(-72.0, -3040.0, 144.0, 3200.0);    // x min, y min, width, length
 
 varying vec2 v_ground;
@@ -253,7 +257,8 @@ void fragment() {
 	vec3 col = mix(grass_a, grass_b, n);
 	// `ht` is the height of the ground in units, built up as each kind of ground is painted. It is
 	// only used at the end, to shade slopes facing the sun and away from it.
-	float ht = (cloud_fbm(p * 0.011 + 7.0, 3) - 0.5) * 16.0;
+	// (On a map with real terrain the made-up rolling hills are left out; the real slopes are added below.)
+	float ht = (mapped && use_relief_map) ? 0.0 : (cloud_fbm(p * 0.011 + 7.0, 3) - 0.5) * 16.0;
 	vec3 meadow = col;
 	float water_mask = 0.0;
 	if (use_tex) {
@@ -680,6 +685,10 @@ void fragment() {
 		float hx_ = dFdx(ht);
 		float hy_ = dFdy(ht);
 		vec2 grad = vec2(hx_ * dy.y - hy_ * dx.y, hy_ * dx.x - hx_ * dy.x) / det;
+		if (mapped && use_relief_map) {
+			vec2 ruv = clamp((p - map_rect.xy) / map_rect.zw, vec2(0.001), vec2(0.999));
+			grad += (textureLod(map_relief, ruv, 0.0).rg - 0.5) * real_relief * (1.0 - water_mask);
+		}
 		grad = clamp(grad, vec2(-3.0), vec2(3.0));
 		vec3 nrm = normalize(vec3(-grad.x * relief, 1.0, -grad.y * relief));
 		vec3 sun = normalize(vec3(-0.5, 0.72, -0.48));

@@ -69,6 +69,32 @@ def overpass(query, name):
     raise SystemExit("OpenStreetMap download failed: %s" % last)
 
 
+def heights(lat, lon):
+    """Ground height in metres at arrays of latitude and longitude, from SRTM tiles (about 30 m)."""
+    import gzip
+    out = np.zeros(lat.shape)
+    tiles = {}
+    for la in range(int(np.floor(lat.min())), int(np.floor(lat.max())) + 1):
+        for lo in range(int(np.floor(lon.min())), int(np.floor(lon.max())) + 1):
+            name = "%s%02d%s%03d" % ("N" if la >= 0 else "S", abs(la), "E" if lo >= 0 else "W", abs(lo))
+            path = os.path.join(CACHE, name + ".hgt.gz")
+            if not os.path.exists(path):
+                os.makedirs(CACHE, exist_ok=True)
+                url = "https://elevation-tiles-prod.s3.amazonaws.com/skadi/%s/%s.hgt.gz" % (name[:3], name)
+                req = urllib.request.Request(url, headers={"User-Agent": "map-layout-tool/1.0"})
+                with urllib.request.urlopen(req, timeout=300) as r, open(path, "wb") as f:
+                    f.write(r.read())
+            tiles[(la, lo)] = np.frombuffer(gzip.open(path, "rb").read(), dtype=">i2").reshape(3601, 3601).astype(np.float32)
+    from scipy import ndimage
+    for (la, lo), grid in tiles.items():
+        inside = (np.floor(lat) == la) & (np.floor(lon) == lo)
+        if inside.any():
+            rows = (la + 1 - lat[inside]) * 3600.0
+            cols = (lon[inside] - lo) * 3600.0
+            out[inside] = ndimage.map_coordinates(grid, [rows, cols], order=1, mode="nearest")
+    return out
+
+
 def main(recipe_name):
     rc = RECIPES[recipe_name]
     lat0, lon0 = rc["start"]
@@ -227,6 +253,30 @@ def main(recipe_name):
         "sea": water, "rivers": rivers, "towns": [], "built": built, "roads": roads,
         "woods_areas": woods, "farm_areas": farms,
     }
+    # ---- real terrain: the height under every point of the strip, kept as slopes for shading
+    from PIL import Image
+    from scipy import ndimage
+    gw, gh = int(rc["width"]), int(rc["length"])                 # one sample per unit
+    gx = (np.arange(gw) + 0.5) - rc["width"] * 0.5
+    gy = rc["y_top"] - (np.arange(gh) + 0.5)                     # row 0 at the start of the stage
+    along = (rc["y_top"] + rc["lead_in"] - gy) * scale
+    ax_x = np.interp(along, a_s, axis[:, 0])
+    ax_y = np.interp(along, a_s, axis[:, 1])
+    j = np.clip(np.searchsorted(a_s, along) - 1, 0, len(a_dir) - 1)
+    nx, ny = a_dir[j, 1], -a_dir[j, 0]                           # to the right of the direction of flight
+    mx = ax_x[:, None] + nx[:, None] * gx[None, :] * scale
+    my = ax_y[:, None] + ny[:, None] * gx[None, :] * scale
+    high = ndimage.gaussian_filter(heights(lat0 + my / ky, lon0 + mx / kx), 1.5)
+    # Slope across the strip and along it (towards the start), as a rise per unit of distance.
+    slope_x = np.gradient(high, axis=1) / scale
+    slope_y = -np.gradient(high, axis=0) / scale                 # rows run away from the start; y runs towards it
+    relief = np.stack([np.clip(0.5 + slope_x, 0.0, 1.0), np.clip(0.5 + slope_y, 0.0, 1.0),
+                       (high - high.min()) / max(high.max() - high.min(), 1.0)], axis=-1)
+    relief_path = os.path.join(ROOT, rc["layout"][:-5] + "_relief.png")
+    Image.fromarray((relief[::-1] * 255.0 + 0.5).astype(np.uint8), "RGB").save(relief_path, optimize=True)   # far end on top
+    layout["heights"] = {"lowest_m": round(float(high.min())), "highest_m": round(float(high.max())), "source": "SRTM, 1 arc second"}
+    print("terrain: %d to %d m above sea level" % (high.min(), high.max()))
+
     path_out = os.path.join(ROOT, rc["layout"])
     with open(path_out, "w", encoding="utf-8", newline="\n") as f:
         json.dump(layout, f, separators=(",", ":"))

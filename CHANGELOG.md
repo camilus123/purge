@@ -1,5 +1,13 @@
 # Changelog
 
+## Real hills and a climb-out (2026-11-29)
+- Stage 1's ground is shaded by the real terrain (SRTM heights, 278 to 681 m along the route):
+  the flat plain at the start and the hills the motorway climbs into further on. The made-up
+  rolling hills are switched off on a map that has real ones.
+- A level can end with `"exit": "climb"`. Stage 1 does: once the stage is cleared the controls
+  lock, the ship lines up, pitches its nose up and accelerates away while the ground streams
+  past, and the view whites out into the results. The next stage is in orbit.
+
 ## Bridges that look like bridges; river water (2026-11-29)
 - A bridge no longer has a ring round it. The road carries straight across; there is a concrete
   edge and a railing along each side only, the ends are square, and the shadow falls to one side.
