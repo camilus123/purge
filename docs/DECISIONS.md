@@ -339,3 +339,17 @@ with a 240 cap, tick/frame alignment) before bosses arrive in Milestone 5.
   frames above 325; the stress scene 350 to 360 average with 1% lows near 232, lower than the 269
   measured earlier in the day. Runs varied with what else the machine was doing, so the cause is
   not pinned down. Shadows off gives 438 and 265.
+
+## 2026-11-29: Ground relief (owner: "more detail for the ground")
+- The ground stays an unlit shader, but it now gathers a height while it paints (`ht`) and shades
+  itself from the slope of that height, measured in screen space and converted to ground space.
+  No normal maps, and one shading step covers every kind of ground.
+- Anything that feeds the relief must be smooth noise (`gnoise`, quintic gradient noise). Value
+  noise has creases at its cell edges; shaded, they showed as blocky patches on the sea.
+- Two attempts at sun sparkle on the open sea (wave-normal glints, then patches of fine sparkle)
+  both read as white static at this scale and were removed. The sea is swell, faint ripples and a
+  soft sheen. A photographed water texture is the next thing to try if it is still too plain.
+- Building shadows are flat dark rectangles laid on the ground from the plot towards the side
+  away from the sun, stretched by the building's height (a real projection would be sheared).
+- Cost at the owner's settings: stage 4 (sea, clouds) about 330 fps average with 1% lows of 290;
+  other stages 375 to 385 with lows above 320; the stress scene 370 with lows of 258.
