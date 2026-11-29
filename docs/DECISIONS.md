@@ -369,3 +369,21 @@ with a 240 cap, tick/frame alignment) before bosses arrive in Milestone 5.
   2.4 seconds longer after a boss. Enemy bullets are cleared at the moment of death.
 - The acid and fire pattern is fixed to the ground instead of seeded from the blob's position,
   which had made it jump whenever the blob crossed a whole unit.
+
+## 2026-11-29: Designed maps (owner: "use a real map, not procedurally generated")
+- Owner chose: build the format and loader, and make the first map with an offline layout tool.
+  Real places (OpenStreetMap) and hand-painting remain possible later with the same format.
+- A map is a layout file (towns, water, roads as lines) baked into two images. The images hold
+  distances, not shapes: distance to the shore, and distance to the nearest road's centre with
+  that road's width. Edges therefore stay sharp at 4 pixels per unit, and files are under 1 MB.
+- Roads are measured per kind and the one whose edge is nearest wins, so a lane joining a highway
+  does not pinch it. Road distance is stored as a square root to keep precision near the centre.
+- Town streets stay on the 32-unit grid so the existing box buildings line up with them; only
+  highways and lanes curve. Buildings are placed from the map (built-up, off roads, off water).
+- The map only replaces where things are. Textures, relief, water, clouds, building detail and
+  shadows are the same code as before. In the shader `rules` is 0 on a mapped stage and switches
+  off every rule-made road, street and bridge.
+- Stage 1's map is 3,200 units long; about 2,300 are flown before the stage ends. Past either end
+  the map's last row repeats.
+- Not done: the other ten planet stages still use the rules; the sea on a map is drawn like wide
+  river water, not with the wave map the ocean stage uses; no roundabouts or interchanges on maps.

@@ -45,6 +45,10 @@ var _ocean: bool = false   # open sea: there is no river to keep clear of
 var _detail: bool = true    # false = no 3D buildings and no clouds (options)
 var _mm_node: MultiMeshInstance3D
 var _shadow_mm: MultiMesh
+# The stage's designed map, if it has one: buildings are placed from it instead of from the rules.
+var _map_ground: Image
+var _map_roads: Image
+var _map_rect: Rect2
 var _shadow_node: MultiMeshInstance3D
 var _first_row: int = 2147483647
 var _palette: Array[Color] = [
@@ -139,6 +143,16 @@ func setup(config: Dictionary) -> void:
 			_ground_mat.set_shader_parameter("avg_" + n, Vector3(avg.r, avg.g, avg.b))
 		_ground_mat.set_shader_parameter("use_tex", true)
 		_ground_mat.set_shader_parameter("crust", float(look.get("crust", 0.0)))
+	var stage_map: Dictionary = config.get("stage_map", {})
+	if not stage_map.is_empty():
+		var r: Array = stage_map["rect"]
+		_map_rect = Rect2(r[0], r[1], r[2], r[3])
+		_map_ground = stage_map["ground_img"]
+		_map_roads = stage_map["roads_img"]
+		_ground_mat.set_shader_parameter("use_map", true)
+		_ground_mat.set_shader_parameter("map_ground", stage_map["ground_tex"])
+		_ground_mat.set_shader_parameter("map_roads", stage_map["roads_tex"])
+		_ground_mat.set_shader_parameter("map_rect", Vector4(r[0], r[1], r[2], r[3]))
 	if config.get("wave_texture") != null:
 		_ground_mat.set_shader_parameter("tex_waves", config["wave_texture"])
 		_ground_mat.set_shader_parameter("use_waves", true)
@@ -217,12 +231,24 @@ func _build_row(j: int) -> void:
 		var u := urban(gx + _offset.x, gz + _offset.y) + _urban_bias
 		var ub := block_urban(gx + _offset.x, gz + _offset.y) + _urban_bias
 		var suburb := ub < 0.93
+		var allowed := ub > 0.75 and not on_highway(gx + _offset.x, gz + _offset.y) \
+				and (_ocean or river_distance(gx + _offset.x, gz + _offset.y) > 6.5 + 3.4)
+		if _map_ground != null:
+			# Built-up land on the map, clear of its roads and its water.
+			var mx := int((gx + _offset.x - _map_rect.position.x) / _map_rect.size.x * _map_ground.get_width())
+			var my := int((gz + _offset.y - _map_rect.position.y) / _map_rect.size.y * _map_ground.get_height())
+			allowed = false
+			if mx >= 0 and my >= 0 and mx < _map_ground.get_width() and my < _map_ground.get_height():
+				var g := _map_ground.get_pixel(mx, my)
+				var rd := _map_roads.get_pixel(mx, my)
+				allowed = g.b > 0.25 and g.a < 0.4 and rd.r * rd.r * 16.0 > rd.g * 8.0 + 2.5
+				suburb = g.b < 0.75
+				u = 0.8 if suburb else 1.0 + _cell_random(i, j, 12) * 0.5
 		var t := Transform3D(Basis.from_scale(Vector3.ZERO), Vector3.ZERO)
 		var t2 := t
 		var ts := t
 		var k := slot + c * TIERS
-		if ub > 0.75 and _cell_random(i, j + int(_offset.y), 1) > (0.42 if suburb else 0.18) and not on_highway(gx + _offset.x, gz + _offset.y) \
-				and (_ocean or river_distance(gx + _offset.x, gz + _offset.y) > 6.5 + 3.4):
+		if allowed and _cell_random(i, j + int(_offset.y), 1) > (0.42 if suburb else 0.18):
 			# Taller towards the centre of a city.
 			var height := 2.5 + _cell_random(i, j, 2) * 5.0 + maxf(0.0, u - 0.95) * 22.0 * _cell_random(i, j, 3)
 			# Footprints stay clear of the streets on either side of the 8-unit cell.

@@ -226,6 +226,30 @@ average), so replacing one changes the grain of the ground, not the colours of a
 the theme's. Any square, seamless image works. If any of the nine is missing the ground is painted
 by the shader as before.
 
+### Give a stage a designed map
+
+By default the ground is made by rules and never ends. A stage can instead fly over a map that was
+laid out as a whole. Add `"map": "level_01_map"` to the level's `background`; the game then reads
+two images beside the level file, `level_01_map_ground.png` and `level_01_map_roads.png`, and the
+numbers `width`, `length` and `y_top` from `level_01_map.json`.
+
+You do not paint those images. You write the layout file and bake it:
+
+```
+python tools\make_map.py data\levelsrontier\level_01_map.json
+```
+
+The layout file lists the `sea` (polygons), `rivers` (a line of points with a half width at each),
+`towns` (a centre, a radius across and along, and how much of it is the built-up centre) and
+`roads` (each a `type` of `highway`, `street` or `lane` and a line of points). Streets round town
+blocks are added for you. `x` runs from -72 to 72; `y` starts at `y_top` (just behind the start of
+the stage) and decreases as the ship flies on, about 25 to 35 units a second. `woods` and `farms`
+set how much of the rest is covered and how big the patches are. The tool needs Python with numpy,
+scipy and Pillow. `python tools\make_map.py --design frontier1` rewrites the built-in layout from
+its recipe in the tool and bakes it.
+
+If the files are missing the stage falls back to the rule-made ground.
+
 ### Colour palettes
 
 `palettes` in the manifest lists alternative looks the player can pick under Options,

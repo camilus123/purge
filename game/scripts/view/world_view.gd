@@ -74,6 +74,7 @@ var _shadow_mm: MultiMesh
 var _shadow_buf: PackedFloat32Array
 var _sun: DirectionalLight3D
 var _fill: DirectionalLight3D
+var _map_cache: Dictionary = {}
 # A destroyed boss: its model stays on screen, burning and breaking up, before the final blast.
 var _wreck: Node3D
 var _wreck_t: float = 0.0
@@ -212,12 +213,38 @@ func _build_background() -> void:
 				if Assets.has("textures", id) and Assets.texture(id) != null:
 					ground_tex[n] = [Assets.texture(id), Assets.texture_average(id)]
 		config["ground_textures"] = ground_tex
+		_load_stage_map(config)
 		config["wave_texture"] = Assets.texture("tex.waves") if config["detail"] and Assets.has("textures", "tex.waves") else null
 		_terrain.setup(config)
 		return
 	_orbit = OrbitBackground.new()
 	_bg_root.add_child(_orbit)
 	_orbit.setup(sim.background)
+
+
+## Reads a stage's designed map (layout numbers and the two baked images) into `config`. A stage
+## without one, or with files missing, keeps the endless rule-made ground.
+func _load_stage_map(config: Dictionary) -> void:
+	var base := String(config.get("map_base", ""))
+	if base == "" or not FileAccess.file_exists(base + ".json"):
+		return
+	if _map_cache.get("base", "") != base:
+		_map_cache = {"base": base}
+		var layout: Variant = JSON.parse_string(FileAccess.get_file_as_string(base + ".json"))
+		var ground := Image.load_from_file(base + "_ground.png")
+		var roads := Image.load_from_file(base + "_roads.png")
+		if layout is Dictionary and ground != null and roads != null and not ground.is_empty() and not roads.is_empty():
+			var width := float(layout.get("width", 144.0))
+			var length := float(layout.get("length", 3200.0))
+			_map_cache["rect"] = [-width * 0.5, float(layout.get("y_top", 160.0)) - length, width, length]
+			_map_cache["ground_img"] = ground
+			_map_cache["roads_img"] = roads
+			_map_cache["ground_tex"] = ImageTexture.create_from_image(ground)
+			_map_cache["roads_tex"] = ImageTexture.create_from_image(roads)
+		else:
+			push_warning("Stage map '%s' could not be read; using the rule-made ground" % base)
+	if _map_cache.has("rect"):
+		config["stage_map"] = _map_cache
 
 
 ## Colours the lights to suit the backdrop: lava glows up from below, creep casts a sickly green.

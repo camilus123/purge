@@ -1,5 +1,16 @@
 # Changelog
 
+## Designed maps (2026-11-29)
+- A stage can now fly over a map that was laid out as a whole instead of ground made by rules.
+  Stage 1, "Coastal Approach", has the first one: in from the sea over a harbour town, up a river
+  valley of farms and woods with a highway and country lanes, through a market town on the river,
+  to a city at the end.
+- On a map, roads are lines with a kind and a width: they curve, keep their width through
+  junctions, have rounded corners and centre lines that stop at junctions, and any road that
+  crosses water is a bridge. Towns are whole blocks with streets round them.
+- `tools/make_map.py` makes a map from a layout file (`<level>_map.json`) that can be edited by
+  hand. Stages without a map, and the endless test range, use the rules as before.
+
 ## Roads (2026-11-29)
 - Highways are straight and lie on the same grid as city streets, so inside a city a highway is
   its main avenue and every side street meets it squarely instead of being cut across.
