@@ -1,5 +1,15 @@
 # Changelog
 
+## Trees are trees (2026-11-29)
+- On a stage with a map, woods are made of separate 3D trees: broadleaf crowns and stands of
+  conifers, each with its own size, shade of green and shadow. They lean with the view as you fly
+  over, like the buildings. Their colour follows the satellite picture, as the ground's does.
+- Orchards are rows of small trees, gardens have a tree here and there, and the odd lone tree
+  stands in open grass. No tree stands on a road, in water or on a car park.
+- The ground under a wood is now its shaded floor instead of a picture of treetops.
+- Trees are part of "background detail" in the options and go when that is off. Stages without a
+  map (all but stage 1) are unchanged.
+
 ## Car parks: real shapes, smaller cars (2026-11-29)
 - Car park outlines keep their corners. They were being thinned like the outline of a wood, which
   turned small lots into ragged wedges.

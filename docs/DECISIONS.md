@@ -431,3 +431,16 @@ with a 240 cap, tick/frame alignment) before bosses arrive in Milestone 5.
   each field (farmland is mapped as large areas).
 - Extra kinds come from OSM tags: meadow and grass; orchard, vineyard and plant nursery; quarry,
   bare rock and construction; parking and other paved areas. Scrub is drawn as woods.
+
+## 2026-11-29: 3D trees (owner request)
+- One MultiMesh of up to 10,240 trees on a 2-unit grid (80 by 128 cells, the area the buildings
+  cover), streamed row by row like the buildings. One 56-triangle mesh serves both kinds: the
+  vertex shader shapes it into a broadleaf crown or a cone (`tree.gdshader`).
+- Trees are drawn unlit with the ground's own sun, so they match the ground rather than the lit
+  ships. Each has a soft oval shadow on a second MultiMesh.
+- Placement reads the map's baked images on the CPU (woods, built-up, water, roads, orchards), so
+  it needs a designed map. Rule-made stages keep painted woods; giving them trees would mean
+  repeating the shader's noise in GDScript.
+- Trees are far larger than life (a crown is about 2 units, 14 m at the map's scale, and woods are
+  planted far more thinly than real ones), in keeping with the stand-in buildings.
+- Cost measured at 3440x1440, 8x MSAA, 150% scale: 419 to 399 fps average on stage 1.

@@ -72,6 +72,8 @@ uniform bool use_relief_map = false;
 uniform sampler2D map_relief : filter_linear, repeat_disable;
 uniform float real_relief = 5.0;         // how much real slopes are exaggerated in the shading
 // More kinds of ground on the map: r mown or grazed grass, g orchard, b bare ground, a paved yard.
+// 1 when real trees stand in the woods and orchards: the ground there is then the floor beneath them.
+uniform float trees_3d = 0.0;
 uniform bool use_cover_map = false;
 uniform sampler2D map_cover : filter_linear, repeat_disable;
 // What the satellite saw, as a multiple of the average colour of that kind of ground (0.5 = equal).
@@ -309,7 +311,7 @@ void fragment() {
 		float broad_trees;
 		vec3 canopy = detail2(tex_forest, avg_forest, p, 42.0, dx, dy, broad_trees);
 		woods = forest * 2.4 * pow(canopy, vec3(1.4));
-		ht += trees * broad_trees * 2.2;
+		ht += trees * broad_trees * 2.2 * (1.0 - trees_3d);
 	}
 	// Trees stand above the grass and shade the ground on the side away from the sun.
 	float tree_shadow = smoothstep(0.55, 0.62, fbm((p - vec2(1.2, 1.7)) * 0.018 + 90.0)) * (1.0 - farm);
@@ -318,8 +320,8 @@ void fragment() {
 		tree_shadow = smoothstep(0.42, 0.58, textureLod(map_ground, suv, 0.0).r + (vnoise((p - vec2(1.2, 1.7)) * 0.16) - 0.5) * 0.3);
 	}
 	col *= 1.0 - 0.35 * clamp(tree_shadow - trees, 0.0, 1.0);
-	col = mix(col, woods, trees);
-	ht += trees * 2.6;
+	col = mix(col, woods * mix(1.0, 0.42, trees_3d), trees);
+	ht += trees * 2.6 * (1.0 - trees_3d);
 
 	// River wandering down the map.
 	// The river keeps to the right of the highway that runs along the flight path, so the two never share a bed.
@@ -351,7 +353,7 @@ void fragment() {
 		// Orchards and vineyards: rows of small trees on grass.
 		float orchard = smoothstep(0.4, 0.6, mc.g);
 		vec2 og = vec2(fract(p.x / 1.7) - 0.5, fract(p.y / 1.25 + floor(p.x / 1.7) * 0.5) - 0.5);
-		float fruit_tree = (1.0 - smoothstep(0.2, 0.36, length(og))) * orchard;
+		float fruit_tree = (1.0 - smoothstep(0.2, 0.36, length(og))) * orchard * (1.0 - trees_3d);
 		col = mix(col, forest * 1.9, fruit_tree * 0.85);
 		ht += fruit_tree * 0.9;
 		// Bare ground: quarries, rock and building sites.

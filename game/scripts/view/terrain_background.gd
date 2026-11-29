@@ -12,6 +12,10 @@ const TOP_Z := -128.0     # world z where new rows appear
 const GROUND_TEXTURES := ["grass", "soil", "forest", "sand", "concrete", "asphalt", "rock", "crust", "lava"]
 const HOUSE_ROOFS: Array[Color] = [Color(0.62, 0.3, 0.22), Color(0.5, 0.36, 0.28), Color(0.4, 0.42, 0.46), Color(0.58, 0.5, 0.4), Color(0.34, 0.32, 0.3)]
 const TIERS := 2          # boxes per building: the base and, on taller ones, a narrower upper part
+# Trees stand on a finer grid than buildings: one possible tree per cell, over the same area.
+const TREE_CELL := 2.0
+const TREE_COLS := 80
+const TREE_ROWS := 128
 
 var ground_speed_scale: float = 1.0
 var _urban_bias: float = 0.0
@@ -48,6 +52,13 @@ var _shadow_mm: MultiMesh
 # The stage's designed map, if it has one: buildings are placed from it instead of from the rules.
 var _map_ground: Image
 var _map_roads: Image
+var _map_cover: Image      # optional: orchards are read from it
+var _tree_mm: MultiMesh
+var _tree_node: MultiMeshInstance3D
+var _tree_shadow_mm: MultiMesh
+var _tree_shadow_node: MultiMeshInstance3D
+var _tree_mat: ShaderMaterial
+var _first_tree_row: int = 2147483647
 var _map_rect: Rect2
 var _shadow_node: MultiMeshInstance3D
 var _first_row: int = 2147483647
@@ -207,10 +218,180 @@ func setup(config: Dictionary) -> void:
 	_shadow_node.visible = _detail and bool(config.get("shadows", true))
 	add_child(_shadow_node)
 	var hidden := Transform3D(Basis.from_scale(Vector3.ZERO), Vector3.ZERO)
+	if _map_ground != null and _detail and bool(config.get("trees", true)):
+		_setup_trees(config, look, stage_map)
 	for i in COLS * ROWS:
 		_shadow_mm.set_instance_transform(i, hidden)
 	for i in COLS * ROWS * TIERS:
 		_mm.set_instance_transform(i, hidden)
+
+
+## Trees for a stage with a map: woods, orchards, gardens and the odd tree in the open.
+func _setup_trees(config: Dictionary, look: Dictionary, stage_map: Dictionary) -> void:
+	_map_cover = stage_map.get("cover_img")
+	_tree_mat = ShaderMaterial.new()
+	_tree_mat.shader = load("res://shaders/tree.gdshader")
+	_tree_mat.set_shader_parameter("brightness", float(look.get("brightness", 0.62)))
+	if look.has("light_tint"):
+		var lt: Array = look["light_tint"]
+		_tree_mat.set_shader_parameter("light_tint", Color(lt[0], lt[1], lt[2]))
+	_tree_mat.set_shader_parameter("map_offset", _offset)
+	_tree_mat.set_shader_parameter("map_rect", Vector4(_map_rect.position.x, _map_rect.position.y, _map_rect.size.x, _map_rect.size.y))
+	if stage_map.has("colour_tex"):
+		_tree_mat.set_shader_parameter("map_colour", stage_map["colour_tex"])
+		_tree_mat.set_shader_parameter("use_colour_map", true)
+	var mesh := _tree_mesh()
+	mesh.surface_set_material(0, _tree_mat)
+	var everywhere := AABB(Vector3(-1e6, -100, -1e6), Vector3(2e6, 200, 2e6))
+	_tree_mm = MultiMesh.new()
+	_tree_mm.transform_format = MultiMesh.TRANSFORM_3D
+	_tree_mm.use_colors = true
+	_tree_mm.mesh = mesh
+	_tree_mm.instance_count = TREE_COLS * TREE_ROWS
+	_tree_mm.custom_aabb = everywhere
+	_tree_node = MultiMeshInstance3D.new()
+	_tree_node.multimesh = _tree_mm
+	_tree_node.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+	add_child(_tree_node)
+	var quad := PlaneMesh.new()
+	quad.size = Vector2(1, 1)
+	var shadow_mat := ShaderMaterial.new()
+	shadow_mat.shader = load("res://shaders/tree_shadow.gdshader")
+	quad.material = shadow_mat
+	_tree_shadow_mm = MultiMesh.new()
+	_tree_shadow_mm.transform_format = MultiMesh.TRANSFORM_3D
+	_tree_shadow_mm.mesh = quad
+	_tree_shadow_mm.instance_count = TREE_COLS * TREE_ROWS
+	_tree_shadow_mm.custom_aabb = everywhere
+	_tree_shadow_node = MultiMeshInstance3D.new()
+	_tree_shadow_node.multimesh = _tree_shadow_mm
+	_tree_shadow_node.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+	_tree_shadow_node.visible = bool(config.get("shadows", true))
+	add_child(_tree_shadow_node)
+	var hidden := Transform3D(Basis.from_scale(Vector3.ZERO), Vector3.ZERO)
+	for i in TREE_COLS * TREE_ROWS:
+		_tree_mm.set_instance_transform(i, hidden)
+		_tree_shadow_mm.set_instance_transform(i, hidden)
+	# The ground under real trees is the shaded floor of the wood, not a picture of treetops.
+	_ground_mat.set_shader_parameter("trees_3d", 1.0)
+
+
+## A crown as rings of points round the trunk. Each point holds its direction (x, z; the length
+## varies to make the crown lumpy) and how far up it is (UV.x). tree.gdshader gives it its outline.
+func _tree_mesh() -> ArrayMesh:
+	const SIDES := 8
+	const LEVELS: Array[float] = [0.0, 0.24, 0.5, 0.78]
+	var rng := RandomNumberGenerator.new()
+	rng.seed = 41
+	var verts := PackedVector3Array()
+	var uvs := PackedVector2Array()
+	var idx := PackedInt32Array()
+	for level in LEVELS.size():
+		for sd in SIDES:
+			var a := TAU * (sd + 0.5 * (level % 2)) / SIDES
+			var reach := rng.randf_range(0.84, 1.16)
+			verts.append(Vector3(cos(a) * reach, 0.0, sin(a) * reach))
+			uvs.append(Vector2(LEVELS[level], 0.0))
+	verts.append(Vector3.ZERO)
+	uvs.append(Vector2(1.0, 0.0))
+	var top := verts.size() - 1
+	for level in LEVELS.size() - 1:
+		for sd in SIDES:
+			var a0 := level * SIDES + sd
+			var a1 := level * SIDES + (sd + 1) % SIDES
+			var b0 := a0 + SIDES
+			var b1 := a1 + SIDES
+			idx.append_array([a0, b0, a1, a1, b0, b1])
+	for sd in SIDES:
+		idx.append_array([(LEVELS.size() - 1) * SIDES + sd, top, (LEVELS.size() - 1) * SIDES + (sd + 1) % SIDES])
+	var arrays := []
+	arrays.resize(Mesh.ARRAY_MAX)
+	arrays[Mesh.ARRAY_VERTEX] = verts
+	arrays[Mesh.ARRAY_TEX_UV] = uvs
+	arrays[Mesh.ARRAY_INDEX] = idx
+	var mesh := ArrayMesh.new()
+	mesh.add_surface_from_arrays(Mesh.PRIMITIVE_TRIANGLES, arrays)
+	return mesh
+
+
+func _build_tree_row(j: int) -> void:
+	var slot := posmod(j, TREE_ROWS) * TREE_COLS
+	var hidden := Transform3D(Basis.from_scale(Vector3.ZERO), Vector3.ZERO)
+	var gw := _map_ground.get_width()
+	var gh := _map_ground.get_height()
+	for c in TREE_COLS:
+		var i := c - TREE_COLS / 2
+		var t := hidden
+		var ts := hidden
+		var gx := (i + 0.5) * TREE_CELL
+		var gz := (j + 0.5) * TREE_CELL
+		var mx := int((gx + _offset.x - _map_rect.position.x) / _map_rect.size.x * gw)
+		var my := int((gz + _offset.y - _map_rect.position.y) / _map_rect.size.y * gh)
+		if mx >= 0 and my >= 0 and mx < gw and my < gh:
+			var g := _map_ground.get_pixel(mx, my)
+			var rd := _map_roads.get_pixel(mx, my)
+			var clear_of_road := rd.r * rd.r * 16.0 > rd.g * 8.0 + 1.3
+			var orchard := false
+			var paved := false
+			if _map_cover != null:
+				var cv := _map_cover.get_pixel(mx, my)
+				orchard = cv.g > 0.5
+				paved = cv.a > 0.3 or cv.b > 0.4
+			var chance := _cell_random(i, j, 21)
+			var size := _cell_random(i, j, 22)
+			var wood := g.r > 0.5
+			var grows := false
+			var radius := 0.0
+			var height := 0.0
+			var jitter := 0.8
+			if g.a > 0.42 or not clear_of_road or paved:
+				pass
+			elif wood:
+				grows = chance > 0.06
+				radius = 0.95 + size * 0.6
+				height = 1.9 + size * 1.3 + _cell_random(i, j, 23) * 0.6
+			elif orchard:
+				# Rows of small trees, every other cell along a row so the rows read from above.
+				grows = posmod(i, 2) == 0
+				radius = 0.55 + size * 0.12
+				height = 1.1 + size * 0.3
+				jitter = 0.1
+			elif g.b > 0.25 and g.b < 0.75:
+				# Gardens: a tree here and there, clear of where the houses stand (the middle of each 8-unit plot).
+				var ox := absf(fposmod(gx, CELL) - CELL * 0.5)
+				var oz := absf(fposmod(gz, CELL) - CELL * 0.5)
+				grows = chance > 0.86 and maxf(ox, oz) > 2.9
+				radius = 0.7 + size * 0.45
+				height = 1.7 + size * 1.3
+			elif g.b <= 0.25 and g.g < 0.5:
+				grows = chance > 0.985          # a lone tree in the open, never in a ploughed field
+				radius = 0.9 + size * 0.6
+				height = 2.2 + size * 1.6
+			if grows:
+				# Conifers come in stands (and more of them the further into the hills), mixed with broadleaf.
+				var stand := sin(gx * 0.045 + 1.3) * sin(gz * 0.031 + 0.4) + sin((gx - gz) * 0.017) * 0.6
+				var conifer := wood and stand + (_cell_random(i, j, 24) - 0.5) * 0.9 > 0.35
+				var tone := 0.8 + 0.4 * _cell_random(i, j, 25)
+				var leaf := Color(0.15 * tone, 0.33 * tone, 0.09 * tone).srgb_to_linear()
+				leaf.a = 0.0
+				if conifer:
+					radius *= 0.8
+					height *= 1.3
+					leaf = Color(0.075 * tone, 0.23 * tone, 0.085 * tone).srgb_to_linear()
+					leaf.a = 1.0
+				elif _cell_random(i, j, 26) > 0.8:
+					leaf = Color(0.24 * tone, 0.35 * tone, 0.08 * tone).srgb_to_linear()
+					leaf.a = 0.0       # a yellower one now and then
+				gx += (_cell_random(i, j, 27) - 0.5) * TREE_CELL * jitter
+				gz += (_cell_random(i, j, 28) - 0.5) * TREE_CELL * jitter
+				var turn := Basis(Vector3.UP, _cell_random(i, j, 29) * TAU)
+				t = Transform3D(turn * Basis.from_scale(Vector3(radius, height, radius)), Vector3(gx, GROUND_Y, gz))
+				_tree_mm.set_instance_color(slot + c, leaf)
+				var reach := Vector2(height * 0.34, height * 0.5)
+				ts = Transform3D(Basis.from_scale(Vector3(radius * 2.1 + reach.x, 1.0, radius * 2.1 + reach.y)),
+						Vector3(gx + reach.x * 0.5, GROUND_Y + 0.06, gz + reach.y * 0.5))
+		_tree_mm.set_instance_transform(slot + c, t)
+		_tree_shadow_mm.set_instance_transform(slot + c, ts)
 
 
 ## scroll: the simulation's scroll distance.
@@ -228,6 +409,18 @@ func update(scroll: float) -> void:
 		for j in range(first, _first_row):
 			_build_row(j)
 	_first_row = first
+	if _tree_mm != null:
+		_tree_mat.set_shader_parameter("scroll", ground_scroll)
+		_tree_node.position.z = ground_scroll
+		_tree_shadow_node.position.z = ground_scroll
+		var first_t := floori((TOP_Z - ground_scroll) / TREE_CELL)
+		if _first_tree_row == 2147483647 or absi(first_t - _first_tree_row) >= TREE_ROWS:
+			for j in range(first_t, first_t + TREE_ROWS):
+				_build_tree_row(j)
+		else:
+			for j in range(first_t, _first_tree_row):
+				_build_tree_row(j)
+		_first_tree_row = first_t
 
 
 func _build_row(j: int) -> void:
