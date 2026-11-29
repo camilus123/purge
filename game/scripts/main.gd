@@ -94,6 +94,7 @@ func _ready() -> void:
 	_build_screen()
 	get_viewport().size_changed.connect(_layout)
 	Settings.changed.connect(_on_settings_changed)
+	view.boom.connect(func(volume: float, pitch: float) -> void: Sfx.play_asset("sfx.explosion", volume, pitch, 0.02))
 	UiTheme.colorblind = String(Settings.values["palette"]) == "colorblind"
 	_layout()
 	_last_usec = Time.get_ticks_usec()
@@ -937,7 +938,8 @@ func _process(delta: float) -> void:
 	var playing := mode == Mode.PLAY and not paused
 	if playing and run != null:
 		run.stats["play_time"] += delta
-	if mode == Mode.PLAY and sim.state == GameSim.STATE_CLEAR and sim.clear_time > CLEAR_DELAY:
+	# After a boss, the results wait until its wreck has finished blowing up.
+	if mode == Mode.PLAY and sim.state == GameSim.STATE_CLEAR and sim.clear_time > CLEAR_DELAY + (2.4 if sim.boss_killed else 0.0):
 		_finish_stage()
 	if mode != Mode.PLAY:
 		# Keep the scenery drifting behind the menus.
@@ -1071,6 +1073,8 @@ func _drain_events() -> void:
 				_show_damage_number(ev[o + 1], ev[o + 2], value)
 			GameSim.EV_PHASE:
 				Sfx.play_asset("sfx.boss.phase")
+			GameSim.EV_BOSS_DEATH:
+				print("Boss destroyed at %.1f s" % sim.level_time)
 			GameSim.EV_PLAYER_DEAD:
 				if run != null:
 					run.stats["deaths"] += 1

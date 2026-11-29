@@ -53,6 +53,11 @@ uniform vec3 avg_crust = vec3(0.5);
 uniform sampler2D tex_lava : source_color, filter_linear_mipmap, repeat_enable;
 uniform vec3 avg_lava = vec3(0.5);
 
+// A seamless map of sea waves (red, green = slope of the surface, blue = height), made by
+// tools/make_wave_map.py. Three copies at different sizes drift past each other.
+uniform bool use_waves = false;
+uniform sampler2D tex_waves : filter_linear_mipmap, repeat_enable;
+
 varying vec2 v_ground;
 
 float hash(vec2 p) {
@@ -137,9 +142,41 @@ float cloud_density(vec2 cp, float cover) {
 	return smoothstep(0.0, 0.14, base - (0.6 - cover * 0.2) - (1.0 - wisps) * 0.1);
 }
 
+// The sea surface at a point: xy = slope, z = height (about 0..1). `calm` flattens the long swell,
+// as happens in shallow, sheltered water.
+vec3 sea_surface(vec2 p, vec2 dx, vec2 dy, float calm) {
+	// The wind blows down and to the left of the screen; every layer runs with it at its own speed.
+	vec2 q1 = vec2(p.x * 0.88 + p.y * 0.47, -p.x * 0.47 + p.y * 0.88);
+	vec2 q1x = vec2(dx.x * 0.88 + dx.y * 0.47, -dx.x * 0.47 + dx.y * 0.88);
+	vec2 q1y = vec2(dy.x * 0.88 + dy.y * 0.47, -dy.x * 0.47 + dy.y * 0.88);
+	vec3 big = textureGrad(tex_waves, (q1 - vec2(TIME * 2.2, 0.0)) / 150.0, q1x / 150.0, q1y / 150.0).rgb;
+	vec2 q2 = vec2(p.x * 0.97 + p.y * 0.26, -p.x * 0.26 + p.y * 0.97) + 37.0;
+	vec2 q2x = vec2(dx.x * 0.97 + dx.y * 0.26, -dx.x * 0.26 + dx.y * 0.97);
+	vec2 q2y = vec2(dy.x * 0.97 + dy.y * 0.26, -dy.x * 0.26 + dy.y * 0.97);
+	vec3 mid = textureGrad(tex_waves, (q2 - vec2(TIME * 1.5, TIME * 0.2)) / 52.0, q2x / 52.0, q2y / 52.0).rgb;
+	vec2 q3 = vec2(p.x * 0.74 + p.y * 0.67, -p.x * 0.67 + p.y * 0.74) + 91.0;
+	vec2 q3x = vec2(dx.x * 0.74 + dx.y * 0.67, -dx.x * 0.67 + dx.y * 0.74);
+	vec2 q3y = vec2(dy.x * 0.74 + dy.y * 0.67, -dy.x * 0.67 + dy.y * 0.74);
+	vec3 fine = textureGrad(tex_waves, (q3 - vec2(TIME * 1.0, -TIME * 0.15)) / 19.0, q3x / 19.0, q3y / 19.0).rgb;
+	// Slopes are turned back from each layer's own direction into ground space.
+	vec2 s1 = (big.rg - 0.5) * (1.0 - calm * 0.8);
+	vec2 s2 = mid.rg - 0.5;
+	vec2 s3 = fine.rg - 0.5;
+	vec2 slope = vec2(s1.x * 0.88 - s1.y * 0.47, s1.x * 0.47 + s1.y * 0.88) * 1.0
+			+ vec2(s2.x * 0.97 - s2.y * 0.26, s2.x * 0.26 + s2.y * 0.97) * 0.8
+			+ vec2(s3.x * 0.74 - s3.y * 0.67, s3.x * 0.67 + s3.y * 0.74) * 0.55;
+	return vec3(slope, big.b * 0.5 * (1.0 - calm * 0.8) + mid.b * 0.32 + fine.b * 0.18);
+}
+
 // > 0.75 means city. Must match TerrainBackground.urban().
 float urban(vec2 p) {
 	return sin(p.x * 0.021 + 1.7) * 0.6 + sin(p.y * 0.011 + 0.4) * 0.8 + sin((p.x + p.y) * 0.007) * 0.5;
+}
+
+// Cities are made of whole blocks (32 units, streets on the lines between them). A block is built
+// up when the city value at its centre is high enough. Must match TerrainBackground.block_urban().
+float block_urban(vec2 q) {
+	return urban(floor(q / 32.0) * 32.0 + 16.0);
 }
 
 float line_mask(float coord, float period, float half_width) {
@@ -150,15 +187,19 @@ float line_mask(float coord, float period, float half_width) {
 // Detail from a tiled photo: 1.0 on average, lighter and darker where the photo is. The screen-space
 // rates of change are passed in so it can be called inside branches without mip-map artefacts.
 vec3 detail(sampler2D t, vec3 avg, vec2 p, float tile, vec2 dx, vec2 dy) {
-	return clamp(textureGrad(t, p / tile, dx / tile, dy / tile).rgb / max(avg, vec3(0.02)), vec3(0.25), vec3(3.0));
+	return clamp(textureGrad(t, p / tile, dx * 1.35 / tile, dy * 1.35 / tile).rgb / max(avg, vec3(0.02)), vec3(0.25), vec3(3.0));
 }
 
 // The same at two sizes, turned against each other, so the repeat of the tile does not show from the air.
-vec3 detail2(sampler2D t, vec3 avg, vec2 p, float tile, vec2 dx, vec2 dy) {
+// `broad` returns the brightness of the large layer alone. Relief is taken from that: shading the
+// pixel-fine layer makes the ground crawl and sparkle as it scrolls.
+vec3 detail2(sampler2D t, vec3 avg, vec2 p, float tile, vec2 dx, vec2 dy, out float broad) {
 	vec2 q = vec2(p.x * 0.8 - p.y * 0.6, p.x * 0.6 + p.y * 0.8) + 13.7;
 	vec2 qx = vec2(dx.x * 0.8 - dx.y * 0.6, dx.x * 0.6 + dx.y * 0.8);
 	vec2 qy = vec2(dy.x * 0.8 - dy.y * 0.6, dy.x * 0.6 + dy.y * 0.8);
-	return detail(t, avg, p, tile, dx, dy) * mix(vec3(1.0), detail(t, avg, q, tile * 4.3, qx, qy), 0.6);
+	vec3 big = detail(t, avg, q, tile * 4.3, qx, qy);
+	broad = dot(big, vec3(0.333));
+	return detail(t, avg, p, tile, dx, dy) * mix(vec3(1.0), big, 0.6);
 }
 
 void vertex() {
@@ -170,8 +211,13 @@ void fragment() {
 	vec2 p = v_ground;
 	vec2 dx = dFdx(p);
 	vec2 dy = dFdy(p);
-	float u = urban(p) + urban_bias;
-	float city = smoothstep(0.7, 0.8, u);
+	float u = block_urban(p) + urban_bias;
+	float city = step(0.75, u);
+	// Streets belong to a block on either side, so the last street of a city is drawn too.
+	float city_near = max(max(step(0.75, block_urban(p + vec2(2.4, 2.4)) + urban_bias), step(0.75, block_urban(p - vec2(2.4, 2.4)) + urban_bias)),
+			max(step(0.75, block_urban(p + vec2(2.4, -2.4)) + urban_bias), step(0.75, block_urban(p + vec2(-2.4, 2.4)) + urban_bias)));
+	// Outer blocks are suburbs: houses in gardens. Only the middle of a city is paved.
+	float downtown = smoothstep(0.9, 0.97, u);
 
 	// Countryside: grass with large colour drift, a patchwork of fields, dark forest patches.
 	float n = fbm(p * 0.03);
@@ -179,11 +225,12 @@ void fragment() {
 	// `ht` is the height of the ground in units, built up as each kind of ground is painted. It is
 	// only used at the end, to shade slopes facing the sun and away from it.
 	float ht = (cloud_fbm(p * 0.011 + 7.0, 3) - 0.5) * 16.0;
+	vec3 meadow = col;
 	float water_mask = 0.0;
 	if (use_tex) {
-		vec3 g = detail2(tex_grass, avg_grass, p, 34.0, dx, dy);
-		col *= g;
-		ht += lum(g) * 0.22;
+		float broad;
+		col *= detail2(tex_grass, avg_grass, p, 34.0, dx, dy, broad);
+		ht += broad * 0.5;
 	}
 	vec2 fcell = floor(p / vec2(26.0, 18.0));
 	float mainland = 1.0 - step(0.5, ocean);       // islands have no farms, highways or rivers
@@ -195,7 +242,8 @@ void fragment() {
 	vec3 fieldc = mix(field_a, field_b, hash(fcell + 3.7)) * furrow;
 	if (use_tex && farm > 0.001) {
 		// Crop rows follow each field's own direction; the soil shows through between them.
-		fieldc *= mix(vec3(1.0), detail2(tex_soil, avg_soil, p, 26.0, dx, dy), 0.8);
+		float broad_soil;
+		fieldc *= mix(vec3(1.0), detail2(tex_soil, avg_soil, p, 26.0, dx, dy, broad_soil), 0.8);
 	}
 	col = mix(col, mix(col * 0.7, fieldc, border), farm);
 	// Ploughed rows, and hedges between the fields.
@@ -203,9 +251,10 @@ void fragment() {
 	float trees = smoothstep(0.55, 0.62, fbm(p * 0.018 + 90.0)) * (1.0 - farm);
 	vec3 woods = forest * (0.7 + 0.6 * vnoise(p * 0.9));
 	if (use_tex && trees > 0.001) {
-		vec3 canopy = detail2(tex_forest, avg_forest, p, 42.0, dx, dy);
+		float broad_trees;
+		vec3 canopy = detail2(tex_forest, avg_forest, p, 42.0, dx, dy, broad_trees);
 		woods = forest * 2.4 * pow(canopy, vec3(1.4));
-		ht += trees * lum(canopy) * 1.6;
+		ht += trees * broad_trees * 2.2;
 	}
 	// Trees stand above the grass and shade the ground on the side away from the sun.
 	float tree_shadow = smoothstep(0.55, 0.62, fbm((p - vec2(1.2, 1.7)) * 0.018 + 90.0)) * (1.0 - farm);
@@ -227,20 +276,28 @@ void fragment() {
 		}
 		tarmac *= detail(tex_asphalt, avg_asphalt, p, 14.0, dx, dy);
 	}
-	col = mix(col, block, city);
+	// Suburban ground: mown gardens divided into plots, with paths.
+	vec3 garden = meadow * vec3(0.92, 1.0, 0.86);
+	if (use_tex && city > 0.5) {
+		float broad_g;
+		garden = mix(grass_a, grass_b, 0.55) * vec3(0.95, 1.05, 0.9) * detail2(tex_grass, avg_grass, p, 34.0, dx, dy, broad_g);
+	}
+	float plot = max(line_mask(p.x, 8.0, 0.14), line_mask(p.y, 8.0, 0.14));
+	garden = mix(garden, pavement * 0.75, plot * 0.55);
+	col = mix(col, mix(garden, block, downtown), city);
 	ht = mix(ht, lum(block) * 0.15, city);
 	float street_x = line_mask(p.x, 32.0, 1.3);
 	float street_y = line_mask(p.y, 32.0, 1.3);
-	float street = max(street_x, street_y) * city;
+	float street = max(street_x, street_y) * city_near;
 	// Pavements: a paler strip with a kerb on both sides of every street.
-	float walk = max(line_mask(p.x, 32.0, 2.2), line_mask(p.y, 32.0, 2.2)) * city;
+	float walk = max(line_mask(p.x, 32.0, 2.2), line_mask(p.y, 32.0, 2.2)) * city_near;
 	col = mix(col, block * 1.22, clamp(walk - street, 0.0, 1.0));
 	ht += clamp(walk - street, 0.0, 1.0) * 0.14;
 	col = mix(col, tarmac, street);
 	// Lane markings, stopping short of the crossings.
 	float mark_x = line_mask(p.x, 32.0, 0.07) * step(0.45, fract(p.y / 2.6)) * (1.0 - line_mask(p.y, 32.0, 3.0));
 	float mark_y = line_mask(p.y, 32.0, 0.07) * step(0.45, fract(p.x / 2.6)) * (1.0 - line_mask(p.x, 32.0, 3.0));
-	col = mix(col, vec3(0.75, 0.75, 0.7), max(mark_x, mark_y) * city * 0.8);
+	col = mix(col, vec3(0.75, 0.75, 0.7), max(mark_x, mark_y) * city_near * 0.8);
 
 	// Highways run everywhere, with a dashed centre line.
 	float hx = line_mask(p.x + sin(p.y * 0.006) * 12.0, 192.0, 2.2) * mainland;
@@ -332,7 +389,8 @@ void fragment() {
 				sand *= detail(tex_sand, avg_sand, p, 18.0, dx, dy);
 			}
 			if (h > 0.7) {
-				crag *= detail2(tex_rock, avg_rock, p, 30.0, dx, dy);
+				float broad_crag;
+				crag *= detail2(tex_rock, avg_rock, p, 30.0, dx, dy, broad_crag);
 			}
 		}
 		vec3 land = mix(col, crag, smoothstep(0.74, 0.79, h + (vnoise(p * 0.25) - 0.5) * 0.03));
@@ -367,24 +425,36 @@ void fragment() {
 		sea = mix(sea, vec3(0.9, 0.94, 0.94), clamp(surf * 0.45 + edge * 0.7, 0.0, 1.0) * (0.35 + 0.65 * real_beach));
 		float is_land = smoothstep(shore - 0.001, shore + 0.002, h);
 		col = mix(sea, land, is_land);
-		// Only the broad swell tilts the surface; the fine chop would turn into white speckle.
-		// (Gradient noise here: value noise has creases at its cell edges that shading would show as blocks.)
-		float swell = gnoise(p * 0.07 + vec2(TIME * 0.10, TIME * 0.06)) * 0.6 + gnoise(p * 0.19 + vec2(-TIME * 0.15, TIME * 0.11)) * 0.4;
-		ht = mix(swell * 1.6, land_ht, is_land);
-		// Wind ripples: long faint bands lying across the wind, as tone only (as relief they speckle).
-		vec2 wp = vec2(p.x * 0.8 + p.y * 0.6, -p.x * 0.6 + p.y * 0.8);
-		float ripple = vnoise(vec2(wp.x * 1.5 + TIME * 0.6, wp.y * 0.3 + swell * 2.0)) * 0.65 + vnoise(vec2(wp.x * 3.6 + TIME * 1.1, wp.y * 0.8)) * 0.35;
-		float open_water = (1.0 - is_land) * smoothstep(0.1, 0.45, depth);
-		col *= 1.0 + (ripple - 0.5) * 0.3 * open_water;
-		// A soft sheen on the tops of the swell (no sparkle: at this scale it reads as static).
-		col += vec3(0.25, 0.35, 0.42) * smoothstep(0.55, 0.8, swell) * 0.12 * open_water;
+		float open_water = (1.0 - is_land) * smoothstep(0.02, 0.3, depth);
+		if (use_waves && is_land < 0.999) {
+			// The sea as it looks from the air: its own colour in the troughs, sky on the slopes,
+			// and the backs of the waves facing the sun a little brighter. Looking straight down
+			// there is no patch of sun glitter; that only appears looking towards the sun.
+			vec3 surf_ = sea_surface(p, dx, dy, 1.0 - smoothstep(0.1, 0.6, depth));
+			vec3 wn = normalize(vec3(-surf_.x * 2.4, 1.0, -surf_.y * 2.4));
+			vec3 refl = reflect(vec3(0.0, -1.0, 0.0), wn);
+			vec3 sky = mix(vec3(0.1, 0.2, 0.38), vec3(0.42, 0.55, 0.68), pow(clamp(1.0 - refl.y, 0.0, 1.0), 1.5));
+			float fresnel = 0.03 + 0.97 * pow(1.0 - wn.y, 3.0);
+			vec3 sun_dir = normalize(vec3(-0.5, 0.72, -0.48));
+			float facing = clamp(dot(wn, sun_dir) / sun_dir.y, 0.7, 1.35);
+			vec3 wet = col * (0.8 + 0.4 * surf_.z) * facing;
+			wet = mix(wet, sky, clamp(fresnel * 1.6, 0.0, 0.28));
+			// Foam where a crest is high and steep, in open water only: a few short streaks.
+			float steep = length(surf_.xy);
+			float foam = smoothstep(0.8, 0.9, surf_.z) * smoothstep(0.3, 0.42, steep) * smoothstep(0.35, 0.8, depth);
+			wet = mix(wet, vec3(0.8, 0.86, 0.9), foam * 0.4);
+			col = mix(col, wet, open_water);
+		}
+		// The sea does its own shading above; the general relief pass treats it as level.
+		ht = mix(0.0, land_ht, is_land);
 		water_mask = 1.0 - is_land;
 	}
 
 	// Spreading corruption: creep that swallows fields, roads and city blocks alike, with glowing veins.
 	vec3 burnt = vec3(dot(col, vec3(0.33))) * vec3(0.55, 0.42, 0.34);
 	if (use_tex && scorched > 0.001) {
-		burnt *= mix(vec3(1.0), detail2(tex_rock, avg_rock, p, 40.0, dx, dy), 0.6);
+		float broad_rock;
+		burnt *= mix(vec3(1.0), detail2(tex_rock, avg_rock, p, 40.0, dx, dy, broad_rock), 0.6);
 	}
 	col = mix(col, burnt, scorched);
 	ht += scorched * lum(burnt / max(vec3(dot(col, vec3(0.33))) * vec3(0.55, 0.42, 0.34), vec3(0.02))) * 0.25 * (1.0 - water_mask);
@@ -396,7 +466,8 @@ void fragment() {
 	vein *= 0.6 + 0.4 * sin(TIME * 1.6 + cn * 20.0);
 	if (use_tex && crust > 0.5 && (creep > 0.001 || hive > 0.5)) {
 		// Cracked lava rock: the photo's glowing cracks come through as heat.
-		vec3 d = detail2(tex_crust, avg_crust, p, 56.0, dx, dy);
+		float broad_crust;
+		vec3 d = detail2(tex_crust, avg_crust, p, 56.0, dx, dy, broad_crust);
 		tissue = corruption * 1.6 * d + creep_vein * 0.22 * smoothstep(1.5, 3.0, d.r);
 	}
 	tissue = mix(tissue, creep_vein * vein_glow, vein * 0.4);
@@ -436,14 +507,14 @@ void fragment() {
 			col += vec3(1.0, 0.97, 0.9) * glint * 0.16 * water_mask;
 		}
 	}
-	if (street_light > 0.001 && city > 0.001) {
+	if (street_light > 0.001 && city_near > 0.001) {
 		// Street lamps: pools of warm light every few metres along both kerbs.
 		float sx_ = abs(abs(fract(p.x / 32.0 + 0.5) - 0.5) * 32.0 - 1.7);
 		float sy_ = abs(abs(fract(p.y / 32.0 + 0.5) - 0.5) * 32.0 - 1.7);
 		float ax = (fract(p.y / 8.0) - 0.5) * 8.0;
 		float ay = (fract(p.x / 8.0 + 0.5) - 0.5) * 8.0;
 		float lamp = exp(-(sx_ * sx_ + ax * ax) * 0.45) + exp(-(sy_ * sy_ + ay * ay) * 0.45);
-		col += vec3(1.0, 0.72, 0.4) * lamp * 0.5 * street_light * city;
+		col += vec3(1.0, 0.72, 0.4) * lamp * 0.5 * street_light * city_near;
 	}
 
 	// Broad, faint patches of light and shade drifting across the ground.

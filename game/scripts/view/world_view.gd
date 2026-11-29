@@ -74,6 +74,16 @@ var _shadow_mm: MultiMesh
 var _shadow_buf: PackedFloat32Array
 var _sun: DirectionalLight3D
 var _fill: DirectionalLight3D
+# A destroyed boss: its model stays on screen, burning and breaking up, before the final blast.
+var _wreck: Node3D
+var _wreck_t: float = 0.0
+var _wreck_next: float = 0.0
+var _wreck_pos: Vector2
+var _wreck_radius: float = 10.0
+const WRECK_TIME := 2.6
+
+## Emitted for explosions the view adds by itself (a boss breaking up), so they can be heard.
+signal boom(volume: float, pitch: float)
 var _k_pickup: PackedInt32Array
 var _pickup_mm: MultiMesh
 var _pickup_buf: PackedFloat32Array
@@ -202,6 +212,7 @@ func _build_background() -> void:
 				if Assets.has("textures", id) and Assets.texture(id) != null:
 					ground_tex[n] = [Assets.texture(id), Assets.texture_average(id)]
 		config["ground_textures"] = ground_tex
+		config["wave_texture"] = Assets.texture("tex.waves") if config["detail"] and Assets.has("textures", "tex.waves") else null
 		_terrain.setup(config)
 		return
 	_orbit = OrbitBackground.new()
@@ -383,6 +394,21 @@ func handle_event(type: int, ex: float, ey: float, value: float) -> void:
 		GameSim.EV_RESTART:
 			_fx_count = 0
 			_shake = 0.0
+			_end_wreck(false)
+		GameSim.EV_BOSS_DEATH:
+			_end_wreck(false)
+			var slot := int(value)
+			var node: Node3D = _enemy_nodes[slot]
+			if node != null:
+				# Take the model out of the enemy list but keep it on screen.
+				_enemy_nodes[slot] = null
+				_set_overlay(node, null)
+				_wreck = node
+				_wreck_t = 0.0
+				_wreck_next = 0.0
+				_wreck_pos = Vector2(ex, ey)
+				_wreck_radius = maxf(sim.enemies[slot].radius, sim.enemies[slot].type.extent)
+				_shake = 1.0
 		GameSim.EV_SPLASH:
 			_spawn_fx(_k_flash, ex, ey, 0.0, 0.0, 0.12, value * 1.6)
 			for i in 6:
@@ -490,6 +516,8 @@ func render(alpha: float, frame_dt: float, tick_dt: float, running: bool) -> voi
 			_spawn_fx(_k_trail, px + 0.95, py + 4.2, p.vx * 0.2, 55.0, 0.16, 1.0)
 
 	_render_enemies(alpha)
+	if _wreck != null:
+		_update_wreck(frame_dt if running else 0.0)
 	_draw_shadows(alpha, px, py)
 
 	var lag := (1.0 - alpha) * tick_dt if running else 0.0
@@ -551,6 +579,58 @@ func _render_enemies(alpha: float) -> void:
 		if flashing != _enemy_flash[i]:
 			_enemy_flash[i] = flashing
 			_set_overlay(node, (_flash_mat_big if e.radius > 7.0 else _flash_mat) if flashing == 1 else null)
+
+
+## A boss going down: explosions walk across the hull while it lists and sinks, then it goes up
+## in one great blast.
+func _update_wreck(dt: float) -> void:
+	_wreck_t += dt
+	var t := _wreck_t
+	_wreck_pos.y += sim.scroll_speed * 0.4 * dt
+	_wreck.position = Vector3(_wreck_pos.x + _rng.randf_range(-0.25, 0.25), -t * t * 1.6, _wreck_pos.y)
+	_wreck.rotation.z = t * 0.16
+	_wreck.rotation.x = t * 0.07
+	_wreck_next -= dt
+	if _wreck_next <= 0.0 and dt > 0.0:
+		# Faster and bigger as it goes.
+		_wreck_next = lerpf(0.16, 0.05, t / WRECK_TIME)
+		var a := _rng.randf() * TAU
+		var r := _rng.randf() * _wreck_radius
+		var size := _rng.randf_range(2.5, 5.0) + t
+		_explode(_wreck_pos.x + cos(a) * r, _wreck_pos.y + sin(a) * r * 0.8, size)
+		boom.emit(clampf(size * 0.12, 0.3, 0.8), _rng.randf_range(0.7, 1.3))
+	if t >= WRECK_TIME:
+		_end_wreck(true)
+
+
+func _end_wreck(blast: bool) -> void:
+	if _wreck == null:
+		return
+	if blast:
+		var x := _wreck_pos.x
+		var y := _wreck_pos.y
+		var r := _wreck_radius
+		_spawn_fx(_k_flash, x, y, 0.0, 0.0, 0.5, r * 9.0)
+		for k in 3:
+			_spawn_fx(_k_ring, x, y, 0.0, 0.0, 0.5 + k * 0.25, r * (2.5 + k * 2.0))
+		_explode(x, y, r * 1.5)
+		for k in 7:
+			var a := TAU * k / 7.0
+			_explode(x + cos(a) * r * 0.9, y + sin(a) * r * 0.7, r * 0.7)
+		for k in 70:
+			var a := _rng.randf() * TAU
+			var sp := _rng.randf_range(40.0, 170.0)
+			_spawn_fx(_k_spark, x, y, cos(a) * sp, sin(a) * sp, _rng.randf_range(0.5, 1.1), 1.6)
+		_shake = 1.0
+		boom.emit(1.0, 0.55)
+		boom.emit(0.8, 0.8)
+	var model: String = _wreck.get_meta("model")
+	_wreck.visible = false
+	_wreck.rotation = Vector3.ZERO
+	if not _node_pool.has(model):
+		_node_pool[model] = []
+	(_node_pool[model] as Array).append(_wreck)
+	_wreck = null
 
 
 ## Soft dark patches on the ground below the ship and every enemy (planet surfaces only).
