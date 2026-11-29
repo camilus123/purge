@@ -136,22 +136,6 @@ void fragment() {
 	// The river keeps to the right of the highway that runs along the flight path, so the two never share a bed.
 	float river_x = sin(p.y * 0.008) * 13.0 + sin(p.y * 0.021 + 2.0) * 5.0 + 36.0;
 	float rd = abs(p.x - river_x);
-	vec3 bank = vec3(0.5, 0.47, 0.33);
-	vec3 river = water * (0.85 + 0.3 * vnoise(p * 0.4 + vec2(0.0, TIME * 0.6)));
-	if (use_tex && rd < 7.5) {
-		bank *= detail(tex_sand, avg_sand, p, 22.0, dx, dy);
-		if (crust > 0.5) {
-			// A river of lava: the texture slides downstream and pulses.
-			river = water * detail(tex_lava, avg_lava, p + vec2(0.0, TIME * 1.5), 30.0, dx, dy) * (0.9 + 0.15 * sin(TIME * 1.3 + p.y * 0.1));
-		} else {
-			// Ripples moving downstream and small glints of sun.
-			float ripple = vnoise(vec2(p.x * 1.6, p.y * 0.5 + TIME * 1.2)) * 0.6 + vnoise(vec2(p.x * 3.1, p.y * 1.1 + TIME * 2.0)) * 0.4;
-			river = water * (0.75 + 0.5 * ripple) + vec3(0.5, 0.6, 0.65) * smoothstep(0.78, 0.9, ripple) * 0.35;
-			river = mix(river, river * 1.5 + vec3(0.02, 0.05, 0.05), smoothstep(3.0, 4.6, rd));   // shallows at the banks
-		}
-	}
-	col = mix(col, bank, 1.0 - smoothstep(5.0, 7.0, rd));
-	col = mix(col, river, 1.0 - smoothstep(4.0, 5.0, rd));
 
 	// City blocks: pavement with a street grid.
 	vec3 block = pavement * (0.85 + 0.25 * hash(floor(p / 8.0)));
@@ -163,8 +147,9 @@ void fragment() {
 		tarmac *= detail(tex_asphalt, avg_asphalt, p, 14.0, dx, dy);
 	}
 	col = mix(col, block, city);
-	float streets = max(line_mask(p.x, 32.0, 1.3), line_mask(p.y, 32.0, 1.3));
-	col = mix(col, tarmac, streets * city);
+	float street_x = line_mask(p.x, 32.0, 1.3);
+	float street_y = line_mask(p.y, 32.0, 1.3);
+	col = mix(col, tarmac, max(street_x, street_y) * city);
 
 	// Highways run everywhere, with a dashed centre line.
 	float hx = line_mask(p.x + sin(p.y * 0.006) * 12.0, 192.0, 2.2);
@@ -174,6 +159,66 @@ void fragment() {
 	float dash_x = line_mask(p.x + sin(p.y * 0.006) * 12.0, 192.0, 0.15) * step(0.5, fract(p.y / 6.0));
 	float dash_y = line_mask(p.y, 256.0, 0.15) * step(0.5, fract(p.x / 6.0));
 	col = mix(col, vec3(0.8, 0.75, 0.5), max(dash_x, dash_y));
+
+	// The river, drawn over fields and city alike. In the country it has sandy banks; in a city it
+	// runs between stone quays. Must match TerrainBackground.river_distance().
+	if (rd < 9.0) {
+		float in_water = 1.0 - smoothstep(4.2, 4.6, rd);
+		vec3 bank = vec3(0.5, 0.47, 0.33);
+		vec3 quay = pavement * 0.8;
+		if (use_tex) {
+			bank *= detail(tex_sand, avg_sand, p, 22.0, dx, dy);
+			quay *= detail(tex_concrete, avg_concrete, p, 12.0, dx, dy);
+		}
+		// The quay is a hard-edged wall with a pale coping stone; the country bank fades into the grass.
+		quay = mix(quay, quay * 1.5, smoothstep(5.6, 5.8, rd) * (1.0 - smoothstep(6.2, 6.4, rd)));
+		float bank_mask = mix(1.0 - smoothstep(5.0, 7.0, rd), 1.0 - smoothstep(6.3, 6.5, rd), city);
+		col = mix(col, mix(bank, quay, city), bank_mask);
+
+		vec3 river;
+		if (crust > 0.5 && use_tex) {
+			// A river of lava: the texture slides downstream and pulses.
+			river = water * detail(tex_lava, avg_lava, p + vec2(0.0, TIME * 1.5), 30.0, dx, dy) * (0.9 + 0.15 * sin(TIME * 1.3 + p.y * 0.1));
+		} else {
+			// Water: deep and dark in mid-stream, paler and greener in the shallows, with long
+			// ripples carried downstream and soft light on their crests.
+			float depth = smoothstep(4.6, 1.2, rd);
+			vec2 f1 = vec2((p.x - river_x) * 0.55, p.y * 0.16 + TIME * 0.5);
+			vec2 f2 = vec2((p.x - river_x) * 1.3 + 7.0, p.y * 0.4 + TIME * 0.95);
+			vec2 f3 = vec2((p.x - river_x) * 3.2 - 3.0, p.y * 1.0 + TIME * 1.7);
+			float w1 = vnoise(f1);
+			float w2 = vnoise(f2 + w1 * 1.5);
+			float w3 = vnoise(f3 + w2);
+			float wave = w1 * 0.5 + w2 * 0.33 + w3 * 0.17;
+			vec3 deep = water * 0.6;
+			vec3 shallow = water * 1.25 + vec3(0.02, 0.09, 0.07);
+			river = mix(shallow, deep, depth) * (0.8 + 0.45 * wave);
+			// Sky light on the wave crests: broad and faint, with a few sharper sparkles.
+			river += vec3(0.35, 0.45, 0.55) * smoothstep(0.55, 0.85, wave) * 0.16;
+			river += vec3(0.9, 0.95, 1.0) * smoothstep(0.82, 0.88, w3 * 0.6 + w2 * 0.4) * 0.14 * depth;
+			// A thin line of foam and wet sand where water meets the bank.
+			float lap = smoothstep(3.7, 4.4, rd + (w2 - 0.5) * 0.7);
+			river = mix(river, river * 1.3 + vec3(0.18, 0.2, 0.2), lap * 0.55);
+		}
+		col = mix(col, river, in_water);
+
+		// Bridges: every highway, and about one city street in three. Other streets stop at the quay.
+		float street_row = floor(p.y / 32.0 + 0.5);
+		float has_bridge = step(0.62, hash(vec2(street_row, 7.0)));
+		float deck = max(hy, line_mask(p.y, 32.0, 1.5) * has_bridge * city);
+		float span = 1.0 - smoothstep(6.6, 6.9, rd);
+		if (deck * span > 0.001) {
+			float lane = max(line_mask(p.y, 256.0, 2.2), line_mask(p.y, 32.0, 1.5) * has_bridge * city);
+			float kerb = max(line_mask(p.y, 256.0, 2.2) - line_mask(p.y, 256.0, 1.8), (line_mask(p.y, 32.0, 1.5) - line_mask(p.y, 32.0, 1.15)) * has_bridge * city);
+			vec3 bridge = mix(tarmac * 0.95, vec3(0.62, 0.62, 0.6), clamp(kerb, 0.0, 1.0));
+			bridge = mix(bridge, vec3(0.8, 0.75, 0.5), dash_y);
+			col = mix(col, bridge, lane * span);
+		}
+		// The shadow a bridge throws on the water beside it.
+		float sh_main = line_mask(p.y - 2.6, 256.0, 2.2);
+		float sh_street = line_mask(p.y - 1.9, 32.0, 1.5) * has_bridge * city;
+		col *= 1.0 - 0.4 * max(sh_main, sh_street) * in_water * (1.0 - deck);
+	}
 
 	// Open sea: only the high ground stays above water, ringed by sand.
 	if (ocean > 0.5) {
