@@ -19,6 +19,7 @@ uniform sampler2D cloud_map : source_color, filter_linear_mipmap, repeat_enable;
 uniform bool use_night_map = false;
 uniform sampler2D night_map : source_color, filter_linear_mipmap, repeat_enable;
 uniform float map_brightness = 1.0;
+uniform float cloud_threshold = 0.35;   // cloud map values below this are clear sky
 
 varying vec3 v_obj;
 varying vec3 v_world_n;
@@ -94,7 +95,8 @@ void fragment() {
 		}
 	}
 	if (use_cloud_map) {
-		clouds = globe_sample(cloud_map, globe_uv(rot_y(p, cloud_shift))).r;
+		// Thin haze in the map is dropped so the land stays visible between the cloud banks.
+		clouds = smoothstep(cloud_threshold, 1.0, globe_sample(cloud_map, globe_uv(rot_y(p, cloud_shift))).r);
 	}
 	surface = mix(surface, vec3(0.85), clouds * (use_cloud_map ? 0.9 : 0.6));
 

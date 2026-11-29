@@ -1,5 +1,9 @@
 # Changelog
 
+## Sharper clouds (2026-11-29)
+- The planet's cloud layer is now an 8192x4096 map (Solar System Scope, CC BY 4.0, via Wikimedia
+  Commons). `planet_cloud_threshold` in a level's background sets how much thin haze is dropped.
+
 ## Sharper Earth (2026-11-29)
 - The planet's surface map is now 8192x4096 (from NASA's 21600x10800 original), about one image
   pixel per screen pixel at 1440p with 150% render scale.

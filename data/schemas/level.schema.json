@@ -82,6 +82,11 @@
         },
         "planet_longitude": {
           "type": "number"
+        },
+        "planet_cloud_threshold": {
+          "type": "number",
+          "minimum": 0,
+          "maximum": 0.99
         }
       },
       "required": [
