@@ -1,5 +1,11 @@
 # Changelog
 
+## Climb-out: a hard pull to vertical (2026-11-29)
+- At the end of stage 1 the ship now pitches up through almost a right angle in the first half of
+  the climb, flame streaming behind it, until it is seen from the front; then it comes straight
+  towards the camera and the view whites out. Once it stands on its tail the flame is behind the
+  hull, so only a glow round the ship shows.
+
 ## Climb-out: visible pitch and a growing flame (2026-11-29)
 - The engine flame used to grow underneath the ship, where it could not be seen. It now trails
   behind the engines and grows to several ship lengths, with a glare at the nozzles and fire and
