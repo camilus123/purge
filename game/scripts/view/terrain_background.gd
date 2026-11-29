@@ -40,6 +40,7 @@ var _offset: Vector2 = Vector2.ZERO   # where on the endless map this level flie
 
 var _ground_mat: ShaderMaterial
 var _mm: MultiMesh
+var _ocean: bool = false   # open sea: there is no river to keep clear of
 var _detail: bool = true    # false = no 3D buildings and no clouds (options)
 var _mm_node: MultiMeshInstance3D
 var _first_row: int = 2147483647
@@ -62,6 +63,12 @@ static func on_highway(x: float, z: float) -> bool:
 	if absf(hx - roundf(hx / 192.0) * 192.0) < clear:
 		return true
 	return absf(z - roundf(z / 256.0) * 256.0) < clear
+
+
+## Distance from the centre line of the river at ground position (x, z); the water is about 4.5
+## wide each side and the quay wall ends at 6.5. Must match river_x in terrain.gdshader.
+static func river_distance(x: float, z: float) -> float:
+	return absf(x - (sin(z * 0.008) * 13.0 + sin(z * 0.021 + 2.0) * 5.0 + 36.0))
 
 
 static func _cell_random(i: int, j: int, salt: int) -> float:
@@ -92,6 +99,7 @@ func setup(config: Dictionary) -> void:
 		if config.has(key):
 			look[key] = config[key]
 	_urban_bias = look.get("urban_bias", 0.0)
+	_ocean = float(look.get("ocean", 0.0)) > 0.5
 	if look.has("cloud_color"):
 		var cc: Array = look["cloud_color"]
 		_ground_mat.set_shader_parameter("cloud_color", Color(cc[0], cc[1], cc[2]))
@@ -178,7 +186,8 @@ func _build_row(j: int) -> void:
 		var t := Transform3D(Basis.from_scale(Vector3.ZERO), Vector3.ZERO)
 		var t2 := t
 		var k := slot + c * TIERS
-		if u > 0.78 and _cell_random(i, j + int(_offset.y), 1) > 0.18 and not on_highway(gx + _offset.x, gz + _offset.y):
+		if u > 0.78 and _cell_random(i, j + int(_offset.y), 1) > 0.18 and not on_highway(gx + _offset.x, gz + _offset.y) \
+				and (_ocean or river_distance(gx + _offset.x, gz + _offset.y) > 6.5 + 3.4):
 			# Taller towards the centre of a city.
 			var height := 2.5 + _cell_random(i, j, 2) * 5.0 + maxf(0.0, u - 0.95) * 22.0 * _cell_random(i, j, 3)
 			# Footprints stay clear of the streets on either side of the 8-unit cell.

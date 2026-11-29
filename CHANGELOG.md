@@ -1,5 +1,13 @@
 # Changelog
 
+## River, water and asteroid fixes (2026-11-29)
+- The river now runs through cities between stone quays instead of vanishing under them. Every
+  highway and about one city street in three crosses it on a bridge; no buildings stand in it.
+- Water has depth (dark mid-stream, pale shallows), long ripples carried downstream, soft light on
+  the crests and foam at the banks.
+- Asteroids no longer pass through the planet (they stay above its surface).
+- Asteroid shapes are rounder: broad lumps with a few flattened faces and shallow craters.
+
 ## Ground textures (2026-11-29)
 - The ground takes its detail from photo textures (grass, soil, tree canopy, sand, concrete,
   asphalt, rock, lava crust, lava; CC0 from ambientCG), mixed at two sizes so the tiling does not
