@@ -62,10 +62,11 @@ uniform sampler2D tex_waves : filter_linear_mipmap, repeat_enable;
 // for where woods, farms, towns, water and roads are; everything else is drawn the same way.
 // map_ground: r woods, g farmland, b built-up (0.5 suburb, 1 centre), a water (0.5 = shore, 1/32 per unit).
 // map_roads: r = sqrt(distance to the nearest road centre / 16), g its half width (1/8 per unit),
-//            b centre-line dashes, a kind (0 lane, 0.5 street, 1 highway).
+//            b centre-line dashes, a kind (0 lane, 0.25 railway, 0.5 street, 1 highway).
 uniform bool use_map = false;
 uniform sampler2D map_ground : filter_linear, repeat_disable;
 uniform sampler2D map_roads : filter_linear, repeat_disable;
+uniform sampler2D map_over : filter_linear, repeat_disable;     // bridges: same values as map_roads, drawn on top
 uniform vec4 map_rect = vec4(-72.0, -3040.0, 144.0, 3200.0);    // x min, y min, width, length
 
 varying vec2 v_ground;
@@ -227,11 +228,13 @@ void fragment() {
 	bool mapped = use_map && p.y > map_rect.y + 0.5 && p.y < map_rect.y + map_rect.w - 0.5;
 	vec4 mg = vec4(0.0);
 	vec4 mr = vec4(1.0, 0.0, 0.0, 0.0);
+	vec4 mo = vec4(1.0, 0.0, 0.0, 0.0);
 	float rules = 1.0;
 	if (mapped) {
 		vec2 muv = clamp((p - map_rect.xy) / map_rect.zw, vec2(0.001), vec2(0.999));
 		mg = textureLod(map_ground, muv, 0.0);
 		mr = textureLod(map_roads, muv, 0.0);
+		mo = textureLod(map_over, muv, 0.0);
 		rules = 0.0;
 	}
 	float u = block_urban(p) + urban_bias;
@@ -468,34 +471,59 @@ void fragment() {
 	}
 
 	if (mapped) {
-		float r_dist = mr.r * mr.r * 16.0;
-		float r_half = mr.g * 8.0;
-		float r_kind = mr.a;
-		if (r_dist < r_half + 3.0) {
+		// Two layers: roads and railways on the ground, then bridges above them.
+		for (int layer = 0; layer < 2; layer++) {
+			vec4 r = layer == 0 ? mr : mo;
+			float r_dist = r.r * r.r * 16.0;
+			float r_half = r.g * 8.0;
+			float r_kind = r.a;
+			if (r_dist > r_half + 3.0) {
+				continue;
+			}
+			bool is_rail = r_kind > 0.12 && r_kind < 0.37;
+			bool is_lane = r_kind <= 0.12;
+			bool is_highway = r_kind > 0.75;
 			float on_road = 1.0 - smoothstep(r_half - 0.12, r_half + 0.12, r_dist);
+			// A wide river under a ground-level road is treated as a bridge too (the map does not always
+			// say so). A stream that narrow just runs through a pipe under the road.
 			float over_water = smoothstep(0.5, 0.52, mg.a);
+			float raised = layer == 1 ? 1.0 : over_water;
 			// Pavements beside streets and avenues in built-up blocks.
-			float paved = (1.0 - smoothstep(r_half + 0.8, r_half + 1.0, r_dist)) * city * step(0.25, r_kind) * (1.0 - over_water);
+			float paved = (1.0 - smoothstep(r_half + 0.8, r_half + 1.0, r_dist)) * city * step(0.37, r_kind) * (1.0 - raised);
 			col = mix(col, block * 1.22, paved * (1.0 - on_road));
 			ht += paved * (1.0 - on_road) * 0.14;
-			// A bridge is a little wider than its road, with pale parapets, and shades the water.
-			float deck = (1.0 - smoothstep(r_half + 0.3, r_half + 0.5, r_dist)) * over_water;
-			float bridge_shadow = (1.0 - smoothstep(r_half + 0.4, r_half + 2.4, length(vec2(r_dist, 0.0)))) * over_water * (1.0 - deck);
-			col *= 1.0 - 0.3 * bridge_shadow;
-			col = mix(col, vec3(0.6, 0.6, 0.58), deck);
-			// Minor roads are plain tarmac, a touch paler and worn, with no markings.
-			vec3 surface = r_kind < 0.25 ? tarmac * 1.12 + vec3(0.012, 0.01, 0.006) : tarmac * (r_kind > 0.75 ? 0.9 : 1.0);
+			// A bridge: its shadow falls on whatever is below, and it has a deck wider than the road
+			// with pale parapets along both edges.
+			float deck = (1.0 - smoothstep(r_half + 0.3, r_half + 0.5, r_dist)) * raised;
+			float bridge_shadow = (1.0 - smoothstep(r_half + 0.4, r_half + 2.2, r_dist)) * raised * (1.0 - deck);
+			col *= 1.0 - 0.32 * bridge_shadow;
+			col = mix(col, vec3(0.62, 0.62, 0.6), deck);
+			vec3 surface = tarmac * (is_highway ? 0.9 : 1.0);
+			if (is_lane) {
+				// Minor roads are plain tarmac, a touch paler and worn, with no markings.
+				surface = tarmac * 1.12 + vec3(0.012, 0.01, 0.006);
+			}
+			if (is_rail) {
+				// A railway: a bed of grey-brown stone, sleepers across it, and two rails.
+				float grit = vnoise(p * 3.0);
+				surface = vec3(0.36, 0.33, 0.3) * (0.8 + 0.4 * grit);
+				float sleeper = step(0.55, fract((p.x + p.y) * 0.9)) * (1.0 - smoothstep(0.4, 0.5, r_dist));
+				surface = mix(surface, vec3(0.2, 0.16, 0.13), sleeper * 0.5);
+				float rail = smoothstep(0.2, 0.25, r_dist) * (1.0 - smoothstep(0.3, 0.35, r_dist));
+				surface = mix(surface, vec3(0.55, 0.56, 0.6), rail);
+			}
 			// A narrow grass verge, slightly worn, either side of a road in open country.
-			float verge = (1.0 - smoothstep(r_half + 0.25, r_half + 0.7, r_dist)) * (1.0 - city) * (1.0 - over_water);
+			float verge = (1.0 - smoothstep(r_half + 0.25, r_half + 0.7, r_dist)) * (1.0 - city) * (1.0 - raised);
 			col = mix(col, col * vec3(0.86, 0.84, 0.74), verge * (1.0 - on_road) * 0.6);
 			col = mix(col, surface, on_road);
 			// Edge lines on highways; centre-line dashes on highways and streets.
-			float edge_line = smoothstep(r_half - 0.42, r_half - 0.3, r_dist) * (1.0 - smoothstep(r_half - 0.22, r_half - 0.1, r_dist)) * step(0.75, r_kind);
+			float edge_line = smoothstep(r_half - 0.42, r_half - 0.3, r_dist) * (1.0 - smoothstep(r_half - 0.22, r_half - 0.1, r_dist)) * float(is_highway);
 			col = mix(col, vec3(0.6, 0.6, 0.57), edge_line * 0.6);
 			// (A stored distance cannot quite reach zero on the line itself, so the lines are not hair-thin.)
-			float centre = 1.0 - smoothstep(r_kind > 0.75 ? 0.17 : 0.14, r_kind > 0.75 ? 0.26 : 0.2, r_dist);
-			col = mix(col, r_kind > 0.75 ? vec3(0.8, 0.75, 0.5) : vec3(0.75, 0.75, 0.7), centre * smoothstep(0.4, 0.6, mr.b) * (r_kind > 0.75 ? 1.0 : 0.8));
-			ht = mix(ht, mix(0.3, 0.9, over_water), max(on_road, deck));
+			float centre = 1.0 - smoothstep(is_highway ? 0.17 : 0.14, is_highway ? 0.26 : 0.2, r_dist);
+			float marked = (is_rail || is_lane) ? 0.0 : 1.0;
+			col = mix(col, is_highway ? vec3(0.8, 0.75, 0.5) : vec3(0.75, 0.75, 0.7), centre * smoothstep(0.4, 0.6, r.b) * (is_highway ? 1.0 : 0.8) * marked);
+			ht = mix(ht, mix(0.3, 1.6, raised), max(on_road, deck));
 			water_mask *= 1.0 - max(on_road, deck);
 		}
 	}

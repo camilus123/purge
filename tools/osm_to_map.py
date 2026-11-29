@@ -144,13 +144,14 @@ def main(recipe_name):
     around = "(around:%d,%s)" % (int(half_reach + 300), line)
     q = "[out:json][timeout:240];(" \
         'way["highway"~"^(motorway|trunk|primary|secondary|tertiary|unclassified|residential|living_street|motorway_link|trunk_link|primary_link|secondary_link)$"]%s;' \
+        'way["railway"="rail"]%s;' \
         'way["waterway"~"^(river|stream|canal)$"]%s;' \
         'way["natural"~"^(water|wood)$"]%s;' \
         'way["landuse"~"^(forest|residential|industrial|commercial|retail|farmland|meadow|orchard)$"]%s;' \
         'relation["natural"~"^(water|wood)$"]%s;' \
         'relation["landuse"~"^(forest|residential|industrial|commercial|retail|farmland|meadow)$"]%s;' \
-        ");out geom;" % ((around,) * 6)
-    data = overpass(q, recipe_name + "_corridor")
+        ");out geom;" % ((around,) * 7)
+    data = overpass(q, recipe_name + "_corridor_v2")
 
     def to_strip(geometry, simplify=1.2):
         """A way's points in strip units, dropping it if it is entirely out of reach."""
@@ -177,7 +178,15 @@ def main(recipe_name):
         for geom in rings:
             if len(geom) < 2:
                 continue
-            if el["type"] == "way" and "highway" in tags:
+            if el["type"] == "way" and tags.get("tunnel", "no") not in ("no", "culvert") and ("highway" in tags or "railway" in tags):
+                continue                                   # underground: not seen from the air
+            # A bridge is drawn above whatever it crosses, with no junction.
+            bridge = tags.get("bridge", "no") != "no"
+            if el["type"] == "way" and tags.get("railway") == "rail":
+                line_pts = to_strip(geom)
+                if line_pts is not None:
+                    roads.append({"type": "rail", "points": line_pts, **({"bridge": True} if bridge else {})})
+            elif el["type"] == "way" and "highway" in tags:
                 kind = ROAD_KIND.get(tags["highway"])
                 if kind is None:
                     continue
@@ -187,11 +196,11 @@ def main(recipe_name):
                     line_pts = to_strip(geom)
                     if line_pts is None or line_pts[-1][1] > line_pts[0][1]:
                         continue
-                    roads.append({"type": kind, "points": line_pts})
+                    roads.append({"type": kind, "points": line_pts, **({"bridge": True} if bridge else {})})
                     continue
                 line_pts = to_strip(geom)
                 if line_pts is not None:
-                    roads.append({"type": kind, "points": line_pts})
+                    roads.append({"type": kind, "points": line_pts, **({"bridge": True} if bridge else {})})
             elif el["type"] == "way" and "waterway" in tags:
                 line_pts = to_strip(geom)
                 if line_pts is not None:

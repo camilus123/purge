@@ -1,5 +1,14 @@
 # Changelog
 
+## Real bridges, railway support, "Domžale Approach" (2026-11-29)
+- Stage 1 is now called "Domžale Approach".
+- Bridges come from the map data and are drawn above whatever they cross, with a deck, parapets
+  and a shadow: the motorway over local roads and rivers, and local roads over the motorway. What
+  passes underneath is no longer drawn as a junction. A wide river under a road still gets a
+  bridge even where the data does not mark one; a narrow stream runs through a pipe under the road.
+- Railways can be drawn (a stone bed, sleepers and two rails). None lies within stage 1's strip.
+- Roads and railways in tunnels are left out.
+
 ## A stage always starts at the start of its map (2026-11-29)
 - The ground's position was never reset: it kept counting through the menus and from one stage
   to the next. On endless ground nobody could tell, but on a map it meant a stage began somewhere

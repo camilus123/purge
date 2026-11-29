@@ -152,6 +152,7 @@ func setup(config: Dictionary) -> void:
 		_ground_mat.set_shader_parameter("use_map", true)
 		_ground_mat.set_shader_parameter("map_ground", stage_map["ground_tex"])
 		_ground_mat.set_shader_parameter("map_roads", stage_map["roads_tex"])
+		_ground_mat.set_shader_parameter("map_over", stage_map["over_tex"])
 		_ground_mat.set_shader_parameter("map_rect", Vector4(r[0], r[1], r[2], r[3]))
 	if config.get("wave_texture") != null:
 		_ground_mat.set_shader_parameter("tex_waves", config["wave_texture"])

@@ -241,7 +241,9 @@ python tools\make_map.py data\levelsrontier\level_01_map.json
 
 The layout file lists the `sea` (polygons), `rivers` (a line of points with a half width at each),
 `towns` (a centre, a radius across and along, and how much of it is the built-up centre) and
-`roads` (each a `type` of `highway`, `street` or `lane` and a line of points). Streets round town
+`roads` (each a `type` of `highway`, `street` or `lane` and a line of points). A road
+can also be of type `rail`, and any road with `"bridge": true` is drawn above the others (it
+goes into a third image, `<level>_map_over.png`). Streets round town
 blocks are added for you. `x` runs from -72 to 72; `y` starts at `y_top` (just behind the start of
 the stage) and decreases as the ship flies on, about 25 to 35 units a second. `woods` and `farms`
 set how much of the rest is covered and how big the patches are. The tool needs Python with numpy,
