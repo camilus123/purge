@@ -299,19 +299,48 @@ void fragment() {
 	float mark_y = line_mask(p.y, 32.0, 0.07) * step(0.45, fract(p.x / 2.6)) * (1.0 - line_mask(p.x, 32.0, 3.0));
 	col = mix(col, vec3(0.75, 0.75, 0.7), max(mark_x, mark_y) * city_near * 0.8);
 
-	// Highways run everywhere, with a dashed centre line.
-	float hx = line_mask(p.x + sin(p.y * 0.006) * 12.0, 192.0, 2.2) * mainland;
+	// Country lanes: narrow roads on some of the same grid lines the city streets use, so a street
+	// that leaves a city carries on across the fields instead of stopping at the last house.
+	float lane_col_x = step(0.6, hash(vec2(floor(p.x / 32.0 + 0.5), 3.0)));
+	float lane_row_y = step(0.6, hash(vec2(floor(p.y / 32.0 + 0.5), 5.0)));
+	float lanes = max(line_mask(p.x, 32.0, 0.85) * lane_col_x, line_mask(p.y, 32.0, 0.85) * lane_row_y) * mainland * (1.0 - city_near);
+	col = mix(col, mix(tarmac, vec3(0.4, 0.37, 0.31), 0.45), lanes);
+	ht = mix(ht, 0.15, lanes);
+
+	// Highways run straight along grid lines too (every sixth line across, every eighth along), so
+	// inside a city a highway is simply its widest avenue and every street meets it squarely.
+	float hx = line_mask(p.x, 192.0, 2.2) * mainland;
 	float hy = line_mask(p.y, 256.0, 2.2) * mainland;
-	float highway = max(hx, hy);
+	// Where two highways cross there is a roundabout. Must match TerrainBackground.on_highway().
+	vec2 hub = vec2(round(p.x / 192.0) * 192.0, round(p.y / 256.0) * 256.0);
+	float hub_r = mix(1000.0, length(p - hub), mainland);
+	float ring_road = 1.0 - smoothstep(7.5, 7.8, hub_r);
+	float highway = max(max(hx, hy), ring_road);
 	col = mix(col, tarmac * 0.9, highway);
-	// Highways run on a low embankment with a pale shoulder line.
-	float shoulder = max(line_mask(p.x + sin(p.y * 0.006) * 12.0, 192.0, 2.2) - line_mask(p.x + sin(p.y * 0.006) * 12.0, 192.0, 1.95),
-			line_mask(p.y, 256.0, 2.2) - line_mask(p.y, 256.0, 1.95)) * mainland;
-	col = mix(col, vec3(0.6, 0.6, 0.57), clamp(shoulder, 0.0, 1.0) * 0.6);
 	ht = mix(ht, 0.5, highway);
-	float dash_x = line_mask(p.x + sin(p.y * 0.006) * 12.0, 192.0, 0.15) * step(0.5, fract(p.y / 6.0)) * mainland;
-	float dash_y = line_mask(p.y, 256.0, 0.15) * step(0.5, fract(p.x / 6.0)) * mainland;
+	// Pale edge lines, which stop where the roundabout begins.
+	float outside_hub = smoothstep(8.2, 8.6, hub_r);
+	float shoulder = max(line_mask(p.x, 192.0, 2.2) - line_mask(p.x, 192.0, 1.95), line_mask(p.y, 256.0, 2.2) - line_mask(p.y, 256.0, 1.95)) * mainland;
+	col = mix(col, vec3(0.6, 0.6, 0.57), clamp(shoulder, 0.0, 1.0) * 0.6 * outside_hub);
+	// Centre lines are broken wherever another road crosses: side streets, lanes and the roundabout.
+	float cross_rows = line_mask(p.y, 32.0, 2.8) * max(city_near, lane_row_y);
+	float cross_cols = line_mask(p.x, 32.0, 2.8) * max(city_near, lane_col_x);
+	float dash_x = line_mask(p.x, 192.0, 0.15) * step(0.5, fract(p.y / 6.0)) * mainland * outside_hub * (1.0 - cross_rows);
+	float dash_y = line_mask(p.y, 256.0, 0.15) * step(0.5, fract(p.x / 6.0)) * mainland * outside_hub * (1.0 - cross_cols);
 	col = mix(col, vec3(0.8, 0.75, 0.5), max(dash_x, dash_y));
+	if (hub_r < 9.0) {
+		// The roundabout: a planted island with a kerb, a lane line round the ring, an outer edge line.
+		float island = 1.0 - smoothstep(3.3, 3.5, hub_r);
+		vec3 planted = meadow * mix(1.0, 0.55, 1.0 - smoothstep(1.2, 1.9, hub_r));
+		col = mix(col, planted, island);
+		col = mix(col, vec3(0.7, 0.7, 0.66), (1.0 - smoothstep(0.0, 0.18, abs(hub_r - 3.5))) * 0.9);
+		float ang = atan(p.y - hub.y, p.x - hub.x);
+		col = mix(col, vec3(0.8, 0.75, 0.5), (1.0 - smoothstep(0.0, 0.1, abs(hub_r - 5.5))) * step(0.5, fract(ang * 3.5)) * 0.8);
+		// The outer edge is open where the four roads join.
+		float joins = max(step(abs(p.x - hub.x), 2.4), step(abs(p.y - hub.y), 2.4));
+		col = mix(col, vec3(0.6, 0.6, 0.57), (1.0 - smoothstep(0.0, 0.14, abs(hub_r - 7.5))) * (1.0 - joins) * 0.7);
+		ht = mix(ht, 1.0, island);
+	}
 
 	// The river, drawn over fields and city alike. In the country it has sandy banks; in a city it
 	// runs between stone quays. Must match TerrainBackground.river_distance().
@@ -359,19 +388,20 @@ void fragment() {
 
 		// Bridges: every highway, and about one city street in three. Other streets stop at the quay.
 		float street_row = floor(p.y / 32.0 + 0.5);
-		float has_bridge = step(0.62, hash(vec2(street_row, 7.0)));
-		float deck = max(hy, line_mask(p.y, 32.0, 1.5) * has_bridge * city);
+		// (Outside a city every country lane that reaches the river crosses it.)
+		float has_bridge = max(step(0.62, hash(vec2(street_row, 7.0))) * city, lane_row_y * (1.0 - city));
+		float deck = max(hy, line_mask(p.y, 32.0, 1.5) * has_bridge);
 		float span = 1.0 - smoothstep(6.6, 6.9, rd);
 		if (deck * span > 0.001) {
-			float lane = max(line_mask(p.y, 256.0, 2.2), line_mask(p.y, 32.0, 1.5) * has_bridge * city);
-			float kerb = max(line_mask(p.y, 256.0, 2.2) - line_mask(p.y, 256.0, 1.8), (line_mask(p.y, 32.0, 1.5) - line_mask(p.y, 32.0, 1.15)) * has_bridge * city);
+			float lane = max(line_mask(p.y, 256.0, 2.2), line_mask(p.y, 32.0, 1.5) * has_bridge);
+			float kerb = max(line_mask(p.y, 256.0, 2.2) - line_mask(p.y, 256.0, 1.8), (line_mask(p.y, 32.0, 1.5) - line_mask(p.y, 32.0, 1.15)) * has_bridge);
 			vec3 bridge = mix(tarmac * 0.95, vec3(0.62, 0.62, 0.6), clamp(kerb, 0.0, 1.0));
 			bridge = mix(bridge, vec3(0.8, 0.75, 0.5), dash_y);
 			col = mix(col, bridge, lane * span);
 		}
 		// The shadow a bridge throws on the water beside it.
 		float sh_main = line_mask(p.y - 2.6, 256.0, 2.2);
-		float sh_street = line_mask(p.y - 1.9, 32.0, 1.5) * has_bridge * city;
+		float sh_street = line_mask(p.y - 1.9, 32.0, 1.5) * has_bridge;
 		col *= 1.0 - 0.4 * max(sh_main, sh_street) * in_water * (1.0 - deck);
 	}
 
