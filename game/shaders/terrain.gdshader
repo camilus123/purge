@@ -387,14 +387,26 @@ void fragment() {
 	if (mapped && use_cover_map) {
 		// Paved yards and car parks: tarmac with rows of bays.
 		float yard = smoothstep(0.4, 0.6, mc.a);
-		float bay_row = step(abs(fract(p.y / 5.2) - 0.5), 0.34);
-		float bay_line = (1.0 - smoothstep(0.03, 0.08, abs(fract(p.x / 1.15) - 0.5) - 0.42 + 0.42)) * bay_row;
+		// Two rows of bays back to back, then an aisle, repeating. Edges are softened by the size
+		// of a pixel so the small marks do not flicker as the ground scrolls.
+		float aa = max(length(dx), length(dy));
+		float rp = fract(p.y / 3.2) * 3.2;
+		float in_rows = 1.0 - smoothstep(2.2 - aa, 2.2 + aa, rp);
+		float second = step(1.1, rp);
+		float ry = (rp - second * 1.1) / 1.1;                    // 0..1 from one end of a bay to the other
+		float bx = abs(fract(p.x / 0.6) - 0.5);
 		vec3 lot = tarmac * 1.25;
-		lot = mix(lot, vec3(0.7, 0.7, 0.66), step(0.46, abs(fract(p.x / 1.15) - 0.5)) * bay_row * 0.45);
-		// A scatter of parked cars: small coloured blocks in some of the bays.
-		vec2 bay = vec2(floor(p.x / 1.15), floor(p.y / 5.2));
-		float car = step(0.55, hash(bay)) * bay_row * step(abs(fract(p.x / 1.15) - 0.5), 0.3) * step(abs(fract(p.y / 5.2) - 0.5), 0.26);
-		lot = mix(lot, mix(vec3(0.5, 0.52, 0.56), vec3(0.6, 0.2, 0.16), step(0.8, hash(bay + 3.0))) * (0.6 + 0.6 * hash(bay + 9.0)), car * 0.9);
+		float bay_line = max(smoothstep(0.44 - aa, 0.44 + aa, bx), 1.0 - smoothstep(0.04, 0.04 + aa * 1.5, abs(rp - 1.1))) * in_rows;
+		lot = mix(lot, vec3(0.72, 0.72, 0.68), bay_line * 0.4);
+		// Parked cars in most of the bays, in the usual colours, with a darker windscreen band.
+		vec2 bay = vec2(floor(p.x / 0.6), floor(p.y / 3.2) * 2.0 + second);
+		float car = step(0.38, hash(bay)) * in_rows
+				* (1.0 - smoothstep(0.33 - aa, 0.33 + aa, bx * 1.0)) * (1.0 - smoothstep(0.4 - aa, 0.4 + aa, abs(ry - 0.5)));
+		float pick = hash(bay + 3.0);
+		vec3 paint = pick < 0.3 ? vec3(0.82, 0.83, 0.82) : (pick < 0.55 ? vec3(0.5, 0.52, 0.56)
+				: (pick < 0.75 ? vec3(0.13, 0.14, 0.17) : (pick < 0.88 ? vec3(0.6, 0.17, 0.14) : vec3(0.16, 0.27, 0.5))));
+		paint *= 1.0 - 0.45 * step(abs(ry - 0.42), 0.13) * step(bx, 0.25);
+		lot = mix(lot, paint, car * 0.92);
 		col = mix(col, lot, yard);
 		ht = mix(ht, 0.1 + car * 0.25, yard);
 	}

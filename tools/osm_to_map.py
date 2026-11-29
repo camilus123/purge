@@ -265,10 +265,11 @@ def main(recipe_name):
                     hw = {"river": 2.0, "canal": 0.5, "stream": 0.35}[tags["waterway"]]
                     rivers.append({"points": line_pts, "half_width": [hw] * len(line_pts)})
             else:
-                poly = to_strip(geom, 2.0)
+                use = tags.get("landuse", tags.get("natural", tags.get("leisure", tags.get("amenity", ""))))
+                # Small shapes keep their corners: a car park thinned like a wood turns into a wedge.
+                poly = to_strip(geom, 0.25 if use == "parking" else 2.0)
                 if poly is None or len(poly) < 3:
                     continue
-                use = tags.get("landuse", tags.get("natural", tags.get("leisure", tags.get("amenity", ""))))
                 if use == "water":
                     water.append(poly)
                 elif use in ("meadow", "grass", "grassland", "heath", "park", "pitch", "golf_course", "garden", "cemetery",

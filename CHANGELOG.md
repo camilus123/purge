@@ -1,5 +1,11 @@
 # Changelog
 
+## Car parks: real shapes, smaller cars (2026-11-29)
+- Car park outlines keep their corners. They were being thinned like the outline of a wood, which
+  turned small lots into ragged wedges.
+- Parked cars are about half the size and there are many more of them: two rows of bays back to
+  back with an aisle between, most bays taken, in white, silver, black, red and blue.
+
 ## Real ground colour and more kinds of ground (2026-11-29)
 - Stage 1's grass, fields and woods take their colour from a satellite picture of the same place
   (Sentinel-2 cloudless 2016 by EOX), so fields differ from one another the way the real ones do
