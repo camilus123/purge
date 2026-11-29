@@ -1,0 +1,57 @@
+# How stage 1's ground was made
+
+Frontier stage 1, "Domžale Approach", is the first stage whose ground is a real place instead of
+endless rule-made scenery. This is the record of what was done, in the order it was done, so the
+same can be repeated for another stage. The reasons behind each choice are in `DECISIONS.md`;
+the file formats are in `MODDING.md`.
+
+## The place
+
+The A1 motorway north-east from Dragomelj, Slovenia, past Domžale and into the hills. One game
+unit is 7 metres, so the strip is about 1 km wide and 22 km long (144 by 3,200 units).
+
+A stage is a straight strip but the motorway bends, so the corridor is "unrolled": the tool
+follows the motorway, smooths that path heavily, and uses it as the strip's centre line. Distance
+along the line becomes distance flown, distance to either side becomes position across.
+
+## To rebuild it
+
+    python tools\osm_to_map.py frontier1
+
+Downloads are kept in `build\osm_cache\` and reused, so a second run needs no network. The tool
+writes everything named `data\levels\frontier\level_01_map*`. A recipe at the top of
+`tools\osm_to_map.py` names the place; a new stage needs a new recipe (motorway reference, start
+point, rough heading, scale) and `"map": "<name>"` in the level's `background`.
+
+## What is on the map, and where it came from
+
+| Layer | Source | In the game |
+|---|---|---|
+| Roads, bridges | OpenStreetMap | Motorway, marked streets, unmarked lanes. Real bridges are drawn raised with railings and a shadow. Roads are wider than life. |
+| Rivers, lakes | OpenStreetMap | Water with ripples from the wave map; shallows and banks. |
+| Woods, farmland, built-up land | OpenStreetMap | Decide which ground texture is used where. |
+| Meadows, orchards, quarries, car parks | OpenStreetMap | Mown grass, rows of small trees, bare rock, tarmac with bays and parked cars. |
+| Hills | SRTM heights (NASA/USGS, about 30 m) | Shading only: slopes exaggerated five times light and darken the ground. The ground is still a flat sheet. |
+| Ground colour | Sentinel-2 cloudless 2016 by EOX (10 m) | A tint over the game's own textures, so each field and wood has its real tone. Roads and roofs are filled in from the ground around them. |
+| Trees | Placed by the game from the woods, orchard and built-up layers | Separate 3D trees, broadleaf and conifer, with shadows. Much larger than life. |
+| Buildings | OpenStreetMap footprints (3,145) | Real place, outline and direction; walls, windows, shadow, pitched or flat roof. Houses up to 1.4 times life size, nudged off the wider roads. Roof colours and most heights are made up. |
+
+The stage also ends with a climb-out (`"exit": "climb"` in the level file), because the next
+stage is in orbit.
+
+## Licences
+
+OpenStreetMap data is under the ODbL, the Sentinel-2 mosaic is CC BY 4.0, SRTM is public domain.
+All are credited in `assets\CREDITS.md` and the README. Google and Bing maps must not be used.
+
+## What was decided against, or left
+
+- **Aerial photographs as the ground itself** (2026-11-29): no. Open sharp photos exist only
+  country by country and differ in season, light and colour treatment, so stages would not match.
+  A photo also has shadows, trees and roofs baked in, which would lie flat under the 3D ones and
+  not line up with the widened roads. Made-up places (Bloom, Pyre, the ocean) could never have
+  one. The tint from the worldwide satellite picture gives the real tones without those problems.
+- **Railways**: supported by the tools, but there is none on this strip.
+- **Crop rows along real field edges**: the map data has no outline for each field.
+- **Real 3D hills**: to try later, see `DESIGN.md` section 8.
+- **The other planet stages** still use the rule-made ground, boxes for buildings and painted woods.

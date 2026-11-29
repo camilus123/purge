@@ -132,6 +132,13 @@ Ideas the owner asked to keep in view; none is scheduled.
   (Frontier 2 and 3). Candidates: the main menu backdrop, and one high-altitude stage each for
   Bloom and Pyre with the same globe tinted to look infested or burning. Needs a decision on
   which low-altitude stages would change, since it alters the look of the campaign.
+- **Real ground elevation** (owner, 2026-11-29: "try later"). Stage 1 already has the real heights
+  (SRTM) but uses them only to shade a flat sheet. The next step is to raise the ground itself so
+  hills stand up and shift as the ship passes. Known problems to solve: the hills on stage 1 rise
+  about 400 m (57 units), more than the ship's height above the ground (34), so heights must be
+  compressed or the ship flown higher; roads, rivers, trees and buildings must all follow the
+  surface; and shadows are flat shapes today. See `STAGE_MAPS.md` for what the stage has now.
+- **Maps for the other planet stages**, made the way stage 1's was (`STAGE_MAPS.md`).
 - **Night lights** on the dark side of the planet (`planet_night` is already supported).
 - **Art plan steps 2 and 3:** real models for Frontier as a trial, then Bloom, Pyre and bosses.
 - Buildings, ground textures and the ground hazards (fire, acid) still use the plain look.
