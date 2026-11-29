@@ -73,8 +73,8 @@ func _rock_mesh(rock_seed: int = 1) -> Mesh:
 	var sphere := SphereMesh.new()
 	sphere.radius = 1.0
 	sphere.height = 2.0
-	sphere.radial_segments = 48
-	sphere.rings = 28
+	sphere.radial_segments = 72
+	sphere.rings = 44
 	var arrays := sphere.get_mesh_arrays()
 	var verts: PackedVector3Array = arrays[Mesh.ARRAY_VERTEX]
 	var indices: PackedInt32Array = arrays[Mesh.ARRAY_INDEX]
@@ -92,8 +92,14 @@ func _rock_mesh(rock_seed: int = 1) -> Mesh:
 	bumps.frequency = 2.6
 	bumps.fractal_octaves = 2
 	var craters: Array = []
-	for c in rng.randi_range(5, 9):
-		craters.append([Vector3(rng.randfn(), rng.randfn(), rng.randfn()).normalized(), rng.randf_range(0.18, 0.55), rng.randf_range(0.04, 0.1)])
+	# A few big impacts that show on the rock's outline, and more middling ones. (The small ones
+	# are drawn by rock.gdshader.) Each: direction, width, depth.
+	for c in rng.randi_range(2, 4):
+		var wide := rng.randf_range(0.34, 0.6)
+		craters.append([Vector3(rng.randfn(), rng.randfn(), rng.randfn()).normalized(), wide, wide * rng.randf_range(0.22, 0.32)])
+	for c in rng.randi_range(5, 8):
+		var wide := rng.randf_range(0.14, 0.3)
+		craters.append([Vector3(rng.randfn(), rng.randfn(), rng.randfn()).normalized(), wide, wide * rng.randf_range(0.25, 0.4)])
 	# Real asteroids are battered lumps with a few broad, nearly flat faces where pieces broke off.
 	var faces: Array = []
 	for c in rng.randi_range(3, 5):
@@ -113,11 +119,12 @@ func _rock_mesh(rock_seed: int = 1) -> Mesh:
 				r = -log(exp(-k * r) + exp(-k * limit)) / k
 		for crater: Array in craters:
 			var dist: float = d.distance_to(crater[0]) / float(crater[1])
-			if dist < 1.4:
-				# A shallow bowl with a soft raised rim.
-				var bowl := smoothstep(1.0, 0.0, dist)
-				r -= float(crater[2]) * bowl * bowl * (3.0 - 2.0 * bowl)
-				r += float(crater[2]) * 0.3 * maxf(0.0, 1.0 - absf(dist - 1.0) * 2.5)
+			if dist < 1.6:
+				# A bowl with a flattish floor and a raised rim that falls away gently outside.
+				var bowl := clampf(1.0 - dist * dist, 0.0, 1.0)
+				r -= float(crater[2]) * (1.0 - (1.0 - bowl) * (1.0 - bowl))
+				var off := dist - 1.0
+				r += float(crater[2]) * 0.34 * exp(-off * off / (0.012 if off < 0.0 else 0.07))
 		r += bumps.get_noise_3dv(d) * 0.022
 		st.add_vertex(d * r * stretch)
 	for idx in indices:

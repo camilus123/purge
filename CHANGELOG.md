@@ -1,5 +1,12 @@
 # Changelog
 
+## Cratered asteroids (2026-11-29)
+- Each asteroid has a few large impact craters in its actual shape, deeper than before and with
+  a raised rim, so they show on its outline and catch the sun and the ambient shading.
+- The surface is drawn with many small craters of mixed sizes (a dark bowl, a rim lit on the
+  sunny side and shaded on the other) and fine pitting. These do not depend on the Shadows
+  setting.
+
 ## Real building outlines (2026-11-29)
 - Stage 1's buildings are the real ones: 3,145 footprints from OpenStreetMap, each in its real
   place, shape and direction, with walls, windows, a shadow and a roof. Houses have pitched tile
