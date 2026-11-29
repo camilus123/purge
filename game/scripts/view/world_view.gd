@@ -193,6 +193,14 @@ func _build_background() -> void:
 		var config: Dictionary = sim.background.duplicate()
 		config["detail"] = bool(Settings.values["background_detail"])
 		config["brightness_scale"] = float(Settings.values["background_brightness"])
+		# Ground photos (skipped with "Buildings and clouds" off, which is the low-detail ground).
+		var ground_tex: Dictionary = {}
+		if config["detail"]:
+			for n: String in TerrainBackground.GROUND_TEXTURES:
+				var id := "tex.ground." + n
+				if Assets.has("textures", id) and Assets.texture(id) != null:
+					ground_tex[n] = [Assets.texture(id), Assets.texture_average(id)]
+		config["ground_textures"] = ground_tex
 		_terrain.setup(config)
 		return
 	_orbit = OrbitBackground.new()

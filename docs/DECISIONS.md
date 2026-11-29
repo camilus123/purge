@@ -310,3 +310,17 @@ with a 240 cap, tick/frame alignment) before bosses arrive in Milestone 5.
   stress scene: 395 fps average, 1% low 267 fps with shadows; 510 and 319 without.
 - Not done in this pass: buildings are still plain boxes, the ground is still painted by a
   shader, and the fire and acid hazards on the ground are flat discs.
+
+## 2026-11-29: Ground, buildings and asteroids (owner request)
+- Ground photos supply detail only: each is divided by its own average colour and multiplies the
+  stage's palette. The palette was tuned so shots stay readable, and themes recolour the same
+  ground for Bloom and Pyre, so the photos must not bring their own brightness or hue.
+- 2K textures are enough: at 3440x1440 with 150% render scale the ground shows about 16 pixels per
+  unit and a 2K tile over 34 units gives 60 texels per unit. 4K would not be visible (the owner
+  allowed higher resolutions "where it would improve things").
+- Only the colour maps are used. The ground is unlit, so normal and roughness maps would do nothing.
+- Buildings stay boxes drawn through one MultiMesh (two boxes per plot so towers can step in);
+  all the detail is in `building.gdshader`, worked out from each box's size.
+- Asteroids are generated: a 48x28 sphere displaced by noise with craters, five variants.
+- Cost at the owner's settings in the stress scene: 394 fps average with ground textures, 403
+  without; real stages 450 to 470 fps. Buildings and asteroids made no measurable difference.

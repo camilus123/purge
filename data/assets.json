@@ -820,6 +820,36 @@
     },
     "tex.planet.clouds": {
       "file": "assets/textures/earth_clouds.jpg"
+    },
+    "tex.ground.grass": {
+      "file": "assets/textures/ground_grass.jpg"
+    },
+    "tex.ground.soil": {
+      "file": "assets/textures/ground_soil.jpg"
+    },
+    "tex.ground.forest": {
+      "file": "assets/textures/ground_forest.jpg"
+    },
+    "tex.ground.sand": {
+      "file": "assets/textures/ground_sand.jpg"
+    },
+    "tex.ground.concrete": {
+      "file": "assets/textures/ground_concrete.jpg"
+    },
+    "tex.ground.asphalt": {
+      "file": "assets/textures/ground_asphalt.jpg"
+    },
+    "tex.ground.rock": {
+      "file": "assets/textures/rock.jpg"
+    },
+    "tex.ground.crust": {
+      "file": "assets/textures/ground_lava_crust.jpg"
+    },
+    "tex.ground.lava": {
+      "file": "assets/textures/ground_lava.jpg"
+    },
+    "tex.rock": {
+      "file": "assets/textures/rock.jpg"
     }
   }
 }
