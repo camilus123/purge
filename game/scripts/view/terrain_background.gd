@@ -153,6 +153,10 @@ func setup(config: Dictionary) -> void:
 		_ground_mat.set_shader_parameter("map_ground", stage_map["ground_tex"])
 		_ground_mat.set_shader_parameter("map_roads", stage_map["roads_tex"])
 		_ground_mat.set_shader_parameter("map_over", stage_map["over_tex"])
+		for extra: String in ["cover", "colour"]:
+			if stage_map.has(extra + "_tex"):
+				_ground_mat.set_shader_parameter("map_" + extra, stage_map[extra + "_tex"])
+				_ground_mat.set_shader_parameter("use_" + extra + "_map", true)
 		if stage_map.has("relief_tex"):
 			_ground_mat.set_shader_parameter("map_relief", stage_map["relief_tex"])
 			_ground_mat.set_shader_parameter("use_relief_map", true)

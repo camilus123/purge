@@ -71,6 +71,13 @@ uniform sampler2D map_over : filter_linear, repeat_disable;     // bridges: same
 uniform bool use_relief_map = false;
 uniform sampler2D map_relief : filter_linear, repeat_disable;
 uniform float real_relief = 5.0;         // how much real slopes are exaggerated in the shading
+// More kinds of ground on the map: r mown or grazed grass, g orchard, b bare ground, a paved yard.
+uniform bool use_cover_map = false;
+uniform sampler2D map_cover : filter_linear, repeat_disable;
+// What the satellite saw, as a multiple of the average colour of that kind of ground (0.5 = equal).
+uniform bool use_colour_map = false;
+uniform sampler2D map_colour : filter_linear, repeat_disable;
+uniform float real_colour = 0.85;        // how much of the real colour variation is applied
 uniform vec4 map_rect = vec4(-72.0, -3040.0, 144.0, 3200.0);    // x min, y min, width, length
 
 varying vec2 v_ground;
@@ -274,9 +281,16 @@ void fragment() {
 	}
 	vec2 fin = fract(p / vec2(26.0, 18.0));
 	float border = step(0.04, fin.x) * step(0.05, fin.y);
+	bool real_fields = mapped && use_colour_map;
+	if (real_fields) {
+		border = 1.0;           // the real patchwork of fields comes from the satellite colour, not from a grid
+	}
 	float furrow_wave = sin((hash(fcell) > 0.5 ? p.x : p.y) * 3.0);
 	float furrow = 0.92 + 0.08 * furrow_wave;
 	vec3 fieldc = mix(field_a, field_b, hash(fcell + 3.7)) * furrow;
+	if (real_fields) {
+		fieldc = mix(field_a, field_b, 0.5);
+	}
 	if (use_tex && farm > 0.001) {
 		// Crop rows follow each field's own direction; the soil shows through between them.
 		float broad_soil;
@@ -284,7 +298,7 @@ void fragment() {
 	}
 	col = mix(col, mix(col * 0.7, fieldc, border), farm);
 	// Ploughed rows, and hedges between the fields.
-	ht += farm * (furrow_wave * 0.07 + (1.0 - border) * 0.9);
+	ht += farm * (furrow_wave * 0.07 + (1.0 - border) * 0.9) * (real_fields ? 0.0 : 1.0);
 	float trees = smoothstep(0.55, 0.62, fbm(p * 0.018 + 90.0)) * (1.0 - farm);
 	if (mapped) {
 		// The map gives the shape of each wood; a little noise roughens its edge.
@@ -327,6 +341,39 @@ void fragment() {
 		}
 		tarmac *= detail(tex_asphalt, avg_asphalt, p, 14.0, dx, dy);
 	}
+	vec4 mc = vec4(0.0);
+	if (mapped && use_cover_map) {
+		vec2 cuv = clamp((p - map_rect.xy) / map_rect.zw, vec2(0.001), vec2(0.999));
+		mc = textureLod(map_cover, cuv, 0.0);
+		// Mown or grazed grass: paler and yellower than rough grass, with faint streaks from mowing.
+		float mown = smoothstep(0.4, 0.6, mc.r) * (1.0 - trees);
+		col = mix(col, col * vec3(1.2, 1.14, 0.82) * (0.94 + 0.12 * vnoise(vec2(p.x * 0.22 + p.y * 0.05, p.y * 1.3))), mown);
+		// Orchards and vineyards: rows of small trees on grass.
+		float orchard = smoothstep(0.4, 0.6, mc.g);
+		vec2 og = vec2(fract(p.x / 1.7) - 0.5, fract(p.y / 1.25 + floor(p.x / 1.7) * 0.5) - 0.5);
+		float fruit_tree = (1.0 - smoothstep(0.2, 0.36, length(og))) * orchard;
+		col = mix(col, forest * 1.9, fruit_tree * 0.85);
+		ht += fruit_tree * 0.9;
+		// Bare ground: quarries, rock and building sites.
+		float bare = smoothstep(0.4, 0.6, mc.b);
+		if (bare > 0.001) {
+			vec3 stone = vec3(0.47, 0.44, 0.39);
+			float broad_bare = 0.5;
+			if (use_tex) {
+				stone *= detail2(tex_rock, avg_rock, p, 24.0, dx, dy, broad_bare);
+			}
+			// Worked faces and tracks: terraces following the outline of the pit.
+			stone *= 0.9 + 0.2 * smoothstep(0.4, 0.6, fract(mc.b * 5.0 + vnoise(p * 0.08)));
+			col = mix(col, stone, bare);
+			ht = mix(ht, broad_bare * 2.5 - mc.b * 3.0, bare);
+		}
+	}
+	if (mapped && use_colour_map) {
+		// The real colour of this spot relative to the average for its kind of ground.
+		vec2 kuv = clamp((p - map_rect.xy) / map_rect.zw, vec2(0.001), vec2(0.999));
+		vec3 real = clamp(textureLod(map_colour, kuv, 0.0).rgb * 2.0, vec3(0.45), vec3(1.9));
+		col *= mix(vec3(1.0), real, real_colour * (1.0 - smoothstep(0.4, 0.6, mc.b)));
+	}
 	// Suburban ground: mown gardens divided into plots, with paths.
 	vec3 garden = meadow * vec3(0.92, 1.0, 0.86);
 	if (use_tex && city > 0.5) {
@@ -337,6 +384,20 @@ void fragment() {
 	garden = mix(garden, pavement * 0.75, plot * 0.55);
 	col = mix(col, mix(garden, block, downtown), city);
 	ht = mix(ht, lum(block) * 0.15, city);
+	if (mapped && use_cover_map) {
+		// Paved yards and car parks: tarmac with rows of bays.
+		float yard = smoothstep(0.4, 0.6, mc.a);
+		float bay_row = step(abs(fract(p.y / 5.2) - 0.5), 0.34);
+		float bay_line = (1.0 - smoothstep(0.03, 0.08, abs(fract(p.x / 1.15) - 0.5) - 0.42 + 0.42)) * bay_row;
+		vec3 lot = tarmac * 1.25;
+		lot = mix(lot, vec3(0.7, 0.7, 0.66), step(0.46, abs(fract(p.x / 1.15) - 0.5)) * bay_row * 0.45);
+		// A scatter of parked cars: small coloured blocks in some of the bays.
+		vec2 bay = vec2(floor(p.x / 1.15), floor(p.y / 5.2));
+		float car = step(0.55, hash(bay)) * bay_row * step(abs(fract(p.x / 1.15) - 0.5), 0.3) * step(abs(fract(p.y / 5.2) - 0.5), 0.26);
+		lot = mix(lot, mix(vec3(0.5, 0.52, 0.56), vec3(0.6, 0.2, 0.16), step(0.8, hash(bay + 3.0))) * (0.6 + 0.6 * hash(bay + 9.0)), car * 0.9);
+		col = mix(col, lot, yard);
+		ht = mix(ht, 0.1 + car * 0.25, yard);
+	}
 	float street_x = line_mask(p.x, 32.0, 1.3);
 	float street_y = line_mask(p.y, 32.0, 1.3);
 	// A stretch of street exists where the block on either side of it is built up; the square

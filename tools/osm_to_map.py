@@ -95,6 +95,35 @@ def heights(lat, lon):
     return out
 
 
+def satellite(lat, lon, zoom=14):
+    """True colour (0..1) at arrays of latitude and longitude, from the Sentinel-2 cloudless 2016
+    mosaic by EOX (CC BY 4.0), about 7 m per pixel at this zoom."""
+    import io
+    from PIL import Image
+    from scipy import ndimage
+    n = 2 ** zoom
+    tx = (lon + 180.0) / 360.0 * n
+    ty = (1.0 - np.arcsinh(np.tan(np.radians(lat))) / np.pi) / 2.0 * n
+    x0, x1 = int(np.floor(tx.min())), int(np.floor(tx.max()))
+    y0, y1 = int(np.floor(ty.min())), int(np.floor(ty.max()))
+    needed = set(zip(np.floor(tx).astype(int).ravel().tolist(), np.floor(ty).astype(int).ravel().tolist()))
+    mosaic = np.zeros(((y1 - y0 + 1) * 256, (x1 - x0 + 1) * 256, 3), dtype=np.float32)
+    folder = os.path.join(CACHE, "s2cloudless_2016")
+    os.makedirs(folder, exist_ok=True)
+    for (x, y) in sorted(needed):
+        path = os.path.join(folder, "%d_%d_%d.jpg" % (zoom, x, y))
+        if not os.path.exists(path):
+            url = "https://tiles.maps.eox.at/wmts/1.0.0/s2cloudless_3857/default/g/%d/%d/%d.jpg" % (zoom, y, x)
+            req = urllib.request.Request(url, headers={"User-Agent": "map-layout-tool/1.0"})
+            with urllib.request.urlopen(req, timeout=120) as r, open(path, "wb") as f:
+                f.write(r.read())
+        tile = np.asarray(Image.open(path).convert("RGB"), dtype=np.float32) / 255.0
+        mosaic[(y - y0) * 256:(y - y0 + 1) * 256, (x - x0) * 256:(x - x0 + 1) * 256] = tile
+    rows = (ty - y0) * 256.0 - 0.5
+    cols = (tx - x0) * 256.0 - 0.5
+    return np.stack([ndimage.map_coordinates(mosaic[:, :, c], [rows, cols], order=1, mode="nearest") for c in range(3)], axis=-1), len(needed)
+
+
 def main(recipe_name):
     rc = RECIPES[recipe_name]
     lat0, lon0 = rc["start"]
@@ -172,12 +201,14 @@ def main(recipe_name):
         'way["highway"~"^(motorway|trunk|primary|secondary|tertiary|unclassified|residential|living_street|motorway_link|trunk_link|primary_link|secondary_link)$"]%s;' \
         'way["railway"="rail"]%s;' \
         'way["waterway"~"^(river|stream|canal)$"]%s;' \
-        'way["natural"~"^(water|wood)$"]%s;' \
-        'way["landuse"~"^(forest|residential|industrial|commercial|retail|farmland|meadow|orchard)$"]%s;' \
-        'relation["natural"~"^(water|wood)$"]%s;' \
-        'relation["landuse"~"^(forest|residential|industrial|commercial|retail|farmland|meadow)$"]%s;' \
-        ");out geom;" % ((around,) * 7)
-    data = overpass(q, recipe_name + "_corridor_v2")
+        'way["natural"~"^(water|wood|scrub|heath|grassland|bare_rock|scree|sand|shingle)$"]%s;' \
+        'way["landuse"~"^(forest|residential|industrial|commercial|retail|farmland|meadow|orchard|vineyard|quarry|cemetery|allotments|grass|recreation_ground|village_green|construction|brownfield|landfill)$"]%s;' \
+        'way["leisure"~"^(park|pitch|golf_course|garden)$"]%s;' \
+        'way["amenity"="parking"]%s;' \
+        'relation["natural"~"^(water|wood|scrub)$"]%s;' \
+        'relation["landuse"~"^(forest|residential|industrial|commercial|retail|farmland|meadow|quarry)$"]%s;' \
+        ");out geom;" % ((around,) * 9)
+    data = overpass(q, recipe_name + "_corridor_v3")
 
     def to_strip(geometry, simplify=1.2):
         """A way's points in strip units, dropping it if it is entirely out of reach."""
@@ -193,6 +224,7 @@ def main(recipe_name):
         return [[round(float(p[0]), 2), round(float(p[1]), 2)] for p in out]
 
     roads, rivers, water, built, woods, farms = [], [], [], [], [], []
+    cover = {"meadow": [], "orchard": [], "bare": [], "paved": []}
     lanes_seen = 0
     for el in data["elements"]:
         tags = el.get("tags", {})
@@ -236,12 +268,23 @@ def main(recipe_name):
                 poly = to_strip(geom, 2.0)
                 if poly is None or len(poly) < 3:
                     continue
-                use = tags.get("landuse", tags.get("natural", ""))
+                use = tags.get("landuse", tags.get("natural", tags.get("leisure", tags.get("amenity", ""))))
                 if use == "water":
                     water.append(poly)
-                elif use in ("forest", "wood"):
+                elif use in ("meadow", "grass", "grassland", "heath", "park", "pitch", "golf_course", "garden", "cemetery",
+                             "recreation_ground", "village_green", "allotments"):
+                    cover["meadow"].append(poly)             # open grass that is mown or grazed
+                elif use in ("vineyard",):
+                    cover["orchard"].append(poly)
+                elif use in ("quarry", "bare_rock", "scree", "sand", "shingle", "construction", "brownfield", "landfill"):
+                    cover["bare"].append(poly)
+                elif use == "parking":
+                    cover["paved"].append(poly)
+                elif use in ("forest", "wood", "scrub"):
                     woods.append(poly)
-                elif use in ("farmland", "orchard"):       # meadows stay as open grass
+                elif use == "orchard":
+                    cover["orchard"].append(poly)
+                elif use == "farmland":
                     farms.append(poly)
                 elif use in ("residential", "industrial", "commercial", "retail"):
                     built.append({"polygon": poly, "core": use != "residential"})
@@ -251,7 +294,7 @@ def main(recipe_name):
         "width": rc["width"], "length": rc["length"], "y_top": rc["y_top"], "seed": 7,
         "source": rc["credit"],
         "sea": water, "rivers": rivers, "towns": [], "built": built, "roads": roads,
-        "woods_areas": woods, "farm_areas": farms,
+        "woods_areas": woods, "farm_areas": farms, "cover": cover,
     }
     # ---- real terrain: the height under every point of the strip, kept as slopes for shading
     from PIL import Image
@@ -281,9 +324,37 @@ def main(recipe_name):
     with open(path_out, "w", encoding="utf-8", newline="\n") as f:
         json.dump(layout, f, separators=(",", ":"))
         f.write("\n")
+    cover_note = ", ".join("%d %s" % (len(v), k) for k, v in cover.items())
+    print("ground kinds:", cover_note)
     print("wrote", os.path.normpath(path_out), "-", len(roads), "roads,", len(rivers), "waterways,", len(water), "lakes,",
           len(built), "built-up areas,", len(woods), "woods,", len(farms), "fields")
     make_map.bake(path_out)
+
+    # ---- real colour: what the satellite saw, relative to the average for that kind of ground
+    # (woods, fields, open grass, built-up). The game multiplies its own colours by this, so a pale
+    # field is pale and a dark wood dark, while each stage's palette stays what it was tuned to be.
+    Image.MAX_IMAGE_PIXELS = None
+    seen, tiles = satellite(lat0 + my / ky, lon0 + mx / kx)
+    masks = np.asarray(Image.open(path_out[:-5] + "_ground.png"), dtype=np.float32)[::-1] / 255.0     # start of the stage first
+    masks = masks.reshape(gh, 4, gw, 4, 4).mean(axis=(1, 3))
+    kinds_of_ground = [masks[..., 0] > 0.5, (masks[..., 1] > 0.5) & (masks[..., 0] <= 0.5), masks[..., 2] > 0.25]
+    kinds_of_ground.append(~(kinds_of_ground[0] | kinds_of_ground[1] | kinds_of_ground[2]))
+    ratio = np.ones_like(seen)
+    for kind_mask in kinds_of_ground:
+        if kind_mask.sum() > 50:
+            ratio[kind_mask] = seen[kind_mask] / np.maximum(seen[kind_mask].mean(axis=0), 0.02)
+    ratio[masks[..., 3] > 0.5] = 1.0                    # water keeps its own look
+    # Roads and roofs are bright in the photograph and would leave pale fringes on the ground beside
+    # them. Those pixels are thrown away and filled in from the open ground around them.
+    road_img = np.asarray(Image.open(path_out[:-5] + "_roads.png"), dtype=np.float32)[::-1] / 255.0
+    road_gap = (road_img[..., 0] ** 2 * 16.0 - road_img[..., 1] * 8.0).reshape(gh, 4, gw, 4).min(axis=(1, 3))
+    usable = ((road_gap > 2.0) & (masks[..., 2] < 0.25)).astype(np.float32)
+    spread = ndimage.gaussian_filter(usable, 2.5)
+    filled = np.stack([ndimage.gaussian_filter(ratio[..., c] * usable, 2.5) / np.maximum(spread, 1e-3) for c in range(3)], axis=-1)
+    ratio = np.where((usable > 0.5)[..., None], ratio, np.where((spread > 0.02)[..., None], filled, 1.0))
+    ratio = ndimage.gaussian_filter(ratio, [0.6, 0.6, 0.0])
+    Image.fromarray((np.clip(ratio[::-1] * 0.5, 0.0, 1.0) * 255.0 + 0.5).astype(np.uint8), "RGB").save(path_out[:-5] + "_colour.png", optimize=True)
+    print("satellite colour: %d tiles of Sentinel-2 cloudless 2016" % tiles)
 
 
 if __name__ == "__main__":

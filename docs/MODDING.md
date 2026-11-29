@@ -255,6 +255,13 @@ its recipe in the tool and bakes it.
 A fourth image, `<level>_map_relief.png`, is optional: the slope of the real ground (red across,
 green along, 0.5 = level) and its height in blue. `tools\osm_to_map.py` makes it from SRTM data.
 
+Two more optional images add variety. `<level>_map_cover.png` holds four more kinds of ground in
+the same encoding as the ground image (red meadow, green orchard, blue bare ground or quarry, alpha
+paved yard or car park); `tools\make_map.py` bakes it from `meadows`, `orchards`, `bare` and
+`paved` outlines in the layout. `<level>_map_colour.png` is a tint: each channel is half of the
+factor the ground colour is multiplied by (0.5 = unchanged). `tools\osm_to_map.py` makes it from
+a satellite picture. Leave either out and the stage looks as it did without it.
+
 If the files are missing the stage falls back to the rule-made ground.
 
 **From a real place.** `python tools\osm_to_map.py frontier1` builds a layout from OpenStreetMap.

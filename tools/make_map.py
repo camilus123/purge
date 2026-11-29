@@ -11,6 +11,8 @@ images the game reads:
                            green = that road's half width (1/8 per unit), blue = centre-line dashes,
                            alpha = kind of road (0 railway, 0.33 lane, 0.66 street, 1 highway), moved
                            0.08 towards the middle where the nearest point is the end of a road
+  <level>_map_cover.png    more kinds of ground as soft masks: red = mown or grazed grass, green =
+                           orchard or vineyard, blue = bare ground, alpha = paved yard or car park
   <level>_map_over.png     the same four values for bridges, which are drawn above everything else
                            (a road in the layout with "bridge": true)
 
@@ -332,6 +334,17 @@ def bake(layout_path):
     Image.fromarray((ground[::-1] * 255.0 + 0.5).astype(np.uint8), "RGBA").save(base + "_ground.png", optimize=True)
     Image.fromarray((road[::-1] * 255.0 + 0.5).astype(np.uint8), "RGBA").save(base + "_roads.png", optimize=True)
     Image.fromarray((packed(over)[::-1] * 255.0 + 0.5).astype(np.uint8), "RGBA").save(base + "_over.png", optimize=True)
+    # Further kinds of ground, each a soft mask: mown or grazed grass, orchards and vineyards, bare
+    # ground (quarries, rock, building sites), and paved yards and car parks.
+    cover = spec.get("cover", {})
+    if cover:
+        dry = sd < -0.5
+        meadow = fill(cover.get("meadow", [])) & dry & ~woods & ~farms
+        orchard = fill(cover.get("orchard", [])) & dry & ~woods & (urban == 0.0)
+        bare = fill(cover.get("bare", [])) & dry
+        paved = fill(cover.get("paved", [])) & dry
+        layers = [ndimage.gaussian_filter(m.astype(np.float32), 0.7) for m in (meadow, orchard, bare, paved)]
+        Image.fromarray((np.stack(layers, axis=-1)[::-1] * 255.0 + 0.5).astype(np.uint8), "RGBA").save(base + "_cover.png", optimize=True)
     print("baked", base + "_ground.png", "and _roads.png:", w, "x", h, "pixels,", len(roads), "roads")
 
 

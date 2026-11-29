@@ -247,6 +247,11 @@ func _load_stage_map(config: Dictionary) -> void:
 			_map_cache["ground_tex"] = ImageTexture.create_from_image(ground)
 			_map_cache["roads_tex"] = ImageTexture.create_from_image(roads)
 			_map_cache["over_tex"] = ImageTexture.create_from_image(over)
+			for extra: String in ["cover", "colour"]:
+				if FileAccess.file_exists(base + "_" + extra + ".png"):
+					var img := Image.load_from_file(base + "_" + extra + ".png")
+					if img != null and not img.is_empty():
+						_map_cache[extra + "_tex"] = ImageTexture.create_from_image(img)
 			if FileAccess.file_exists(base + "_relief.png"):
 				var relief := Image.load_from_file(base + "_relief.png")
 				if relief != null and not relief.is_empty():
