@@ -320,11 +320,18 @@ void fragment() {
 	ht = mix(ht, 0.5, highway);
 	// Pale edge lines, which stop where the roundabout begins.
 	float outside_hub = smoothstep(8.2, 8.6, hub_r);
-	float shoulder = max(line_mask(p.x, 192.0, 2.2) - line_mask(p.x, 192.0, 1.95), line_mask(p.y, 256.0, 2.2) - line_mask(p.y, 256.0, 1.95)) * mainland;
-	col = mix(col, vec3(0.6, 0.6, 0.57), clamp(shoulder, 0.0, 1.0) * 0.6 * outside_hub);
-	// Centre lines are broken wherever another road crosses: side streets, lanes and the roundabout.
+	// Centre lines and edge lines are broken wherever another road joins (side streets, lanes, the
+	// roundabout), so a crossing reads as a junction on the level and not as an overpass.
 	float cross_rows = line_mask(p.y, 32.0, 2.8) * max(city_near, lane_row_y);
 	float cross_cols = line_mask(p.x, 32.0, 2.8) * max(city_near, lane_col_x);
+	float mouth_rows = line_mask(p.y, 32.0, 1.6) * max(city_near, lane_row_y);
+	float mouth_cols = line_mask(p.x, 32.0, 1.6) * max(city_near, lane_col_x);
+	float shoulder = max((line_mask(p.x, 192.0, 2.2) - line_mask(p.x, 192.0, 1.95)) * (1.0 - mouth_rows),
+			(line_mask(p.y, 256.0, 2.2) - line_mask(p.y, 256.0, 1.95)) * (1.0 - mouth_cols)) * mainland;
+	col = mix(col, vec3(0.6, 0.6, 0.57), clamp(shoulder, 0.0, 1.0) * 0.6 * outside_hub);
+	float stop_rows = (line_mask(abs(p.x - round(p.x / 192.0) * 192.0) - 2.9, 1000.0, 0.16)) * line_mask(p.y, 32.0, 1.2) * city_near * (1.0 - line_mask(p.y, 256.0, 3.0));
+	float stop_cols = (line_mask(abs(p.y - round(p.y / 256.0) * 256.0) - 2.9, 1000.0, 0.16)) * line_mask(p.x, 32.0, 1.2) * city_near * (1.0 - line_mask(p.x, 192.0, 3.0));
+	col = mix(col, vec3(0.78, 0.78, 0.74), max(stop_rows, stop_cols) * mainland * 0.85);
 	float dash_x = line_mask(p.x, 192.0, 0.15) * step(0.5, fract(p.y / 6.0)) * mainland * outside_hub * (1.0 - cross_rows);
 	float dash_y = line_mask(p.y, 256.0, 0.15) * step(0.5, fract(p.x / 6.0)) * mainland * outside_hub * (1.0 - cross_cols);
 	col = mix(col, vec3(0.8, 0.75, 0.5), max(dash_x, dash_y));
