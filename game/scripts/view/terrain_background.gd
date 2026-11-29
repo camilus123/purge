@@ -248,7 +248,8 @@ func _build_row(j: int) -> void:
 		var t2 := t
 		var ts := t
 		var k := slot + c * TIERS
-		if allowed and _cell_random(i, j + int(_offset.y), 1) > (0.42 if suburb else 0.18):
+		# (Villages on a real map are small, so more of their plots are built on.)
+		if allowed and _cell_random(i, j + int(_offset.y), 1) > ((0.2 if _map_ground != null else 0.42) if suburb else 0.18):
 			# Taller towards the centre of a city.
 			var height := 2.5 + _cell_random(i, j, 2) * 5.0 + maxf(0.0, u - 0.95) * 22.0 * _cell_random(i, j, 3)
 			# Footprints stay clear of the streets on either side of the 8-unit cell.

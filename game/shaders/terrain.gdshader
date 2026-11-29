@@ -410,6 +410,10 @@ void fragment() {
 		// The quay is a hard-edged wall with a pale coping stone; the country bank fades into the grass.
 		quay = mix(quay, quay * 1.5, smoothstep(5.6, 5.8, rd) * (1.0 - smoothstep(6.2, 6.4, rd)));
 		float bank_mask = mix(1.0 - smoothstep(5.0, 7.0, rd), 1.0 - smoothstep(6.3, 6.5, rd), city);
+		if (use_map) {
+			// Real streams are narrow: a thin muddy edge, not a beach.
+			bank_mask = mix(1.0 - smoothstep(4.6, 5.4, rd), 1.0 - smoothstep(5.2, 5.4, rd), city);
+		}
 		col = mix(col, mix(bank, quay, city), bank_mask);
 		ht = mix(ht, mix(-1.2 + smoothstep(4.5, 7.0, rd) * 1.2, 0.2, city), bank_mask);
 
@@ -476,7 +480,11 @@ void fragment() {
 			float bridge_shadow = (1.0 - smoothstep(r_half + 0.4, r_half + 2.4, length(vec2(r_dist, 0.0)))) * over_water * (1.0 - deck);
 			col *= 1.0 - 0.3 * bridge_shadow;
 			col = mix(col, vec3(0.6, 0.6, 0.58), deck);
-			vec3 surface = r_kind < 0.25 ? mix(tarmac, vec3(0.4, 0.37, 0.31), 0.45) : tarmac * (r_kind > 0.75 ? 0.9 : 1.0);
+			// Minor roads are plain tarmac, a touch paler and worn, with no markings.
+			vec3 surface = r_kind < 0.25 ? tarmac * 1.12 + vec3(0.012, 0.01, 0.006) : tarmac * (r_kind > 0.75 ? 0.9 : 1.0);
+			// A narrow grass verge, slightly worn, either side of a road in open country.
+			float verge = (1.0 - smoothstep(r_half + 0.25, r_half + 0.7, r_dist)) * (1.0 - city) * (1.0 - over_water);
+			col = mix(col, col * vec3(0.86, 0.84, 0.74), verge * (1.0 - on_road) * 0.6);
 			col = mix(col, surface, on_road);
 			// Edge lines on highways; centre-line dashes on highways and streets.
 			float edge_line = smoothstep(r_half - 0.42, r_half - 0.3, r_dist) * (1.0 - smoothstep(r_half - 0.22, r_half - 0.1, r_dist)) * step(0.75, r_kind);
