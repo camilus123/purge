@@ -462,3 +462,12 @@ with a 240 cap, tick/frame alignment) before bosses arrive in Milestone 5.
 - Drawn unlit with the ground's sun (`real_building.gdshader`), like the trees.
 - Cost at 3440x1440, 8x MSAA, 150%: 399 to 392 fps average.
 - Not done: rule-made stages keep the boxes; roof colours are random, not the real ones.
+
+## 2026-11-29: Asteroid craters (owner request)
+- The owner suggested SSAO. SSAO only darkens hollows in the real shape and goes off with the
+  Shadows setting, so it carries only the few large craters; the many small ones are drawn by
+  `rock.gdshader`, which tilts the surface normal so the real sun lights the rims.
+- Small craters come from a 3D grid of cells over the rock, in two sizes. No crater reaches more
+  than half a cell, so only the 8 cells round a point are checked. The first version checked 27
+  and cost 134 fps on stage 2 (467 to 333 at 3440x1440, 8x MSAA, 150%); this one costs about 60.
+- The rock mesh went from 48 by 28 to 72 by 44 segments so the large craters have clean rims.
