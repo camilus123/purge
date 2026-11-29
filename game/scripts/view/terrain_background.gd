@@ -9,6 +9,7 @@ const CELL := 8.0
 const COLS := 20          # cells across, centred on x = 0
 const ROWS := 32          # cells along the flight direction
 const TOP_Z := -128.0     # world z where new rows appear
+const TIERS := 2          # boxes per building: the base and, on taller ones, a narrower upper part
 
 var ground_speed_scale: float = 1.0
 var _urban_bias: float = 0.0
@@ -18,20 +19,20 @@ var _building_tint: Color = Color.WHITE
 const THEMES := {
 	"frontier": {},
 	"ocean": {"ocean": 1.0, "urban_bias": -10.0, "cloud_cover": 0.45, "brightness": 0.6},
-	"bloom": {"brightness": 0.58, "light_tint": [0.95, 0.9, 1.0], "building_tint": [0.75, 0.55, 0.8], "cloud_cover": 0.15, "cloud_color": [0.32, 0.4, 0.16]},
-	"bloom_storm": {"brightness": 0.52, "light_tint": [0.85, 0.95, 0.75], "building_tint": [0.6, 0.5, 0.65], "cloud_cover": 0.42, "cloud_color": [0.3, 0.38, 0.12]},
-	"bloom_heart": {"brightness": 0.5, "light_tint": [1.0, 0.75, 0.9], "building_tint": [0.55, 0.3, 0.5], "cloud_cover": 0.25, "cloud_color": [0.5, 0.2, 0.4], "urban_bias": 0.3},
-	"pyre_edge": {"tissue_tint": [0.05, 0.03, 0.025], "brightness": 0.58, "scorched": 0.25, "corruption_color": [0.07, 0.03, 0.025], "vein_color": [1.0, 0.36, 0.05], "vein_glow": 2.2,
+	"bloom": {"window_lit": 0.03, "growth": 0.4, "growth_color": [0.1, 0.16, 0.04], "brightness": 0.58, "light_tint": [0.95, 0.9, 1.0], "building_tint": [0.75, 0.55, 0.8], "cloud_cover": 0.15, "cloud_color": [0.32, 0.4, 0.16]},
+	"bloom_storm": {"window_lit": 0.02, "growth": 0.6, "growth_color": [0.1, 0.16, 0.04], "brightness": 0.52, "light_tint": [0.85, 0.95, 0.75], "building_tint": [0.6, 0.5, 0.65], "cloud_cover": 0.42, "cloud_color": [0.3, 0.38, 0.12]},
+	"bloom_heart": {"window_lit": 0.0, "growth": 0.9, "growth_color": [0.16, 0.05, 0.12], "brightness": 0.5, "light_tint": [1.0, 0.75, 0.9], "building_tint": [0.55, 0.3, 0.5], "cloud_cover": 0.25, "cloud_color": [0.5, 0.2, 0.4], "urban_bias": 0.3},
+	"pyre_edge": {"window_lit": 0.06, "ruin": 0.25, "tissue_tint": [0.05, 0.03, 0.025], "brightness": 0.58, "scorched": 0.25, "corruption_color": [0.07, 0.03, 0.025], "vein_color": [1.0, 0.36, 0.05], "vein_glow": 2.2,
 		"cloud_cover": 0.15, "cloud_color": [0.2, 0.17, 0.16], "building_tint": [0.8, 0.6, 0.55]},
-	"pyre": {"tissue_tint": [0.05, 0.03, 0.025], "brightness": 0.55, "scorched": 0.6, "corruption_color": [0.07, 0.03, 0.025], "vein_color": [1.0, 0.36, 0.05], "vein_glow": 2.4,
+	"pyre": {"window_lit": 0.1, "window_color": [1.0, 0.4, 0.1], "ruin": 0.6, "tissue_tint": [0.05, 0.03, 0.025], "brightness": 0.55, "scorched": 0.6, "corruption_color": [0.07, 0.03, 0.025], "vein_color": [1.0, 0.36, 0.05], "vein_glow": 2.4,
 		"water_color": [1.0, 0.3, 0.04], "light_tint": [1.0, 0.82, 0.72], "cloud_cover": 0.3, "cloud_color": [0.16, 0.13, 0.12], "building_tint": [0.6, 0.4, 0.36]},
-	"pyre_citadel": {"tissue_tint": [0.05, 0.03, 0.025], "brightness": 0.5, "scorched": 0.8, "urban_bias": 0.7, "corruption_color": [0.06, 0.025, 0.02], "vein_color": [1.0, 0.36, 0.05], "vein_glow": 2.4,
+	"pyre_citadel": {"window_lit": 0.16, "window_color": [1.0, 0.32, 0.06], "ruin": 0.85, "tissue_tint": [0.05, 0.03, 0.025], "brightness": 0.5, "scorched": 0.8, "urban_bias": 0.7, "corruption_color": [0.06, 0.025, 0.02], "vein_color": [1.0, 0.36, 0.05], "vein_glow": 2.4,
 		"water_color": [1.0, 0.3, 0.04], "light_tint": [1.0, 0.75, 0.66], "cloud_cover": 0.25, "cloud_color": [0.14, 0.11, 0.1], "building_tint": [0.3, 0.2, 0.2]},
-	"pyre_throne": {"tissue_tint": [0.06, 0.025, 0.02], "brightness": 0.5, "scorched": 0.9, "urban_bias": 0.3, "corruption_color": [0.06, 0.02, 0.02], "vein_color": [1.0, 0.3, 0.04], "vein_glow": 2.6,
+	"pyre_throne": {"window_lit": 0.2, "window_color": [1.0, 0.28, 0.05], "ruin": 0.95, "tissue_tint": [0.06, 0.025, 0.02], "brightness": 0.5, "scorched": 0.9, "urban_bias": 0.3, "corruption_color": [0.06, 0.02, 0.02], "vein_color": [1.0, 0.3, 0.04], "vein_glow": 2.6,
 		"water_color": [1.0, 0.28, 0.03], "light_tint": [1.0, 0.7, 0.6], "cloud_cover": 0.35, "cloud_color": [0.13, 0.09, 0.09], "building_tint": [0.28, 0.16, 0.16]},
 	"hellscape": {"tissue_tint": [0.09, 0.03, 0.01], "hive": 1.0, "urban_bias": -10.0, "brightness": 0.55, "corruption_color": [0.1, 0.03, 0.02], "vein_color": [1.0, 0.36, 0.05], "vein_glow": 2.6},
 	"hive": {"hive": 1.0, "urban_bias": -10.0, "brightness": 0.55},
-	"city_dusk": {"urban_bias": 0.55, "light_tint": [1.0, 0.72, 0.58], "brightness": 0.5, "cloud_cover": 0.18,
+	"city_dusk": {"window_lit": 0.42, "urban_bias": 0.55, "light_tint": [1.0, 0.72, 0.58], "brightness": 0.5, "cloud_cover": 0.18,
 		"building_tint": [1.0, 0.75, 0.62]},
 }
 var _offset: Vector2 = Vector2.ZERO   # where on the endless map this level flies
@@ -85,7 +86,8 @@ func setup(config: Dictionary) -> void:
 	_ground_mat.set_shader_parameter("map_offset", _offset)
 	var look: Dictionary = (THEMES.get(String(config.get("theme", "frontier")), {}) as Dictionary).duplicate()
 	for key: String in ["ocean", "urban_bias", "cloud_cover", "brightness", "light_tint", "building_tint", "hive", "cloud_color",
-			"scorched", "vein_glow", "corruption_color", "vein_color", "water_color", "tissue_tint"]:
+			"scorched", "vein_glow", "corruption_color", "vein_color", "water_color", "tissue_tint",
+			"window_lit", "window_color", "ruin", "growth", "growth_color"]:
 		if config.has(key):
 			look[key] = config[key]
 	_urban_bias = look.get("urban_bias", 0.0)
@@ -114,15 +116,21 @@ func setup(config: Dictionary) -> void:
 
 	var box := BoxMesh.new()
 	box.size = Vector3(1, 1, 1)
-	var mat := StandardMaterial3D.new()
-	mat.vertex_color_use_as_albedo = true
-	mat.roughness = 0.8
+	var mat := ShaderMaterial.new()
+	mat.shader = load("res://shaders/building.gdshader")
+	mat.set_shader_parameter("lit_fraction", float(look.get("window_lit", 0.05)))
+	mat.set_shader_parameter("ruin", float(look.get("ruin", 0.0)))
+	mat.set_shader_parameter("growth_amount", float(look.get("growth", 0.0)))
+	for pair: Array in [["window_color", "window_light"], ["growth_color", "growth"]]:
+		if look.has(pair[0]):
+			var wc: Array = look[pair[0]]
+			mat.set_shader_parameter(pair[1], Color(wc[0], wc[1], wc[2]))
 	box.material = mat
 	_mm = MultiMesh.new()
 	_mm.transform_format = MultiMesh.TRANSFORM_3D
 	_mm.use_colors = true
 	_mm.mesh = box
-	_mm.instance_count = COLS * ROWS
+	_mm.instance_count = COLS * ROWS * TIERS
 	_mm.custom_aabb = AABB(Vector3(-1e6, -100, -1e6), Vector3(2e6, 200, 2e6))
 	_mm_node = MultiMeshInstance3D.new()
 	_mm_node.multimesh = _mm
@@ -130,7 +138,7 @@ func setup(config: Dictionary) -> void:
 	_mm_node.visible = _detail
 	add_child(_mm_node)
 	var hidden := Transform3D(Basis.from_scale(Vector3.ZERO), Vector3.ZERO)
-	for i in COLS * ROWS:
+	for i in COLS * ROWS * TIERS:
 		_mm.set_instance_transform(i, hidden)
 
 
@@ -151,20 +159,36 @@ func update(scroll: float) -> void:
 
 
 func _build_row(j: int) -> void:
-	var slot := posmod(j, ROWS) * COLS
+	var slot := posmod(j, ROWS) * COLS * TIERS
 	var gz := (j + 0.5) * CELL
 	for c in COLS:
 		var i := c - COLS / 2
 		var gx := (i + 0.5) * CELL
 		var u := urban(gx + _offset.x, gz + _offset.y) + _urban_bias
 		var t := Transform3D(Basis.from_scale(Vector3.ZERO), Vector3.ZERO)
+		var t2 := t
+		var k := slot + c * TIERS
 		if u > 0.78 and _cell_random(i, j + int(_offset.y), 1) > 0.18 and not on_highway(gx + _offset.x, gz + _offset.y):
 			# Taller towards the centre of a city.
 			var height := 2.5 + _cell_random(i, j, 2) * 5.0 + maxf(0.0, u - 0.95) * 22.0 * _cell_random(i, j, 3)
 			# Footprints stay clear of the streets on either side of the 8-unit cell.
 			var w := 3.6 + _cell_random(i, j, 4) * 1.2
 			var d := 3.6 + _cell_random(i, j, 5) * 1.2
-			t = Transform3D(Basis.from_scale(Vector3(w, height, d)), Vector3(gx, GROUND_Y + height * 0.5, gz))
-			var col := _palette[int(_cell_random(i, j, 6) * (_palette.size() - 0.01))]
-			_mm.set_instance_color(slot + c, col * _building_tint * (0.34 + 0.14 * _cell_random(i, j, 7)))
-		_mm.set_instance_transform(slot + c, t)
+			var col := _palette[int(_cell_random(i, j, 6) * (_palette.size() - 0.01))] * _building_tint * (0.34 + 0.14 * _cell_random(i, j, 7))
+			var seed := _cell_random(i, j, 8)
+			var shape := _cell_random(i, j, 9)
+			if height > 7.0 and shape > 0.35:
+				# A tower on a podium, or a tower that steps in near the top.
+				var base_h := height * (0.3 if shape > 0.7 else 0.68)
+				var inset := 0.62 if shape > 0.7 else 0.74
+				var ox := (_cell_random(i, j, 10) - 0.5) * w * (1.0 - inset) * 0.8
+				var oz := (_cell_random(i, j, 11) - 0.5) * d * (1.0 - inset) * 0.8
+				t = Transform3D(Basis.from_scale(Vector3(w, base_h, d)), Vector3(gx, GROUND_Y + base_h * 0.5, gz))
+				t2 = Transform3D(Basis.from_scale(Vector3(w * inset, height - base_h, d * inset)),
+						Vector3(gx + ox, GROUND_Y + base_h + (height - base_h) * 0.5, gz + oz))
+				_mm.set_instance_color(k + 1, Color(col.r * 1.08, col.g * 1.08, col.b * 1.08, fposmod(seed + 0.37, 1.0)))
+			else:
+				t = Transform3D(Basis.from_scale(Vector3(w, height, d)), Vector3(gx, GROUND_Y + height * 0.5, gz))
+			_mm.set_instance_color(k, Color(col.r, col.g, col.b, seed))
+		_mm.set_instance_transform(k, t)
+		_mm.set_instance_transform(k + 1, t2)

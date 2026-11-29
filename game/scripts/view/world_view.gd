@@ -315,7 +315,7 @@ func refresh_sprite_table() -> void:
 		var c: Array = s["color"]
 		var i: float = s.get("intensity", 2.0)
 		colors[k] = Vector4(c[0] * i, c[1] * i, c[2] * i, s.get("alpha", 1.0))
-		shapes[k] = Vector4(s["width"], s["length"], s.get("core", 0.3), float(["glow", "puff", "ring", "smoke"].find(String(s.get("mode", "glow")))))
+		shapes[k] = Vector4(s["width"], s["length"], s.get("core", 0.3), float(["glow", "puff", "ring", "smoke", "pool"].find(String(s.get("mode", "glow")))))
 	for m: ShaderMaterial in [_add_mat, _fx_mat, _solid_mat, _smoke_mat]:
 		m.set_shader_parameter("colors", colors)
 		m.set_shader_parameter("shapes", shapes)
