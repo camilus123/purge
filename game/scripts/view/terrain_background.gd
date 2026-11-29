@@ -64,13 +64,15 @@ static func block_urban(x: float, z: float) -> float:
 
 
 ## True where a building centred at ground position (x, z) would stand on a highway.
-## Must match the highway lines in terrain.gdshader (period 192 across, 256 along, half width 2.2).
+## Must match the highway lines in terrain.gdshader (straight, period 192 across, 256 along, half width 2.2).
 static func on_highway(x: float, z: float) -> bool:
 	var clear := 2.2 + 3.2
-	var hx := x + sin(z * 0.006) * 12.0
-	if absf(hx - roundf(hx / 192.0) * 192.0) < clear:
+	var dx := absf(x - roundf(x / 192.0) * 192.0)
+	var dz := absf(z - roundf(z / 256.0) * 256.0)
+	# The roundabout where two highways cross (radius 7.8) needs room too.
+	if dx * dx + dz * dz < (7.8 + 3.4) * (7.8 + 3.4):
 		return true
-	return absf(z - roundf(z / 256.0) * 256.0) < clear
+	return dx < clear or dz < clear
 
 
 ## Distance from the centre line of the river at ground position (x, z); the water is about 4.5

@@ -1,5 +1,13 @@
 # Changelog
 
+## Roads (2026-11-29)
+- Highways are straight and lie on the same grid as city streets, so inside a city a highway is
+  its main avenue and every side street meets it squarely instead of being cut across.
+- Two highways meet at a roundabout with a planted island.
+- Country lanes run across the fields on some grid lines, so streets leaving a city carry on
+  instead of stopping at the last block; lanes cross the river on small bridges.
+- Centre lines stop at junctions.
+
 ## Ocean, city edges, shimmer and boss explosions (2026-11-29)
 - Bosses no longer vanish in one small explosion. The wreck stays, lists and sinks while
   explosions walk across it for two and a half seconds, then goes up in one large blast with
