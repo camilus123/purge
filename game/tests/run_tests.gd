@@ -24,6 +24,7 @@ func _init() -> void:
 	test_railgun()
 	test_splash_weapon()
 	test_pyre_abilities()
+	test_scroll_resets()
 	test_specials()
 	test_stage_start_values()
 	test_difficulty()
@@ -357,6 +358,18 @@ func test_railgun() -> void:
 	sim.in_fire_2 = false
 	_steps(sim, 0.05)
 	check("75% charge deals 50% damage", before - targets[0].hp, 55.0, 8.0)
+
+func test_scroll_resets() -> void:
+	print("scroll resets")
+	var sim := _make_sim()
+	_steps(sim, 2.0)
+	check("the ground moves while a stage runs", 1.0 if sim.scroll > 1.0 else 0.0, 1.0)
+	sim.restart()
+	check("restarting a stage puts the ground back at its start", sim.scroll, 0.0)
+	sim.scroll = 500.0
+	sim.setup(sim._loadout)
+	check("starting a stage puts the ground at its start", sim.scroll, 0.0)
+
 
 func test_pyre_abilities() -> void:
 	print("pyre abilities")

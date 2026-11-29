@@ -222,17 +222,20 @@ void fragment() {
 	vec2 dx = dFdx(p);
 	vec2 dy = dFdy(p);
 	// The designed map, if this stage has one. `rules` is 1 where the endless rules still apply.
+	// Off either end of the map (a stage that runs longer than its map) the rules take over again,
+	// rather than the map's last row being smeared out.
+	bool mapped = use_map && p.y > map_rect.y + 0.5 && p.y < map_rect.y + map_rect.w - 0.5;
 	vec4 mg = vec4(0.0);
 	vec4 mr = vec4(1.0, 0.0, 0.0, 0.0);
 	float rules = 1.0;
-	if (use_map) {
+	if (mapped) {
 		vec2 muv = clamp((p - map_rect.xy) / map_rect.zw, vec2(0.001), vec2(0.999));
 		mg = textureLod(map_ground, muv, 0.0);
 		mr = textureLod(map_roads, muv, 0.0);
 		rules = 0.0;
 	}
 	float u = block_urban(p) + urban_bias;
-	if (use_map) {
+	if (mapped) {
 		u = mg.b > 0.75 ? 1.2 : (mg.b > 0.25 ? 0.8 : 0.0);
 	}
 	float city = step(0.75, u);
@@ -258,7 +261,7 @@ void fragment() {
 	vec2 fcell = floor(p / vec2(26.0, 18.0));
 	float mainland = 1.0 - step(0.5, ocean);       // islands have no farms, highways or rivers
 	float farm = smoothstep(0.5, 0.56, vnoise(p * 0.009 + 40.0)) * mainland;
-	if (use_map) {
+	if (mapped) {
 		farm = smoothstep(0.4, 0.6, mg.g);
 	}
 	vec2 fin = fract(p / vec2(26.0, 18.0));
@@ -275,7 +278,7 @@ void fragment() {
 	// Ploughed rows, and hedges between the fields.
 	ht += farm * (furrow_wave * 0.07 + (1.0 - border) * 0.9);
 	float trees = smoothstep(0.55, 0.62, fbm(p * 0.018 + 90.0)) * (1.0 - farm);
-	if (use_map) {
+	if (mapped) {
 		// The map gives the shape of each wood; a little noise roughens its edge.
 		trees = smoothstep(0.42, 0.58, mg.r + (vnoise(p * 0.16) - 0.5) * 0.3);
 	}
@@ -288,7 +291,7 @@ void fragment() {
 	}
 	// Trees stand above the grass and shade the ground on the side away from the sun.
 	float tree_shadow = smoothstep(0.55, 0.62, fbm((p - vec2(1.2, 1.7)) * 0.018 + 90.0)) * (1.0 - farm);
-	if (use_map) {
+	if (mapped) {
 		vec2 suv = clamp((p - vec2(1.2, 1.7) - map_rect.xy) / map_rect.zw, vec2(0.001), vec2(0.999));
 		tree_shadow = smoothstep(0.42, 0.58, textureLod(map_ground, suv, 0.0).r + (vnoise((p - vec2(1.2, 1.7)) * 0.16) - 0.5) * 0.3);
 	}
@@ -300,7 +303,7 @@ void fragment() {
 	// The river keeps to the right of the highway that runs along the flight path, so the two never share a bed.
 	float river_x = sin(p.y * 0.008) * 13.0 + sin(p.y * 0.021 + 2.0) * 5.0 + 36.0;
 	float rd = abs(p.x - river_x);
-	if (use_map) {
+	if (mapped) {
 		// Water on the map is a distance to the shore; the code below thinks in distance from the
 		// middle of a river whose bank is 4.4 out, so the two are lined up here.
 		river_x = 0.0;
@@ -410,7 +413,7 @@ void fragment() {
 		// The quay is a hard-edged wall with a pale coping stone; the country bank fades into the grass.
 		quay = mix(quay, quay * 1.5, smoothstep(5.6, 5.8, rd) * (1.0 - smoothstep(6.2, 6.4, rd)));
 		float bank_mask = mix(1.0 - smoothstep(5.0, 7.0, rd), 1.0 - smoothstep(6.3, 6.5, rd), city);
-		if (use_map) {
+		if (mapped) {
 			// Real streams are narrow: a thin muddy edge, not a beach.
 			bank_mask = mix(1.0 - smoothstep(4.6, 5.4, rd), 1.0 - smoothstep(5.2, 5.4, rd), city);
 		}
@@ -464,7 +467,7 @@ void fragment() {
 		col *= 1.0 - 0.4 * max(sh_main, sh_street) * in_water * (1.0 - deck);
 	}
 
-	if (use_map) {
+	if (mapped) {
 		float r_dist = mr.r * mr.r * 16.0;
 		float r_half = mr.g * 8.0;
 		float r_kind = mr.a;

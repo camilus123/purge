@@ -1,5 +1,12 @@
 # Changelog
 
+## A stage always starts at the start of its map (2026-11-29)
+- The ground's position was never reset: it kept counting through the menus and from one stage
+  to the next. On endless ground nobody could tell, but on a map it meant a stage began somewhere
+  different each time, and after a few replays beyond the end of the map. Starting or restarting
+  a stage now puts the ground back at its start.
+- Past either end of a map the rule-made ground takes over instead of the last row being smeared.
+
 ## Stage 1 over a real place (2026-11-29)
 - Stage 1's map is now made from OpenStreetMap data: the A1 motorway corridor north-east of
   Dragomelj in Slovenia, about 22 km of it. The motorway with its real interchanges, main and

@@ -351,6 +351,9 @@ func restart() -> void:
 	shots_hit = 0
 	loop_index = 0
 	level_time = 0.0
+	# The ground starts from the same place every time: a stage with a map must begin at its start,
+	# however long the scenery has been drifting behind the menus or the stage before ran.
+	scroll = 0.0
 	clear_time = 0.0
 	scroll_speed = _base_scroll_speed
 	_scroll_target = _base_scroll_speed
