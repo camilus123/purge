@@ -537,7 +537,7 @@ func render(alpha: float, frame_dt: float, tick_dt: float, running: bool) -> voi
 			minf(1.0, frame_dt * 14.0))
 	# Climbing out at the end of a stage: the nose comes up and the ship rises towards the camera.
 	var rise := sim.climb * sim.climb * (3.0 - 2.0 * sim.climb)
-	_ship.rotation.x = rise * 0.8
+	_ship.rotation.x = rise * 1.05
 	_ship_root.scale = Vector3.ONE * (1.0 + rise * rise * 1.7)
 	if sim.climb > 0.0:
 		_shake = maxf(_shake, 0.12 + sim.climb * 0.25)
@@ -555,8 +555,14 @@ func render(alpha: float, frame_dt: float, tick_dt: float, running: bool) -> voi
 		while _trail_acc >= 1.0:
 			_trail_acc -= 1.0
 			# One puff from each engine, every time.
-			_spawn_fx(_k_trail, px - 0.95, py + 4.2, p.vx * 0.2, 55.0, 0.16, 1.0)
-			_spawn_fx(_k_trail, px + 0.95, py + 4.2, p.vx * 0.2, 55.0, 0.16, 1.0)
+			var big := _ship_root.scale.x
+			_spawn_fx(_k_trail, px - 0.95 * big, py + 4.2 * big, p.vx * 0.2, 55.0, 0.16, big)
+			_spawn_fx(_k_trail, px + 0.95 * big, py + 4.2 * big, p.vx * 0.2, 55.0, 0.16, big)
+			if sim.climb > 0.05:
+				# Full power: fire and a little smoke pour out behind.
+				_spawn_fx(_k_fire, px + _rng.randf_range(-1.2, 1.2) * big, py + 5.0 * big, 0.0, 70.0 + sim.climb * 90.0, 0.3, big * (1.0 + sim.climb * 1.6))
+				if _rng.randf() < 0.25:
+					_spawn_fx(_k_smoke, px, py + 7.0 * big, _rng.randf_range(-6.0, 6.0), 60.0, 0.9, big * 1.6)
 
 	_render_enemies(alpha)
 	if _wreck != null:
@@ -894,19 +900,38 @@ func _append_extras(buf: PackedFloat32Array, start: int) -> int:
 	if p.alive and show_player and n + 2 <= FX_MAX:
 		var px := lerpf(p.ox, p.x, _render_alpha)
 		var py := lerpf(p.oy, p.y, _render_alpha)
-		var thrust := clampf(1.0 - p.vy / maxf(p.max_speed, 1.0) * 0.6, 0.6, 1.5) * (1.0 + sim.climb * 3.0)
+		var rise := sim.climb * sim.climb * (3.0 - 2.0 * sim.climb)
+		var thrust := clampf(1.0 - p.vy / maxf(p.max_speed, 1.0) * 0.6, 0.6, 1.5) * (1.0 + rise * 4.5)
 		var grown := _ship_root.scale.x
+		# Where the engines are as seen from above: they swing in under the hull as the nose comes up.
+		var tail := 3.6 * grown * cos(_ship.rotation.x)
 		for side: float in [-0.95 * grown, 0.95 * grown]:
 			var o := n * STRIDE
 			var flick := 0.9 + 0.2 * sin(sim.time * 90.0 + side * 3.0)
-			buf[o] = grown
-			buf[o + 10] = thrust * flick
+			var length := thrust * flick
+			buf[o] = grown * (1.0 + rise * 1.4)
+			buf[o + 10] = length
 			buf[o + 3] = px + side
-			buf[o + 11] = py + 4.3 * grown + thrust
+			# The sprite is centred on its position, so it sits half its own length behind the engines:
+			# all of the flame trails out behind the ship however long it grows.
+			buf[o + 11] = py + tail + 1.7 * length * 0.9
 			buf[o + 12] = _k_engine
-			buf[o + 13] = 0.8 * flick
+			buf[o + 13] = minf(1.0, 0.8 * flick + rise * 0.5)
 			buf[o + 14] = 0.0
 			buf[o + 15] = 1.0
+			n += 1
+		if rise > 0.0 and n < FX_MAX:
+			# The glare of the engines at full power.
+			var o := n * STRIDE
+			var glare := grown * (2.0 + rise * 5.0)
+			buf[o] = glare
+			buf[o + 10] = glare
+			buf[o + 3] = px
+			buf[o + 11] = py + tail + 0.6
+			buf[o + 12] = _k_flash
+			buf[o + 13] = 0.2 + rise * 0.45
+			buf[o + 14] = 0.0
+			buf[o + 15] = 0.0
 			n += 1
 	for e in sim.enemies:
 		if not e.alive or n >= FX_MAX:

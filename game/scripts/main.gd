@@ -994,7 +994,7 @@ func _process(delta: float) -> void:
 func _update_overlays(delta: float, playing: bool) -> void:
 	_exit_fade.position = _field_rect.position
 	_exit_fade.size = _field_rect.size
-	_exit_fade.color.a = smoothstep(0.62, 1.0, sim.climb) if mode == Mode.PLAY else 0.0
+	_exit_fade.color.a = smoothstep(0.84, 1.0, sim.climb) if mode == Mode.PLAY else 0.0
 	var b := sim.boss
 	var show_boss := mode == Mode.PLAY and b != null and b.alive
 	_boss_bar.visible = show_boss
