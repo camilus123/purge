@@ -471,3 +471,23 @@ with a 240 cap, tick/frame alignment) before bosses arrive in Milestone 5.
   than half a cell, so only the 8 cells round a point are checked. The first version checked 27
   and cost 134 fps on stage 2 (467 to 333 at 3440x1440, 8x MSAA, 150%); this one costs about 60.
 - The rock mesh went from 48 by 28 to 72 by 44 segments so the large craters have clean rims.
+
+## 2026-11-30: Raised ground, tried on the open-sea stages (owner request)
+- Chosen as the trial because nothing but the land has to follow the surface: no roads, rivers
+  or buildings. The island shape is noise in the shader, so no map is needed.
+- The shape lives in one shared file, `ground_height.gdshaderinc`, used by the ground, the trees
+  and the ship shadows, so the three cannot disagree. Land rises 58 units per unit of the island
+  value above the shore, eased in over the beach: hills reach about 13 units, a little over a
+  third of the ship's height above the sea (34).
+- The ground mesh is 6-unit squares. It slides with the scroll by up to one square and jumps
+  back, so every corner stays on the same spot of ground and the hills do not ripple.
+- Finer squares cost more than expected: with 8x MSAA every triangle edge is shaded twice by
+  the (heavy) ground shader. At 3440x1440, 8x MSAA, 150%: flat 326 fps, 2-unit squares 265,
+  4-unit 287, 6-unit 298. The trees cost about 8 of that.
+- Trees: every grid place has one and `tree.gdshader` keeps those in a wood and lifts them,
+  because the island shape is not known to the scripts. No tree shadows on islands.
+- Clouds are painted by the ground shader. Over raised ground they are looked up where the line
+  of sight meets sea level, which keeps them level; trees work the same out at their corners.
+- Shading still uses the old exaggerated slope (about 2.6 times the real one); it was tuned by eye.
+- For stage 1 later: the same mesh and shared-file approach would work with the SRTM heights in
+  a texture, but roads, rivers, real buildings, bridges and their shadows must then all be lifted.

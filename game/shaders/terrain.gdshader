@@ -84,26 +84,14 @@ uniform sampler2D map_colour : filter_linear, repeat_disable;
 uniform float real_colour = 0.85;        // how much of the real colour variation is applied
 uniform vec4 map_rect = vec4(-72.0, -3040.0, 144.0, 3200.0);    // x min, y min, width, length
 
+// 1 = the islands of the open sea really stand up out of the water (the ground is a fine mesh then).
+uniform float raised_ground = 0.0;
+uniform float grid_cell = 2.0;           // the size of one square of that mesh
+
 varying vec2 v_ground;
+varying vec2 v_flat;                     // where this pixel would be on level ground: clouds are looked up there
 
-float hash(vec2 p) {
-	// Small multipliers keep this exact far out on the map (levels fly tens of thousands of units from the origin).
-	vec3 p3 = fract(vec3(p.xyx) * 0.1031);
-	p3 += dot(p3, p3.yzx + 33.33);
-	return fract((p3.x + p3.y) * p3.z);
-}
-
-float vnoise(vec2 p) {
-	vec2 i = floor(p);
-	vec2 f = fract(p);
-	f = f * f * (3.0 - 2.0 * f);
-	return mix(mix(hash(i), hash(i + vec2(1.0, 0.0)), f.x),
-			mix(hash(i + vec2(0.0, 1.0)), hash(i + vec2(1.0, 1.0)), f.x), f.y);
-}
-
-float fbm(vec2 p) {
-	return vnoise(p) * 0.5 + vnoise(p * 2.1 + 7.3) * 0.3 + vnoise(p * 4.3 + 1.9) * 0.2;
-}
+#include "ground_height.gdshaderinc"
 
 float fbm5(vec2 p) {
 	float a = 0.5;
@@ -114,35 +102,6 @@ float fbm5(vec2 p) {
 		a *= 0.5;
 	}
 	return sum / 0.97;
-}
-
-// Gradient noise: smoother than vnoise and without its square look. About 0..1.
-float gnoise(vec2 p) {
-	vec2 i = floor(p);
-	vec2 f = fract(p);
-	vec2 u = f * f * f * (f * (f * 6.0 - 15.0) + 10.0);
-	float a0 = hash(i) * 6.2831853;
-	float a1 = hash(i + vec2(1.0, 0.0)) * 6.2831853;
-	float a2 = hash(i + vec2(0.0, 1.0)) * 6.2831853;
-	float a3 = hash(i + vec2(1.0, 1.0)) * 6.2831853;
-	float n0 = dot(vec2(cos(a0), sin(a0)), f);
-	float n1 = dot(vec2(cos(a1), sin(a1)), f - vec2(1.0, 0.0));
-	float n2 = dot(vec2(cos(a2), sin(a2)), f - vec2(0.0, 1.0));
-	float n3 = dot(vec2(cos(a3), sin(a3)), f - vec2(1.0, 1.0));
-	return mix(mix(n0, n1, u.x), mix(n2, n3, u.x), u.y) * 0.75 + 0.5;
-}
-
-float cloud_fbm(vec2 p, int octaves) {
-	float a = 0.5;
-	float sum = 0.0;
-	float total = 0.0;
-	for (int i = 0; i < octaves; i++) {
-		sum += a * gnoise(p);
-		total += a;
-		p = vec2(p.x * 0.8 - p.y * 0.6, p.x * 0.6 + p.y * 0.8) * 2.07 + 5.3;
-		a *= 0.5;
-	}
-	return sum / total;
 }
 
 float lum(vec3 c) {
@@ -158,14 +117,6 @@ float sea_waves(vec2 p, float t) {
 	float c = vnoise(vec2(q.x * 0.6 + q.y * 0.8, -q.x * 0.8 + q.y * 0.6) * 5.9 + vec2(t * 0.3, -t * 0.26) + b * 1.2);
 	float d = vnoise(q * 14.0 + vec2(t * 0.55, t * 0.45) + c * 1.1);
 	return a * 0.38 + b * 0.3 + c * 0.2 + d * 0.12;
-}
-
-// How much cloud there is at a point of the cloud layer (0 = clear sky).
-float cloud_density(vec2 cp, float cover) {
-	float base = cloud_fbm(cp * 1.25, 5);
-	float wisps = cloud_fbm(cp * 5.1 + 31.0, 3);
-	// Big shapes from the base; the fine layer eats into their edges so they end in wisps, not blur.
-	return smoothstep(0.0, 0.14, base - (0.6 - cover * 0.2) - (1.0 - wisps) * 0.1);
 }
 
 // The sea surface at a point: xy = slope, z = height (about 0..1). `calm` flattens the long swell,
@@ -229,8 +180,23 @@ vec3 detail2(sampler2D t, vec3 avg, vec2 p, float tile, vec2 dx, vec2 dy, out fl
 }
 
 void vertex() {
+	if (raised_ground > 0.5) {
+		// The mesh slides with the ground by up to one square and then jumps back, so each corner
+		// always sits on the same spot of the ground and hills do not ripple as they scroll.
+		VERTEX.z += mod(scroll, grid_cell);
+	}
 	vec3 world = (MODEL_MATRIX * vec4(VERTEX, 1.0)).xyz;
 	v_ground = vec2(world.x, world.z - scroll) + map_offset;
+	v_flat = v_ground;
+	if (raised_ground > 0.5) {
+		float rise = island_rise(v_ground);
+		VERTEX.y += rise;
+		// Follow the line of sight down to level ground.
+		vec3 eye = CAMERA_POSITION_WORLD;
+		float t = (eye.y - world.y) / max(eye.y - world.y - rise, 1.0);
+		vec2 level = eye.xz + (world.xz - eye.xz) * t;
+		v_flat = vec2(level.x, level.y - scroll) + map_offset;
+	}
 }
 
 void fragment() {
@@ -645,8 +611,8 @@ void fragment() {
 	// Open sea with islands. `h` is the height of the sea bed and the land; the shore is where it
 	// crosses `shore`. Islands are wild: beach, grass and woods, bare rock on the high ground.
 	if (ocean > 0.5) {
-		float shore = 0.6;
-		float h = fbm(p * 0.011 + 55.0) + (vnoise(p * 0.06 + 3.0) - 0.5) * 0.025;
+		float shore = ISLAND_SHORE;
+		float h = island_h(p);
 		float wave = sea_waves(p, TIME);
 		// Land.
 		vec3 sand = vec3(0.74, 0.68, 0.5);
@@ -795,14 +761,17 @@ void fragment() {
 	// so it reads as closer to the camera, and it throws its shadow on the ground beside it.
 	if (cloud_cover > 0.0) {
 		vec2 cp = (p + vec2(0.0, -scroll * 0.9)) * 0.017 + vec2(TIME * 0.01, 0.0);
+		// The cloud layer is level: over raised ground it is looked up where the line of sight
+		// would meet level ground, so hills pass under the clouds instead of bending them.
+		vec2 cq = (v_flat + vec2(0.0, -scroll * 0.9)) * 0.017 + vec2(TIME * 0.01, 0.0);
 		vec2 sun_step = vec2(0.05, 0.075);
 		// The shadow is soft and has no fine detail: it is far below the cloud.
 		float shadow = smoothstep(0.0, 0.2, cloud_fbm((cp - sun_step * 2.2) * 1.25, 3) - (0.6 - cloud_cover * 0.2) - 0.05);
 		col *= 1.0 - 0.38 * shadow;
-		float c = cloud_density(cp, cloud_cover);
+		float c = cloud_density(cq, cloud_cover);
 		if (c > 0.001) {
 			// Lit from one side: where there is more cloud towards the sun, this part is in shade.
-			float toward_sun = cloud_density(cp + sun_step * 0.35, cloud_cover);
+			float toward_sun = cloud_density(cq + sun_step * 0.35, cloud_cover);
 			float lit = clamp(1.0 - (toward_sun - c) * 1.6 - c * 0.18, 0.0, 1.0);
 			vec3 cloud = mix(cloud_color * vec3(0.55, 0.6, 0.7), cloud_color * 1.08, lit);
 			col = mix(col, cloud, c * 0.88);
