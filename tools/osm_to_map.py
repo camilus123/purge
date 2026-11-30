@@ -1,7 +1,8 @@
 """Makes a stage map from a real place, using OpenStreetMap data.
 
 A stage is a long straight strip, but a real road corridor bends. This tool follows a named
-motorway for the length of the stage, smooths that path into the strip's centre line, and
+motorway for the length of the stage (or a route given as a list of places, for example along a
+river through a city), smooths that path into the strip's centre line, and
 "unrolls" everything within reach of it: distance along the line becomes distance flown, distance
 to the left or right of it becomes position across the strip. Roads, rivers, lakes, built-up
 areas, woods and fields come out as the layout file that tools/make_map.py bakes.
@@ -38,6 +39,40 @@ RECIPES = {
         "metres_per_unit": 7.0, "width": 144.0, "length": 3200.0, "y_top": 160.0, "lead_in": 420.0,
         "credit": "Map data (c) OpenStreetMap contributors (ODbL): the A1 corridor north-east of Dragomelj, Slovenia.",
     },
+    # Stage 5 of Frontier: London from the east, up the Thames. The route is laid out by hand
+    # (lat, lon): across the Greenwich Peninsula and the Isle of Dogs, which the river loops round,
+    # then along the river itself from Limehouse to Hammersmith.
+    "frontier5": {
+        "layout": "data/levels/frontier/level_05_map.json",
+        "waypoints": [[51.5035, 0.0120], [51.5032, 0.0032], [51.5049, -0.0195], [51.5068, -0.0370], [51.5035, -0.0570],
+                      [51.5055, -0.0754], [51.5079, -0.0877], [51.5096, -0.1044], [51.5086, -0.1168], [51.5008, -0.1218],
+                      [51.4945, -0.1235], [51.4875, -0.1265], [51.4845, -0.1445], [51.4823, -0.1667], [51.4810, -0.1725],
+                      [51.4650, -0.1880], [51.4668, -0.2130], [51.4882, -0.2302], [51.4870, -0.2470], [51.4728, -0.2535],
+                      [51.4731, -0.2694], [51.4870, -0.2876], [51.4622, -0.3170]],
+        # The stage starts this far before the first place, straight back along the first leg (over
+        # the Royal Docks), so that the boss arrives as Westminster comes into view.
+        "lead_m": 3000.0,
+        "smooth": 25,
+        "metres_per_unit": 6.0, "width": 144.0, "length": 4600.0, "y_top": 160.0, "lead_in": 420.0,
+        "river_width": 20.0,
+        "pieces": True, "px": 3, "default_built": 1.0,                # a city: land with nothing else mapped on it is built up, not grass                 # half the width given to the centre line of a river, where its banks are not mapped as an area
+        "house_grow": 1.15, "height_scale": 1.2, "tall_from": 9.0, "tall_squeeze": 0.3, "height_cap": 24.0,
+        "satellite": False, "relief": False,
+        # Famous places, found by their name on the map and replaced by the game's own models.
+        # "clear" is how far round the middle (in units; -1 = its own size) mapped buildings are left out.
+        "landmarks": [
+            {"kind": "dome_arena", "name": "The O2", "clear": -1},
+            {"kind": "tower_pyramid", "name": "One Canada Square", "clear": 6},
+            {"kind": "castle_keep", "name": "White Tower", "clear": 4},
+            {"kind": "tower_bridge", "name": "Tower Bridge", "clear": 8},
+            {"kind": "glass_spire", "name": "The Shard", "clear": 7},
+            {"kind": "cathedral_dome", "name": "St Paul's Cathedral", "also": ["St. Paul's Cathedral", "St Paul\u2019s Cathedral"], "clear": 0},
+            {"kind": "big_wheel", "name": "London Eye", "clear": 0},
+            {"kind": "clock_tower", "name": "Elizabeth Tower", "clear": 0},
+            {"kind": "power_station", "name": "Battersea Power Station", "clear": -1},
+        ],
+        "credit": "Map data (c) OpenStreetMap contributors (ODbL): the Thames through London, from the Greenwich Peninsula to Hammersmith.",
+    },
 }
 
 ROAD_KIND = {
@@ -54,7 +89,7 @@ def overpass(query, name):
     if os.path.exists(path):
         return json.load(open(path, encoding="utf-8"))
     last = None
-    for attempt in range(2):
+    for attempt in range(3):
         for server in SERVERS:
             try:
                 req = urllib.request.Request(server, data=urllib.parse.urlencode({"data": query}).encode(), headers={"User-Agent": "map-layout-tool/1.0"})
@@ -126,48 +161,56 @@ def satellite(lat, lon, zoom=14):
 
 def main(recipe_name):
     rc = RECIPES[recipe_name]
-    lat0, lon0 = rc["start"]
+    lat0, lon0 = rc["waypoints"][0] if "waypoints" in rc else rc["start"]
     kx = 111320.0 * math.cos(math.radians(lat0))
     ky = 110540.0
 
     def metres(lat, lon):
         return ((lon - lon0) * kx, (lat - lat0) * ky)
 
-    # ---- the motorway, as one path from the start
-    b = rc["bbox"]
-    mw = overpass('[out:json][timeout:120];way["highway"="motorway"]["ref"="%s"](%f,%f,%f,%f);out geom;' % (rc["motorway_ref"], b[0], b[1], b[2], b[3]), recipe_name + "_motorway")
-    pts = np.array([metres(p["lat"], p["lon"]) for w in mw["elements"] for p in w["geometry"]])
-    pos = np.array([0.0, 0.0])
-    pos = pts[np.argmin(np.hypot(*(pts - pos).T))]
-    heading = np.array(rc["heading"], dtype=float)
-    heading /= np.linalg.norm(heading)
-    need = (rc["length"] + 200.0) * rc["metres_per_unit"]
-    path = [pos - heading * rc["lead_in"] * rc["metres_per_unit"], pos]
-    travelled = 0.0
-    while travelled < need:
-        rel = pts - pos
-        dist = np.hypot(rel[:, 0], rel[:, 1])
-        ahead = (rel @ heading) / np.maximum(dist, 1e-6)
-        ok = (dist > 150.0) & (dist < 450.0) & (ahead > 0.6)
-        if not ok.any():
-            # The motorway has left the downloaded area (or ends): carry straight on.
-            pos = pos + heading * 300.0
-        else:
-            i = np.argmax(np.where(ok, dist * ahead, -1.0))
-            step = pts[i] - pos
-            heading = heading * 0.5 + step / np.linalg.norm(step) * 0.5
-            heading /= np.linalg.norm(heading)
-            pos = pts[i]
-        travelled += 300.0
-        path.append(pos)
-    path = np.array(path)
+    if "waypoints" in rc:
+        # ---- a route laid out by hand
+        way = np.array([metres(p[0], p[1]) for p in rc["waypoints"]])
+        first = (way[1] - way[0]) / np.linalg.norm(way[1] - way[0])
+        if rc.get("lead_m", 0.0) > 0.0:
+            way = np.concatenate([[way[0] - first * rc["lead_m"]], way])
+        path = np.concatenate([[way[0] - first * rc["lead_in"] * rc["metres_per_unit"]], way])
+    else:
+        # ---- the motorway, as one path from the start
+        b = rc["bbox"]
+        mw = overpass('[out:json][timeout:120];way["highway"="motorway"]["ref"="%s"](%f,%f,%f,%f);out geom;' % (rc["motorway_ref"], b[0], b[1], b[2], b[3]), recipe_name + "_motorway")
+        pts = np.array([metres(p["lat"], p["lon"]) for w in mw["elements"] for p in w["geometry"]])
+        pos = np.array([0.0, 0.0])
+        pos = pts[np.argmin(np.hypot(*(pts - pos).T))]
+        heading = np.array(rc["heading"], dtype=float)
+        heading /= np.linalg.norm(heading)
+        need = (rc["length"] + 200.0) * rc["metres_per_unit"]
+        path = [pos - heading * rc["lead_in"] * rc["metres_per_unit"], pos]
+        travelled = 0.0
+        while travelled < need:
+            rel = pts - pos
+            dist = np.hypot(rel[:, 0], rel[:, 1])
+            ahead = (rel @ heading) / np.maximum(dist, 1e-6)
+            ok = (dist > 150.0) & (dist < 450.0) & (ahead > 0.6)
+            if not ok.any():
+                # The motorway has left the downloaded area (or ends): carry straight on.
+                pos = pos + heading * 300.0
+            else:
+                i = np.argmax(np.where(ok, dist * ahead, -1.0))
+                step = pts[i] - pos
+                heading = heading * 0.5 + step / np.linalg.norm(step) * 0.5
+                heading /= np.linalg.norm(heading)
+                pos = pts[i]
+            travelled += 300.0
+            path.append(pos)
+        path = np.array(path)
     # Smooth it well: the strip's centre line should sway gently, so the motorway still wanders
     # from side to side on the map instead of being ruled straight down the middle.
     seg = np.hypot(*np.diff(path, axis=0).T)
     s = np.concatenate([[0.0], np.cumsum(seg)])
     even = np.arange(0.0, s[-1], 50.0)
     axis = np.stack([np.interp(even, s, path[:, 0]), np.interp(even, s, path[:, 1])], axis=1)
-    win = 81
+    win = int(rc.get("smooth", 81))
     kernel = np.hanning(win)
     kernel /= kernel.sum()
     padded = np.concatenate([axis[:1] + (axis[:1] - axis[1:2]) * np.arange(win // 2, 0, -1)[:, None], axis,
@@ -197,18 +240,35 @@ def main(recipe_name):
     sample = axis[::20]
     line = ",".join("%.5f,%.5f" % (lat0 + p[1] / ky, lon0 + p[0] / kx) for p in sample)
     around = "(around:%d,%s)" % (int(half_reach + 300), line)
-    q = "[out:json][timeout:240];(" \
-        'way["highway"~"^(motorway|trunk|primary|secondary|tertiary|unclassified|residential|living_street|motorway_link|trunk_link|primary_link|secondary_link)$"]%s;' \
-        'way["railway"="rail"]%s;' \
-        'way["waterway"~"^(river|stream|canal)$"]%s;' \
-        'way["natural"~"^(water|wood|scrub|heath|grassland|bare_rock|scree|sand|shingle)$"]%s;' \
-        'way["landuse"~"^(forest|residential|industrial|commercial|retail|farmland|meadow|orchard|vineyard|quarry|cemetery|allotments|grass|recreation_ground|village_green|construction|brownfield|landfill)$"]%s;' \
-        'way["leisure"~"^(park|pitch|golf_course|garden)$"]%s;' \
-        'way["amenity"="parking"]%s;' \
-        'relation["natural"~"^(water|wood|scrub)$"]%s;' \
-        'relation["landuse"~"^(forest|residential|industrial|commercial|retail|farmland|meadow|quarry)$"]%s;' \
-        ");out geom;" % ((around,) * 9)
-    data = overpass(q, recipe_name + "_corridor_v3")
+    def corridor_query(where):
+        return "[out:json][timeout:240];(" \
+            'way["highway"~"^(motorway|trunk|primary|secondary|tertiary|unclassified|residential|living_street|motorway_link|trunk_link|primary_link|secondary_link)$"]%s;' \
+            'way["railway"="rail"]%s;' \
+            'way["waterway"~"^(river|stream|canal)$"]%s;' \
+            'way["natural"~"^(water|wood|scrub|heath|grassland|bare_rock|scree|sand|shingle)$"]%s;' \
+            'way["landuse"~"^(forest|residential|industrial|commercial|retail|farmland|meadow|orchard|vineyard|quarry|cemetery|allotments|grass|recreation_ground|village_green|construction|brownfield|landfill)$"]%s;' \
+            'way["leisure"~"^(park|pitch|golf_course|garden)$"]%s;' \
+            'way["amenity"="parking"]%s;' \
+            'relation["natural"~"^(water|wood|scrub)$"]%s;' \
+            'relation["landuse"~"^(forest|residential|industrial|commercial|retail|farmland|meadow|quarry)$"]%s;' \
+            ");out geom;" % ((where,) * 9)
+
+    if rc.get("pieces"):
+        # A city is too much for one request: ask for a stretch at a time and put them together.
+        stops_ = ["%.5f,%.5f" % (lat0 + p[1] / ky, lon0 + p[0] / kx) for p in sample]
+        lead_stops = int(round(rc.get("lead_m", 0.0) / 1000.0))      # a stop every kilometre; the lead's come first
+        jobs = [("%s_corridor_v4_%02d" % (recipe_name, part), stops_[lead_stops:][i:i + 3]) for part, i in enumerate(range(0, len(stops_) - lead_stops - 1, 2))]
+        jobs += [("%s_corridor_v4_lead_%02d" % (recipe_name, part), stops_[:lead_stops + 1][i:i + 3]) for part, i in enumerate(range(0, lead_stops, 2))]
+        data, got = {"elements": []}, set()
+        for part, (job_name, job_stops) in enumerate(jobs):
+            where = "(around:%d,%s)" % (int(half_reach + 300), ",".join(job_stops))
+            for el in overpass(corridor_query(where), job_name)["elements"]:
+                if (el["type"], el["id"]) not in got:
+                    got.add((el["type"], el["id"]))
+                    data["elements"].append(el)
+            print("corridor piece", part, "-", len(data["elements"]), "things so far", flush=True)
+    else:
+        data = overpass(corridor_query(around), recipe_name + "_corridor_v3")
 
     def to_strip(geometry, simplify=1.2):
         """A way's points in strip units, dropping it if it is entirely out of reach."""
@@ -259,10 +319,10 @@ def main(recipe_name):
                 line_pts = to_strip(geom)
                 if line_pts is not None:
                     roads.append({"type": kind, "points": line_pts, **({"bridge": True} if bridge else {})})
-            elif el["type"] == "way" and "waterway" in tags:
+            elif el["type"] == "way" and tags.get("waterway") in ("river", "stream", "canal"):
                 line_pts = to_strip(geom)
                 if line_pts is not None:
-                    hw = {"river": 2.0, "canal": 0.5, "stream": 0.35}[tags["waterway"]]
+                    hw = {"river": float(rc.get("river_width", 2.0)), "canal": 0.5, "stream": 0.35}[tags["waterway"]]
                     rivers.append({"points": line_pts, "half_width": [hw] * len(line_pts)})
             else:
                 use = tags.get("landuse", tags.get("natural", tags.get("leisure", tags.get("amenity", ""))))
@@ -297,6 +357,11 @@ def main(recipe_name):
         "sea": water, "rivers": rivers, "towns": [], "built": built, "roads": roads,
         "woods_areas": woods, "farm_areas": farms, "cover": cover,
     }
+    PX = int(rc.get("px", 4))            # pixels per unit in the baked images
+    if PX != 4:
+        layout["px"] = PX
+    if "default_built" in rc:
+        layout["default_built"] = rc["default_built"]
     # ---- real terrain: the height under every point of the strip, kept as slopes for shading
     from PIL import Image
     from scipy import ndimage
@@ -310,16 +375,17 @@ def main(recipe_name):
     nx, ny = a_dir[j, 1], -a_dir[j, 0]                           # to the right of the direction of flight
     mx = ax_x[:, None] + nx[:, None] * gx[None, :] * scale
     my = ax_y[:, None] + ny[:, None] * gx[None, :] * scale
-    high = ndimage.gaussian_filter(heights(lat0 + my / ky, lon0 + mx / kx), 1.5)
-    # Slope across the strip and along it (towards the start), as a rise per unit of distance.
-    slope_x = np.gradient(high, axis=1) / scale
-    slope_y = -np.gradient(high, axis=0) / scale                 # rows run away from the start; y runs towards it
-    relief = np.stack([np.clip(0.5 + slope_x, 0.0, 1.0), np.clip(0.5 + slope_y, 0.0, 1.0),
-                       (high - high.min()) / max(high.max() - high.min(), 1.0)], axis=-1)
-    relief_path = os.path.join(ROOT, rc["layout"][:-5] + "_relief.png")
-    Image.fromarray((relief[::-1] * 255.0 + 0.5).astype(np.uint8), "RGB").save(relief_path, optimize=True)   # far end on top
-    layout["heights"] = {"lowest_m": round(float(high.min())), "highest_m": round(float(high.max())), "source": "SRTM, 1 arc second"}
-    print("terrain: %d to %d m above sea level" % (high.min(), high.max()))
+    if rc.get("relief", True):
+        high = ndimage.gaussian_filter(heights(lat0 + my / ky, lon0 + mx / kx), 1.5)
+        # Slope across the strip and along it (towards the start), as a rise per unit of distance.
+        slope_x = np.gradient(high, axis=1) / scale
+        slope_y = -np.gradient(high, axis=0) / scale                 # rows run away from the start; y runs towards it
+        relief = np.stack([np.clip(0.5 + slope_x, 0.0, 1.0), np.clip(0.5 + slope_y, 0.0, 1.0),
+                           (high - high.min()) / max(high.max() - high.min(), 1.0)], axis=-1)
+        relief_path = os.path.join(ROOT, rc["layout"][:-5] + "_relief.png")
+        Image.fromarray((relief[::-1] * 255.0 + 0.5).astype(np.uint8), "RGB").save(relief_path, optimize=True)   # far end on top
+        layout["heights"] = {"lowest_m": round(float(high.min())), "highest_m": round(float(high.max())), "source": "SRTM, 1 arc second"}
+        print("terrain: %d to %d m above sea level" % (high.min(), high.max()))
 
     path_out = os.path.join(ROOT, rc["layout"])
     with open(path_out, "w", encoding="utf-8", newline="\n") as f:
@@ -335,33 +401,46 @@ def main(recipe_name):
     # (woods, fields, open grass, built-up). The game multiplies its own colours by this, so a pale
     # field is pale and a dark wood dark, while each stage's palette stays what it was tuned to be.
     Image.MAX_IMAGE_PIXELS = None
-    seen, tiles = satellite(lat0 + my / ky, lon0 + mx / kx)
-    masks = np.asarray(Image.open(path_out[:-5] + "_ground.png"), dtype=np.float32)[::-1] / 255.0     # start of the stage first
-    masks = masks.reshape(gh, 4, gw, 4, 4).mean(axis=(1, 3))
-    kinds_of_ground = [masks[..., 0] > 0.5, (masks[..., 1] > 0.5) & (masks[..., 0] <= 0.5), masks[..., 2] > 0.25]
-    kinds_of_ground.append(~(kinds_of_ground[0] | kinds_of_ground[1] | kinds_of_ground[2]))
-    ratio = np.ones_like(seen)
-    for kind_mask in kinds_of_ground:
-        if kind_mask.sum() > 50:
-            ratio[kind_mask] = seen[kind_mask] / np.maximum(seen[kind_mask].mean(axis=0), 0.02)
-    ratio[masks[..., 3] > 0.5] = 1.0                    # water keeps its own look
-    # Roads and roofs are bright in the photograph and would leave pale fringes on the ground beside
-    # them. Those pixels are thrown away and filled in from the open ground around them.
     road_img = np.asarray(Image.open(path_out[:-5] + "_roads.png"), dtype=np.float32)[::-1] / 255.0
-    road_gap = (road_img[..., 0] ** 2 * 16.0 - road_img[..., 1] * 8.0).reshape(gh, 4, gw, 4).min(axis=(1, 3))
-    usable = ((road_gap > 2.0) & (masks[..., 2] < 0.25)).astype(np.float32)
-    spread = ndimage.gaussian_filter(usable, 2.5)
-    filled = np.stack([ndimage.gaussian_filter(ratio[..., c] * usable, 2.5) / np.maximum(spread, 1e-3) for c in range(3)], axis=-1)
-    ratio = np.where((usable > 0.5)[..., None], ratio, np.where((spread > 0.02)[..., None], filled, 1.0))
-    ratio = ndimage.gaussian_filter(ratio, [0.6, 0.6, 0.0])
-    Image.fromarray((np.clip(ratio[::-1] * 0.5, 0.0, 1.0) * 255.0 + 0.5).astype(np.uint8), "RGB").save(path_out[:-5] + "_colour.png", optimize=True)
-    print("satellite colour: %d tiles of Sentinel-2 cloudless 2016" % tiles)
+    if rc.get("satellite", True):
+      seen, tiles = satellite(lat0 + my / ky, lon0 + mx / kx)
+      masks = np.asarray(Image.open(path_out[:-5] + "_ground.png"), dtype=np.float32)[::-1] / 255.0     # start of the stage first
+      masks = masks.reshape(gh, PX, gw, PX, 4).mean(axis=(1, 3))
+      kinds_of_ground = [masks[..., 0] > 0.5, (masks[..., 1] > 0.5) & (masks[..., 0] <= 0.5), masks[..., 2] > 0.25]
+      kinds_of_ground.append(~(kinds_of_ground[0] | kinds_of_ground[1] | kinds_of_ground[2]))
+      ratio = np.ones_like(seen)
+      for kind_mask in kinds_of_ground:
+          if kind_mask.sum() > 50:
+              ratio[kind_mask] = seen[kind_mask] / np.maximum(seen[kind_mask].mean(axis=0), 0.02)
+      ratio[masks[..., 3] > 0.5] = 1.0                    # water keeps its own look
+      # Roads and roofs are bright in the photograph and would leave pale fringes on the ground beside
+      # them. Those pixels are thrown away and filled in from the open ground around them.
+      road_gap = (road_img[..., 0] ** 2 * 16.0 - road_img[..., 1] * 8.0).reshape(gh, PX, gw, PX).min(axis=(1, 3))
+      usable = ((road_gap > 2.0) & (masks[..., 2] < 0.25)).astype(np.float32)
+      spread = ndimage.gaussian_filter(usable, 2.5)
+      filled = np.stack([ndimage.gaussian_filter(ratio[..., c] * usable, 2.5) / np.maximum(spread, 1e-3) for c in range(3)], axis=-1)
+      ratio = np.where((usable > 0.5)[..., None], ratio, np.where((spread > 0.02)[..., None], filled, 1.0))
+      ratio = ndimage.gaussian_filter(ratio, [0.6, 0.6, 0.0])
+      Image.fromarray((np.clip(ratio[::-1] * 0.5, 0.0, 1.0) * 255.0 + 0.5).astype(np.uint8), "RGB").save(path_out[:-5] + "_colour.png", optimize=True)
+      print("satellite colour: %d tiles of Sentinel-2 cloudless 2016" % tiles)
 
     # ---- real buildings: every mapped footprint in reach, fitted to the game's map
     from PIL import ImageDraw
-    bq = '[out:json][timeout:300];(way["building"]%s;relation["building"]%s;);out geom;' % (around, around)
-    bdata = overpass(bq, recipe_name + "_buildings_v1")
-    PX = 4
+    # Buildings only where they can be seen, and asked for a stretch at a time: a city's worth in
+    # one request is more than the servers will answer.
+    stops = ["%.5f,%.5f" % (lat0 + p[1] / ky, lon0 + p[0] / kx) for p in axis[::20]]
+    bdata = {"elements": []}
+    seen_ids = set()
+    lead_stops = int(round(rc.get("lead_m", 0.0) / 1000.0))
+    jobs = [("%s_buildings_v2_%02d" % (recipe_name, part), stops[lead_stops:][i:i + 4]) for part, i in enumerate(range(0, len(stops) - lead_stops - 1, 3))]
+    jobs += [("%s_buildings_v2_lead_%02d" % (recipe_name, part), stops[:lead_stops + 1][i:i + 4]) for part, i in enumerate(range(0, lead_stops, 3))]
+    for job_name, job_stops in jobs:
+        near = "(around:%d,%s)" % (int(rc["width"] * 0.5 * scale + 110.0), ",".join(job_stops))
+        bq = '[out:json][timeout:300];(way["building"]%s;relation["building"]%s;);out geom;' % (near, near)
+        for el in overpass(bq, job_name)["elements"]:
+            if (el["type"], el["id"]) not in seen_ids:
+                seen_ids.add((el["type"], el["id"]))
+                bdata["elements"].append(el)
     ground_img = np.asarray(Image.open(path_out[:-5] + "_ground.png"), dtype=np.float32)[::-1] / 255.0
     gap_img = road_img[..., 0] ** 2 * 16.0 - road_img[..., 1] * 8.0          # distance to the edge of the nearest road, in units
     ih, iw = gap_img.shape
@@ -370,6 +449,69 @@ def main(recipe_name):
         col = int(np.clip((x + rc["width"] * 0.5) * PX, 0, iw - 1))
         row = int(np.clip((rc["y_top"] - y) * PX, 0, ih - 1))
         return img[row, col]
+
+    def tight_box(pts):
+        """The box that fits some points most tightly: (area, long direction, half the short side, middle, half the long side)."""
+        best = None
+        for a, b in zip(pts, np.roll(pts, -1, axis=0)):
+            e = b - a
+            ln = math.hypot(e[0], e[1])
+            if ln < 1e-6:
+                continue
+            e = e / ln
+            u = pts @ e
+            v = pts @ np.array([-e[1], e[0]])
+            size = (u.max() - u.min(), v.max() - v.min())
+            if best is None or size[0] * size[1] < best[0]:
+                mid = e * (u.max() + u.min()) * 0.5 + np.array([-e[1], e[0]]) * (v.max() + v.min()) * 0.5
+                best = (size[0] * size[1], e if size[0] >= size[1] else np.array([-e[1], e[0]]), min(size) * 0.5, mid, max(size) * 0.5)
+        return best
+
+    # ---- landmarks: where each named place is, how it lies and how big it is
+    landmarks, keep_clear = [], []
+    if rc.get("landmarks"):
+        # Asked for by exact name inside the box round the route (a search by pattern over a city
+        # is too slow for the servers).
+        lats = [lat0 + p[1] / ky for p in axis]
+        lons = [lon0 + p[0] / kx for p in axis]
+        box = "(%.4f,%.4f,%.4f,%.4f)" % (min(lats) - 0.01, min(lons) - 0.015, max(lats) + 0.01, max(lons) + 0.015)
+        wanted = [n for m in rc["landmarks"] for n in [m["name"]] + m.get("also", [])]
+        lq = "[out:json][timeout:120];(%s);out geom;" % "".join('nwr["name"="%s"]%s;' % (n, box) for n in wanted)
+        ldata = overpass(lq, recipe_name + "_landmarks_v2")
+        for mark in rc["landmarks"]:
+            best = None
+            for el in ldata["elements"]:
+                if el.get("tags", {}).get("name", "") not in [mark["name"]] + mark.get("also", []):
+                    continue
+                if el["type"] == "node":
+                    geo = [el]
+                elif el["type"] == "way":
+                    geo = el["geometry"]
+                else:
+                    geo = [p for m in el.get("members", []) if "geometry" in m for p in m["geometry"]]
+                if not geo:
+                    continue
+                uv, _ = unroll(np.array([metres(p["lat"], p["lon"]) for p in geo]))
+                box = tight_box(uv) if len(uv) >= 3 else None
+                found = (box[0], box[1], box[4], box[2], box[3]) if box else (0.0, np.array([1.0, 0.0]), 0.0, 0.0, uv.mean(axis=0))
+                if best is None or found[0] > best[0]:
+                    best = found
+            if best is None:
+                print("landmark not found on the map:", mark["name"])
+                continue
+            _, along_dir, half_long, half_short, mid = best
+            if abs(mid[0]) > rc["width"] * 0.5 + 8.0 or not (rc["y_top"] - rc["length"] < mid[1] < rc["y_top"]):
+                print("landmark outside the strip: %s (x %.0f, y %.0f)" % (mark["name"], mid[0], mid[1]))
+                continue
+            landmarks.append({"kind": mark["kind"], "name": mark["name"], "x": round(float(mid[0]), 2), "y": round(float(mid[1]), 2),
+                              "angle": round(math.atan2(float(along_dir[1]), float(along_dir[0])), 3),
+                              "length": round(float(half_long) * 2.0, 2), "width": round(float(half_short) * 2.0, 2)})
+            reach_ = float(mark.get("clear", 0))
+            if reach_ < 0.0:
+                reach_ = float(half_long) * 1.05
+            if reach_ > 0.0:
+                keep_clear.append((float(mid[0]), float(mid[1]), reach_))
+            print("landmark: %s at x %.0f, y %.0f, %.0f by %.0f units" % (mark["name"], mid[0], mid[1], half_long * 2.0, half_short * 2.0))
 
     rings = []
     for el in bdata["elements"]:
@@ -420,7 +562,7 @@ def main(recipe_name):
         if abs(centre[0]) > half_w + 14.0 or centre[1] > rc["y_top"] + 20.0 or centre[1] < rc["y_top"] - rc["length"] - 20.0:
             continue
         # Houses are drawn larger than life so they are not specks; big sheds and halls keep their size.
-        grow = float(np.interp(math.log(area), [math.log(3.0), math.log(60.0)], [1.4, 1.0]))
+        grow = float(np.interp(math.log(area), [math.log(3.0), math.log(60.0)], [float(rc.get("house_grow", 1.4)), 1.0]))
         pts = centre + (pts - centre) * grow
         # The box that fits it most tightly: its long direction is the roof's ridge.
         best = None
@@ -439,6 +581,8 @@ def main(recipe_name):
         if best is None:
             continue
         _, ridge, half_short, mid = best
+        if any(math.hypot(mid[0] - kx_, mid[1] - ky_) < kr_ for kx_, ky_, kr_ in keep_clear):
+            continue                                       # a landmark's own model stands here
         if half_short < 0.3:                               # a wall or a canopy, not a building
             continue
         # The game's roads are wider than the real ones, so a house beside a road is moved off it.
@@ -471,8 +615,16 @@ def main(recipe_name):
             levels = float(str(tags.get("building:levels", "")).split(";")[0])
         except ValueError:
             levels = 0.0
-        if levels > 0.0:
+        try:
+            tagged = float(str(tags.get("height", "")).replace("m", "").strip())
+        except ValueError:
+            tagged = 0.0
+        if tagged > 2.0:
+            metres_high = tagged
+            flat_roof = flat_roof or tagged > 14.0
+        elif levels > 0.0:
             metres_high = 3.0 * levels + (0.0 if flat_roof else 1.0)
+            flat_roof = flat_roof or levels > 4.0
         elif kind_tag == "apartments":
             metres_high = rng.uniform(11.0, 16.0)
         elif kind_tag in ("church", "chapel", "cathedral"):
@@ -481,7 +633,11 @@ def main(recipe_name):
             metres_high = rng.uniform(6.5, 10.5)
         else:
             metres_high = rng.uniform(5.5, 8.0)
-        high = min(metres_high, 40.0) / scale * 1.35
+        high = min(metres_high, 400.0) / scale * float(rc.get("height_scale", 1.35))
+        # Tall buildings are squeezed so that none reaches the height the ships fly at.
+        tall = float(rc.get("tall_from", 7.7))
+        if high > tall:
+            high = min(tall + (high - tall) * float(rc.get("tall_squeeze", 0.0)), float(rc.get("height_cap", tall)))
         angle = math.atan2(float(ridge[1]), float(ridge[0]))
         out_b.append([1 if flat_roof else 0, round(high, 2), round(angle, 3), round(cx, 2), round(cy, 2), round(float(half_short), 2)]
                      + [round(float(v), 2) for p in pts for v in p])
@@ -489,7 +645,7 @@ def main(recipe_name):
     with open(path_out[:-5] + "_buildings.json", "w", encoding="utf-8", newline="\n") as f:
         json.dump({"_comment": "Building footprints from OpenStreetMap, fitted to this map by tools/osm_to_map.py. " + rc["credit"]
                    + " Each: flat roof (1) or pitched (0), height, ridge angle, centre x, centre y, half the short side, then the corners x, y in order.",
-                   "buildings": out_b}, f, separators=(",", ":"))
+                   "landmarks": landmarks, "buildings": out_b}, f, separators=(",", ":"))
         f.write("\n")
     # Where the roofs are, a little enlarged, so the game can keep trees off them.
     roofs = Image.new("L", (iw, ih), 0)

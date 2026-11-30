@@ -15,8 +15,9 @@
     "corruption": 0.0,
     "map_offset": [
       0,
-      6400
-    ]
+      0
+    ],
+    "map": "level_05_map"
   },
   "music": "music.stage.frontier",
   "boss_par_time": 110,

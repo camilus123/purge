@@ -127,6 +127,10 @@ DESIGNS = {"frontier1": (design_frontier1, "data/levels/frontier/level_01_map.js
 def bake(layout_path):
     spec = json.load(open(layout_path, encoding="utf-8"))
     width, length, y_top = spec["width"], spec["length"], spec["y_top"]
+    # Pixels per unit. A graphics card takes images up to 16384 pixels long, so a map longer than
+    # 4096 units is baked a little coarser ("px" in the layout).
+    global PX
+    PX = int(spec.get("px", 4))
     w, h = int(width * PX), int(length * PX)
     rng = np.random.default_rng(spec.get("seed", 1))
 
@@ -192,6 +196,11 @@ def bake(layout_path):
         urban = np.maximum(urban, np.where(fill([o["polygon"] for o in outlines]) & (sd < -1.0), 0.5, 0.0))
         urban = np.maximum(urban, np.where(fill([o["polygon"] for o in outlines if o.get("core")]) & (sd < -1.0), 1.0, 0.0))
         urban = urban.astype(np.float32)
+    if spec.get("default_built", 0.0) > 0.0:
+        # A city: everything is built up except water and what is mapped as open (parks, woods, fields).
+        cover_open = spec.get("cover", {})
+        open_land = fill(spec.get("woods_areas", []) + spec.get("farm_areas", []) + cover_open.get("meadow", []) + cover_open.get("orchard", []))
+        urban = np.where(open_land, 0.0, np.maximum(urban, np.where(sd < -1.0, float(spec["default_built"]), 0.0))).astype(np.float32)
     def block_built(x, y):
         px = int(((x + width * 0.5) * PX))
         py = int((y_top - y) * PX)

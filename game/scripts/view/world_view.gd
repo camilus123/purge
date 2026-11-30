@@ -258,6 +258,7 @@ func _load_stage_map(config: Dictionary) -> void:
 				var listed: Variant = JSON.parse_string(FileAccess.get_file_as_string(base + "_buildings.json"))
 				if listed is Dictionary and listed.get("buildings") is Array:
 					_map_cache["buildings"] = listed["buildings"]
+					_map_cache["landmarks"] = listed.get("landmarks", [])
 					var roofs: Image = Image.load_from_file(base + "_roofs.png") if FileAccess.file_exists(base + "_roofs.png") else null
 					if roofs != null and not roofs.is_empty():
 						_map_cache["roofs_img"] = roofs

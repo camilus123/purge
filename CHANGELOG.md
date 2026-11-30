@@ -1,5 +1,16 @@
 # Changelog
 
+## London for stage 5 (2026-11-30)
+- "Fleet Blockade" now flies over London at dusk, from the Royal Docks in the east up the Thames
+  to the west: 28 km of real roads, bridges, docks, parks and 14,334 real building outlines from
+  OpenStreetMap, at 6 metres to a unit. Windows are lit.
+- Landmarks have their own models, placed where the real ones stand: the O2, One Canada Square,
+  the White Tower, Tower Bridge, the Shard, the London Eye (it turns), the Elizabeth Tower (Big
+  Ben) and Battersea Power Station. The boss arrives as the Eye and Westminster come into view.
+- Tall buildings are squeezed so that none reaches the height the ships fly at.
+- The map tool can follow a route given as a list of places, fetch a city a stretch at a time,
+  treat unmapped land as built-up, find landmarks by name and bake long maps a little coarser.
+
 ## Raised islands (2026-11-30)
 - On the open-sea stage (Frontier 4) the islands are real hills: the ground is a mesh
   pushed up from the same shape that draws the beach, grass, woods and rock, so the high ground

@@ -491,3 +491,19 @@ with a 240 cap, tick/frame alignment) before bosses arrive in Milestone 5.
 - Shading still uses the old exaggerated slope (about 2.6 times the real one); it was tuned by eye.
 - For stage 1 later: the same mesh and shared-file approach would work with the SRTM heights in
   a texture, but roads, rivers, real buildings, bridges and their shadows must then all be lifted.
+
+## 2026-11-30: London for stage 5 (owner's choice: east to west along the river, with landmarks)
+- The owner picked London from a shortlist. The line followed is the Thames, but the first legs
+  cut straight across the two peninsulas the river loops round, which puts the O2 and Canary
+  Wharf under the ship instead of off to one side.
+- Scale: 4.5 m per unit was tried first and the river took half the playfield; 6 m gives banks
+  on both sides. Houses are drawn 1.15 times life size.
+- The stage is longer than its boss fight is predictable. The map is 4,600 units, enough for a
+  boss fight of about three and a half minutes; after that the rule-made city takes over.
+- Landmark models are plain shapes (boxes, posts, domes, a torus) with one colour each, unlit
+  like the buildings, in `landmarks.gd`. They are generic kinds ("glass_spire", "big_wheel"), so
+  another city can reuse them. Their places come from the map, not from typed-in coordinates.
+- Cost at 3440x1440, 8x MSAA, 150%: 394 to 356 fps average. The building meshes take about 0.4 s
+  to make the first time the stage loads.
+- Not done: street lamps along the real roads (the dusk look has them only on rule-made streets);
+  railways and stations; St Paul's and the City towers lie outside the strip.

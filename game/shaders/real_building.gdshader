@@ -10,6 +10,9 @@ render_mode unshaded, cull_disabled, shadows_disabled;
 
 uniform float brightness = 0.62;
 uniform vec3 light_tint : source_color = vec3(1.0);
+uniform float lit_fraction = 0.0;                                   // share of windows with the light on (dusk and night)
+uniform vec3 window_light : source_color = vec3(1.0, 0.8, 0.5);
+uniform float window_glow = 1.7;
 
 varying vec3 v_nrm;
 varying vec3 v_at;
@@ -37,6 +40,7 @@ void fragment() {
 	vec3 sun = normalize(vec3(-0.5, 0.72, -0.48));
 	vec3 n = normalize(v_nrm);
 	vec3 col = COLOR.rgb;
+	vec3 lamp = vec3(0.0);
 	float seed = COLOR.a * 53.0;
 	if (n.y > 0.35) {
 		if (UV.y < 0.5) {
@@ -65,6 +69,8 @@ void fragment() {
 		vec2 w = vec2(fract(UV.x / 0.52), fract(UV.y / 0.46));
 		float window = step(0.3, w.x) * step(w.x, 0.7) * step(0.35, w.y) * step(w.y, 0.8);
 		col = mix(col, vec3(0.05, 0.07, 0.1), window * 0.75);
+		float on = step(1.0 - lit_fraction, hash(floor(vec2(UV.x / 0.52, UV.y / 0.46)) + seed));
+		lamp = window_light * window_glow * window * on;
 	}
-	ALBEDO = col * light_tint * brightness;
+	ALBEDO = col * light_tint * brightness + lamp;
 }
