@@ -39,6 +39,28 @@ point, rough heading, scale) and `"map": "<name>"` in the level's `background`.
 The stage also ends with a climb-out (`"exit": "climb"` in the level file), because the next
 stage is in orbit.
 
+## Stage 5: London
+
+    python tools\osm_to_map.py frontier5
+
+Made the same way, with these differences (all are settings in the recipe):
+
+- **Route by hand.** A list of places (`waypoints`) instead of a motorway: across the Greenwich
+  Peninsula and the Isle of Dogs, then along the Thames from Limehouse to Kew. `lead_m` starts
+  the stage 3 km before the first place, so the boss arrives at Westminster.
+- **Scale 6 m per unit.** At 4.5 the river filled half the screen.
+- **A city by default** (`default_built`): land with nothing mapped on it is built-up, and parks
+  cut holes in it. No satellite tint and no hill shading: neither helps in a dense, flat city.
+- **Fetched in pieces** (`pieces`): one request for all of central London times out on the public
+  servers. Pieces are kept in `build\osm_cache\` and a failed run carries on where it stopped.
+- **Baked at 3 pixels per unit** (`px`): a graphics card takes images up to 16,384 pixels long and
+  this map is 4,600 units.
+- **Building heights** from the `height` and `building:levels` tags where mapped. Above 9 units
+  they are squeezed (`tall_from`, `tall_squeeze`, `height_cap`) to stay below the ships at 34.
+- **Landmarks** (`landmarks`): found by name on the map, which gives the place, direction and
+  size; mapped buildings there are left out and `game/scripts/view/landmarks.gd` builds a model.
+  St Paul's is 90 m outside the strip and does not appear.
+
 ## Licences
 
 OpenStreetMap data is under the ODbL, the Sentinel-2 mosaic is CC BY 4.0, SRTM is public domain.

@@ -59,6 +59,7 @@ var _map_roads: Image
 var _map_cover: Image      # optional: orchards are read from it
 var _map_roofs: Image      # optional: where real buildings stand, so trees keep off them
 var _real_node: Node3D     # buildings with their real outlines, when the map has them
+var _turning: Array[Node3D] = []   # parts of landmarks that turn (a big wheel)
 const BAND := 64.0         # real buildings are grouped into meshes by this much distance along the stage
 const TILE_ROOFS: Array[Color] = [Color(0.62, 0.27, 0.18), Color(0.55, 0.25, 0.17), Color(0.48, 0.26, 0.2), Color(0.42, 0.3, 0.26),
 		Color(0.36, 0.34, 0.34), Color(0.58, 0.33, 0.2), Color(0.5, 0.22, 0.16)]
@@ -257,6 +258,10 @@ func _setup_real_buildings(config: Dictionary, look: Dictionary, stage_map: Dict
 		stage_map["building_meshes"] = _real_building_meshes(stage_map["buildings"])
 	var mat := ShaderMaterial.new()
 	mat.shader = load("res://shaders/real_building.gdshader")
+	mat.set_shader_parameter("lit_fraction", float(look.get("window_lit", 0.0)) if look.has("street_light") else 0.0)
+	if look.has("window_color"):
+		var wc: Array = look["window_color"]
+		mat.set_shader_parameter("window_light", Color(wc[0], wc[1], wc[2]))
 	mat.set_shader_parameter("brightness", float(look.get("brightness", 0.62)))
 	if look.has("light_tint"):
 		var lt: Array = look["light_tint"]
@@ -275,6 +280,24 @@ func _setup_real_buildings(config: Dictionary, look: Dictionary, stage_map: Dict
 			mi.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
 			_real_node.add_child(mi)
 	_ground_mat.set_shader_parameter("real_buildings", 1.0)
+	# Famous places get the game's own models, standing where the real ones do.
+	var maker := Landmarks.new()
+	maker.brightness = float(look.get("brightness", 0.62))
+	if look.has("light_tint"):
+		var lt2: Array = look["light_tint"]
+		maker.light_tint = Color(lt2[0], lt2[1], lt2[2])
+	maker.dusk = float(look.get("window_lit", 0.0)) if look.has("street_light") else 0.0
+	_turning.clear()
+	for mark: Dictionary in stage_map.get("landmarks", []):
+		var model := maker.build(String(mark.get("kind", "")), float(mark.get("length", 0.0)), float(mark.get("width", 0.0)))
+		if model == null:
+			continue
+		model.position = Vector3(float(mark["x"]), GROUND_Y, float(mark["y"]))
+		model.rotation.y = -float(mark.get("angle", 0.0))
+		_real_node.add_child(model)
+		var wheel := model.get_node_or_null("Turning") as Node3D
+		if wheel != null:
+			_turning.append(wheel)
 
 
 ## One pair of meshes (buildings, their shadows) for each stretch of the stage. Each building is
@@ -663,6 +686,8 @@ func update(scroll: float) -> void:
 	_first_row = first
 	if _real_node != null:
 		_real_node.position = Vector3(-_offset.x, 0.0, ground_scroll - _offset.y)
+		for wheel in _turning:
+			wheel.rotation.z = Time.get_ticks_msec() * 0.00012
 	if _tree_mm != null:
 		_tree_mat.set_shader_parameter("scroll", ground_scroll)
 		_tree_node.position.z = ground_scroll
