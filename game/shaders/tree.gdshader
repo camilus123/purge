@@ -16,25 +16,20 @@ uniform bool use_colour_map = false;
 uniform sampler2D map_colour : filter_linear, repeat_disable;
 uniform vec4 map_rect = vec4(0.0, 0.0, 1.0, 1.0);
 uniform float real_colour = 0.85;
+// 1 = trees stand on the raised islands of the open sea: this shader decides which grow, and lifts them.
+uniform float islands = 0.0;
+// The cloud layer is painted on the ground; trees standing under a cloud are hidden by it too.
+uniform float cloud_cover = 0.0;
+uniform vec3 cloud_color : source_color = vec3(0.95, 0.96, 0.98);
+uniform float ground_level = -34.0;
 
 varying vec3 v_col;
 varying vec3 v_nrm;
 varying vec3 v_at;
 varying float v_up;
+varying float v_cloud;       // how much cloud lies over this point of the tree
 
-float hash(vec2 p) {
-	vec3 p3 = fract(vec3(p.xyx) * 0.1031);
-	p3 += dot(p3, p3.yzx + 33.33);
-	return fract((p3.x + p3.y) * p3.z);
-}
-
-float vnoise(vec2 p) {
-	vec2 i = floor(p);
-	vec2 f = fract(p);
-	f = f * f * (3.0 - 2.0 * f);
-	return mix(mix(hash(i), hash(i + vec2(1.0, 0.0)), f.x),
-			mix(hash(i + vec2(0.0, 1.0)), hash(i + vec2(1.0, 1.0)), f.x), f.y);
-}
+#include "ground_height.gdshaderinc"
 
 void vertex() {
 	float t = UV.x;
@@ -48,11 +43,30 @@ void vertex() {
 	vec3 n_cone = vec3(dir.x * 0.8, 0.6, dir.y * 0.8);
 	float r = mix(r_leaf, r_cone, conifer);
 	VERTEX = vec3(dir.x * r, t, dir.y * r);
+	if (islands > 0.5) {
+		vec3 foot = MODEL_MATRIX[3].xyz;
+		vec2 g = vec2(foot.x, foot.z - scroll) + map_offset;
+		if (island_tree(g)) {
+			VERTEX.y += (island_rise(g) - 0.25) / max(length(MODEL_MATRIX[1].xyz), 0.01);
+		} else {
+			VERTEX = vec3(0.0);
+		}
+	}
 	v_nrm = mat3(MODEL_MATRIX) * mix(n_leaf, n_cone, conifer);
 	v_up = t;
 	vec3 at = MODEL_MATRIX[3].xyz;
 	v_at = (MODEL_MATRIX * vec4(VERTEX, 1.0)).xyz - vec3(0.0, 0.0, scroll);
 	v_col = COLOR.rgb;
+	v_cloud = 0.0;
+	if (cloud_cover > 0.0 && VERTEX != vec3(0.0)) {
+		// Worked out at the corners of the crown, not for every pixel: clouds are soft, trees small.
+		vec3 world = (MODEL_MATRIX * vec4(VERTEX, 1.0)).xyz;
+		vec3 eye = CAMERA_POSITION_WORLD;
+		float k = (eye.y - ground_level) / max(eye.y - world.y, 1.0);
+		vec2 level = eye.xz + (world.xz - eye.xz) * k;
+		vec2 cq = (vec2(level.x, level.y - scroll) + map_offset + vec2(0.0, -scroll * 0.9)) * 0.017 + vec2(TIME * 0.01, 0.0);
+		v_cloud = cloud_density(cq, cloud_cover);
+	}
 	if (use_colour_map) {
 		vec2 g = vec2(at.x, at.z - scroll) + map_offset;
 		vec2 uv = clamp((g - map_rect.xy) / map_rect.zw, vec2(0.001), vec2(0.999));
@@ -68,5 +82,6 @@ void fragment() {
 	// Clumps of leaves: lighter and darker patches fixed to the tree.
 	float clump = vnoise(v_at.xz * 2.6 + v_at.y * 1.7) * 0.7 + vnoise(v_at.xz * 6.5 - v_at.y * 2.3) * 0.3;
 	vec3 col = v_col * (0.42 + 0.95 * lit) * mix(0.5, 1.0, smoothstep(0.0, 0.55, v_up)) * (0.72 + 0.56 * clump);
+	col = mix(col, cloud_color * 0.95, v_cloud * 0.88);
 	ALBEDO = col * light_tint * brightness;
 }

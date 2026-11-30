@@ -46,6 +46,10 @@ var _offset: Vector2 = Vector2.ZERO   # where on the endless map this level flie
 var _ground_mat: ShaderMaterial
 var _mm: MultiMesh
 var _ocean: bool = false   # open sea: there is no river to keep clear of
+## True when the islands of the open sea are real hills (the ground is a fine mesh pushed up).
+var raised: bool = false
+var ground_scroll: float = 0.0     # how far the ground has moved, for things that must follow it
+const GRID := 6.0                  # one square of the raised ground's mesh
 var _detail: bool = true    # false = no 3D buildings and no clouds (options)
 var _mm_node: MultiMeshInstance3D
 var _shadow_mm: MultiMesh
@@ -119,6 +123,11 @@ func setup(config: Dictionary) -> void:
 	var ground := MeshInstance3D.new()
 	var plane := PlaneMesh.new()
 	plane.size = Vector2(360, 420)
+	raised = float(_theme_look(config).get("ocean", 0.0)) > 0.5 and bool(config.get("detail", true)) and bool(config.get("raised", true))
+	if raised:
+		plane.subdivide_width = int(360 / GRID) - 1
+		plane.subdivide_depth = int(420 / GRID) - 1
+		ground.extra_cull_margin = 40.0
 	ground.mesh = plane
 	ground.position = Vector3(0, GROUND_Y, -10)
 	ground.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
@@ -126,7 +135,10 @@ func setup(config: Dictionary) -> void:
 	_ground_mat.shader = load("res://shaders/terrain.gdshader")
 	_ground_mat.set_shader_parameter("corruption_amount", float(config.get("corruption", 0.0)))
 	_ground_mat.set_shader_parameter("map_offset", _offset)
-	var look: Dictionary = (THEMES.get(String(config.get("theme", "frontier")), {}) as Dictionary).duplicate()
+	var look := _theme_look(config)
+	if raised:
+		_ground_mat.set_shader_parameter("raised_ground", 1.0)
+		_ground_mat.set_shader_parameter("grid_cell", GRID)
 	for key: String in ["ocean", "urban_bias", "cloud_cover", "brightness", "light_tint", "building_tint", "hive", "cloud_color",
 			"scorched", "vein_glow", "corruption_color", "vein_color", "water_color", "tissue_tint",
 			"window_lit", "window_color", "ruin", "growth", "growth_color", "crust", "street_light", "relief"]:
@@ -229,7 +241,7 @@ func setup(config: Dictionary) -> void:
 	var hidden := Transform3D(Basis.from_scale(Vector3.ZERO), Vector3.ZERO)
 	if _map_ground != null and _detail and stage_map.has("buildings"):
 		_setup_real_buildings(config, look, stage_map)
-	if _map_ground != null and _detail and bool(config.get("trees", true)):
+	if (_map_ground != null or raised) and _detail and bool(config.get("trees", true)):
 		_setup_trees(config, look, stage_map)
 	for i in COLS * ROWS:
 		_shadow_mm.set_instance_transform(i, hidden)
@@ -438,6 +450,11 @@ func _setup_trees(config: Dictionary, look: Dictionary, stage_map: Dictionary) -
 		var lt: Array = look["light_tint"]
 		_tree_mat.set_shader_parameter("light_tint", Color(lt[0], lt[1], lt[2]))
 	_tree_mat.set_shader_parameter("map_offset", _offset)
+	_tree_mat.set_shader_parameter("ground_level", GROUND_Y)
+	_tree_mat.set_shader_parameter("cloud_cover", float(look.get("cloud_cover", 0.0)))
+	if look.has("cloud_color"):
+		var cc: Array = look["cloud_color"]
+		_tree_mat.set_shader_parameter("cloud_color", Color(cc[0], cc[1], cc[2]))
 	_tree_mat.set_shader_parameter("map_rect", Vector4(_map_rect.position.x, _map_rect.position.y, _map_rect.size.x, _map_rect.size.y))
 	if stage_map.has("colour_tex"):
 		_tree_mat.set_shader_parameter("map_colour", stage_map["colour_tex"])
@@ -474,6 +491,11 @@ func _setup_trees(config: Dictionary, look: Dictionary, stage_map: Dictionary) -
 	for i in TREE_COLS * TREE_ROWS:
 		_tree_mm.set_instance_transform(i, hidden)
 		_tree_shadow_mm.set_instance_transform(i, hidden)
+	if _map_ground == null:
+		# Islands: every place gets a tree and tree.gdshader keeps the ones that stand in a wood,
+		# lifted onto the hills. Their shadows are left to the shading of the wood's floor.
+		_tree_mat.set_shader_parameter("islands", 1.0)
+		_tree_shadow_node.visible = false
 	# The ground under real trees is the shaded floor of the wood, not a picture of treetops.
 	_ground_mat.set_shader_parameter("trees_3d", 1.0)
 
@@ -519,6 +541,23 @@ func _tree_mesh() -> ArrayMesh:
 func _build_tree_row(j: int) -> void:
 	var slot := posmod(j, TREE_ROWS) * TREE_COLS
 	var hidden := Transform3D(Basis.from_scale(Vector3.ZERO), Vector3.ZERO)
+	if _map_ground == null:
+		for c in TREE_COLS:
+			var i := c - TREE_COLS / 2
+			var size := _cell_random(i, j, 22)
+			var gx := (i + 0.5) * TREE_CELL + (_cell_random(i, j, 27) - 0.5) * TREE_CELL * 0.8
+			var gz := (j + 0.5) * TREE_CELL + (_cell_random(i, j, 28) - 0.5) * TREE_CELL * 0.8
+			var tone := 0.8 + 0.4 * _cell_random(i, j, 25)
+			var leaf := Color(0.13 * tone, 0.31 * tone, 0.09 * tone).srgb_to_linear()
+			if _cell_random(i, j, 26) > 0.8:
+				leaf = Color(0.2 * tone, 0.34 * tone, 0.08 * tone).srgb_to_linear()
+			leaf.a = 0.0
+			var radius := 0.95 + size * 0.6
+			var height := 1.9 + size * 1.3 + _cell_random(i, j, 23) * 0.6
+			var turn := Basis(Vector3.UP, _cell_random(i, j, 29) * TAU)
+			_tree_mm.set_instance_transform(slot + c, Transform3D(turn * Basis.from_scale(Vector3(radius, height, radius)), Vector3(gx, GROUND_Y, gz)))
+			_tree_mm.set_instance_color(slot + c, leaf)
+		return
 	var gw := _map_ground.get_width()
 	var gh := _map_ground.get_height()
 	for c in TREE_COLS:
@@ -598,9 +637,18 @@ func _build_tree_row(j: int) -> void:
 		_tree_shadow_mm.set_instance_transform(slot + c, ts)
 
 
+func _theme_look(config: Dictionary) -> Dictionary:
+	return (THEMES.get(String(config.get("theme", "frontier")), {}) as Dictionary).duplicate()
+
+
+## Where on the endless ground this stage flies (added to a position to get ground coordinates).
+func map_offset() -> Vector2:
+	return _offset
+
+
 ## scroll: the simulation's scroll distance.
 func update(scroll: float) -> void:
-	var ground_scroll := scroll * ground_speed_scale
+	ground_scroll = scroll * ground_speed_scale
 	_ground_mat.set_shader_parameter("scroll", ground_scroll)
 	_mm_node.position.z = ground_scroll
 	_shadow_node.position.z = ground_scroll

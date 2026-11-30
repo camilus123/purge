@@ -138,6 +138,7 @@ Ideas the owner asked to keep in view; none is scheduled.
   about 400 m (57 units), more than the ship's height above the ground (34), so heights must be
   compressed or the ship flown higher; roads, rivers, trees and buildings must all follow the
   surface; and shadows are flat shapes today. See `STAGE_MAPS.md` for what the stage has now.
+  Tried first on the open-sea stages (2026-11-30, see `DECISIONS.md`), where only the islands rise.
 - **Maps for the other planet stages**, made the way stage 1's was (`STAGE_MAPS.md`).
 - **FSR 4** (owner, 2026-11-29: "consider later"). AMD's upscaler. Not checked yet: Godot 4.7 has
   FSR 1 and FSR 2.2 built in; FSR 4 usually reaches a game through the driver upgrading an FSR 3.1

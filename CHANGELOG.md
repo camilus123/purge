@@ -1,5 +1,14 @@
 # Changelog
 
+## Raised islands (2026-11-30)
+- On the open-sea stage (Frontier 4) the islands are real hills: the ground is a mesh
+  pushed up from the same shape that draws the beach, grass, woods and rock, so the high ground
+  leans and slides against the coast as the ship passes. The sea stays level.
+- The islands' woods are 3D trees standing on the slopes.
+- The shadows of the ship and the enemies are laid over the hills.
+- Clouds stay level: hills pass under them, and a tree under a cloud is hidden by it.
+- With "Buildings, trees and clouds" off the islands are flat as before.
+
 ## Cratered asteroids (2026-11-29)
 - Each asteroid has a few large impact craters in its actual shape, deeper than before and with
   a raised rim, so they show on its outline and catch the sun and the ambient shading.

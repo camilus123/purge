@@ -702,6 +702,9 @@ func _end_wreck(blast: bool) -> void:
 
 
 ## Soft dark patches on the ground below the ship and every enemy (planet surfaces only).
+var _shadow_mat: ShaderMaterial
+
+
 func _draw_shadows(alpha: float, px: float, py: float) -> void:
 	if _shadow_mm == null:
 		var quad := PlaneMesh.new()
@@ -714,6 +717,9 @@ func _draw_shadows(alpha: float, px: float, py: float) -> void:
 		_shadow_mm.custom_aabb = AABB(Vector3(-120, -60, -120), Vector3(240, 80, 240))
 		var mat := ShaderMaterial.new()
 		mat.shader = load("res://shaders/shadow_blob.gdshader")
+		_shadow_mat = mat
+		quad.subdivide_width = 3
+		quad.subdivide_depth = 3
 		var inst := MultiMeshInstance3D.new()
 		inst.multimesh = _shadow_mm
 		inst.material_override = mat
@@ -723,6 +729,10 @@ func _draw_shadows(alpha: float, px: float, py: float) -> void:
 	if _terrain == null or not bool(Settings.values["shadows"]):
 		_shadow_mm.visible_instance_count = 0
 		return
+	# Over raised ground the patches are laid on the hills.
+	_shadow_mat.set_shader_parameter("raised", 1.0 if _terrain.raised else 0.0)
+	_shadow_mat.set_shader_parameter("scroll", _terrain.ground_scroll)
+	_shadow_mat.set_shader_parameter("map_offset", _terrain.map_offset())
 	var buf := _shadow_buf
 	var gy := TerrainBackground.GROUND_Y + 0.4
 	var n := 0
