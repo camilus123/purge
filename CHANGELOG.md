@@ -1,5 +1,11 @@
 # Changelog
 
+## A rougher skin for the growth (2026-12-01)
+- The growth is no longer smooth. Pods and tendrils have blisters, pores with swollen lips and
+  fine wrinkles that the sun picks out, and a wet highlight, done the way the asteroids' small
+  craters are. The tissue lying on the ground has the same, on every Bloom stage.
+- Large pods are rounder (they showed their seven sides).
+
 ## The Sava for Bloom, and growth that is part of the world (2026-12-01)
 - Bloom's first stage, "First Contact", now flies over Lake Bohinj and down the Sava Bohinjka
   valley (Slovenia): the lake, the river, real woods, hills, fields and 959 buildings.

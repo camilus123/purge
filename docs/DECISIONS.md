@@ -526,3 +526,11 @@ with a 240 cap, tick/frame alignment) before bosses arrive in Milestone 5.
   map, trees, buildings and growth. The amount of growth makes no measurable difference (357 at
   level 0.55).
 - The stage's old `corruption` number still paints scattered creep beyond the ends of the map.
+
+## 2026-12-01: Skin for the growth (owner: "too smooth, do what we did for the asteroids")
+- Same method as the asteroid craters: cells in space, each holding a blister (dome) or a pore
+  (pit with a lip), only the 8 cells round a point checked, two sizes, their slopes tilting the
+  normal. In `growth.gdshader` for pods and tendrils (3D cells) and as `tissue_skin` in
+  `terrain.gdshader` for tissue on the ground (2D cells feeding the height the sun shading uses).
+- The first sizes were too small and read as glitter; features are now 0.25 to 0.5 units across.
+- Cost at 3440x1440, 8x MSAA, 150%: stage 6 359 to 356 fps; the heavy test level 357 to 344.
