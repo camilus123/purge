@@ -85,6 +85,23 @@ RECIPES = {
         ],
         "credit": "Map data (c) OpenStreetMap contributors (ODbL): the Sava valley from Podnart through Kranj to Medvode, Slovenia.",
     },
+    # Bloom stage 5: from Medvode past Tacen and Sentvid into Ljubljana, over the castle, and out
+    # east along the Ljubljanica and the Sava. The world is lost: the growth has nearly everything.
+    "bloom5": {
+        "layout": "data/levels/bloom/level_05_map.json",
+        "waypoints": [[46.1410, 14.4120], [46.1250, 14.4400], [46.1170, 14.4620], [46.0970, 14.4650], [46.0720, 14.4850], [46.0560, 14.4980],
+                      [46.0489, 14.5085], [46.0520, 14.5450], [46.0500, 14.5750], [46.0620, 14.6150], [46.0850, 14.6500], [46.0930, 14.6800],
+                      [46.0950, 14.7300]],
+        "smooth": 31, "pieces": True,
+        "metres_per_unit": 7.0, "width": 144.0, "length": 4000.0, "y_top": 160.0, "lead_in": 420.0,
+        "river_width": 4.0,
+        "growth": {"level": 0.85, "seed": 10, "towns": 0.2},
+        "landmarks": [
+            {"kind": "hill_castle", "name": "Ljubljanski grad", "also": ["Ljubljana Castle"], "at": [46.0489, 14.5085], "clear": 7},
+            {"kind": "cathedral_dome", "name": "Stolnica svetega Nikolaja", "also": ["Stolnica sv. Nikolaja", "Ljubljanska stolnica"], "at": [46.0507, 14.5078], "clear": 0},
+        ],
+        "credit": "Map data (c) OpenStreetMap contributors (ODbL): the Sava valley from Medvode, Ljubljana, and the Sava east of it, Slovenia.",
+    },
     # Stage 5 of Frontier: London from the east, up the Thames. The route is laid out by hand
     # (lat, lon): across the Greenwich Peninsula and the Isle of Dogs, which the river loops round,
     # then along the river itself from Limehouse to Hammersmith.
