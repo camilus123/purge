@@ -69,6 +69,22 @@ RECIPES = {
         ],
         "credit": "Map data (c) OpenStreetMap contributors (ODbL): Lake Bled, Radovljica and the Sava valley, Slovenia.",
     },
+    # Bloom stage 3: Podnart, Kranj on its rock between two rivers, the reservoirs at Trboje and
+    # Zbilje, Medvode and on towards Tacen. The spore storm; the growth has about half the land.
+    "bloom3": {
+        "layout": "data/levels/bloom/level_03_map.json",
+        "waypoints": [[46.3000, 14.2400], [46.2920, 14.2550], [46.2680, 14.3000], [46.2500, 14.3350], [46.2355, 14.3570], [46.2150, 14.3650],
+                      [46.1850, 14.3900], [46.1620, 14.4120], [46.1410, 14.4120], [46.1250, 14.4400], [46.1170, 14.4620]],
+        "smooth": 31, "pieces": True,
+        "metres_per_unit": 7.0, "width": 144.0, "length": 4000.0, "y_top": 160.0, "lead_in": 420.0,
+        "river_width": 4.0,
+        "growth": {"level": 0.5, "seed": 8, "towns": 0.3},
+        "landmarks": [
+            # (Placed by hand: another church of the same name stands further down the valley and was found instead.)
+            {"kind": "town_church", "name": "Kranj parish church", "at": [46.2383, 14.3556], "clear": 3},
+        ],
+        "credit": "Map data (c) OpenStreetMap contributors (ODbL): the Sava valley from Podnart through Kranj to Medvode, Slovenia.",
+    },
     # Stage 5 of Frontier: London from the east, up the Thames. The route is laid out by hand
     # (lat, lon): across the Greenwich Peninsula and the Isle of Dogs, which the river loops round,
     # then along the river itself from Limehouse to Hammersmith.

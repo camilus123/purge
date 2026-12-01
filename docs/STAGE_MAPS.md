@@ -67,7 +67,8 @@ Bloom's ground stages follow the Sava from its source lake to the capital, a str
 more of the alien growth on every stretch. So far: stage 1, `bloom1`, Lake Bohinj to the gorge
 (growth level 0.12); stage 2, `bloom2`, Bohinjska Bela, Lake Bled, Lesce, Radovljica and on to
 Podnart (level 0.3, with `"towns": 0.6` so most sites start on built-up land; the island church
-and Bled Castle are landmarks). Planned: Radovljica to Kranj, Kranj to Ljubljana.
+and Bled Castle are landmarks); stage 3, `bloom3`, Podnart, Kranj, Medvode and on towards Tacen
+(level 0.5, 37% of the land). Planned: stage 5, Medvode into Ljubljana and out along the Sava.
 
 A recipe's `"growth": {"level": 0..1, "seed": n}` places the growth on the finished map. It
 writes `<level>_map_growth.json` (sites and tendrils, for the 3D parts) and

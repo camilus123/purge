@@ -1,5 +1,13 @@
 # Changelog
 
+## Bloom stage 3 over Kranj (2026-12-01)
+- "Spore Storm" continues down the Sava: Podnart, Kranj with its old town on the rock between
+  the Sava and the Kokra, the reservoirs at Trboje and Zbilje, Medvode and on towards Tacen.
+  28 km, 5,663 real buildings. The Brood Mother arrives over the reservoirs.
+- The growth has 37% of the land: 62 sites merged into masses and 2,918 tendrils.
+- Kranj's parish church is a landmark, placed by hand (a church of the same name further down
+  the valley was found by the name search instead).
+
 ## Bloom stage 2 over Bled and Radovljica (2026-12-01)
 - "Spreading Rot" continues down the Sava from where stage 1 ends: out of the gorge at Bohinjska
   Bela, over Lake Bled, then Lesce, Radovljica and the valley beyond, with 4,640 real buildings.

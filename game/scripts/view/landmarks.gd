@@ -32,7 +32,7 @@ func build(kind: String, length: float, width: float) -> Node3D:
 			_cathedral_dome(root)
 		"castle_keep":
 			_castle_keep(root, clampf(maxf(length, width), 5.0, 8.0))
-		"island_church":
+		"island_church", "town_church":
 			_island_church(root)
 		"hill_castle":
 			_hill_castle(root)
