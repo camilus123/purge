@@ -164,6 +164,13 @@ def bake(layout_path):
                     hw_img[iy, ix] = wa + (wb - wa) * t
         dist, idx = ndimage.distance_transform_edt(~line, return_indices=True)
         sd = np.maximum(sd, hw_img[idx[0], idx[1]] - dist / PX)
+    # Islands: land inside a lake, cut back out of the water.
+    for poly in spec.get("islands", []):
+        img = Image.new("L", (w, h), 0)
+        ImageDraw.Draw(img).polygon([to_px(p) for p in poly], fill=255)
+        land = np.array(img) > 127
+        if land.any():
+            sd = np.minimum(sd, -(ndimage.distance_transform_edt(land) - ndimage.distance_transform_edt(~land)) / PX)
     water = sd > 0.0
 
     # ---- towns: whole blocks; a block is built up if its centre is inside the town and on dry land

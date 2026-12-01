@@ -1,5 +1,16 @@
 # Changelog
 
+## Bloom stage 2 over Bled and Radovljica (2026-12-01)
+- "Spreading Rot" continues down the Sava from where stage 1 ends: out of the gorge at Bohinjska
+  Bela, over Lake Bled, then Lesce, Radovljica and the valley beyond, with 4,640 real buildings.
+- Lake Bled has its island, with the church, its bell tower and the steps as a model, and Bled
+  Castle stands on its rock above the shore.
+- More growth than stage 1: 33 larger sites, most of them started in the towns, 481 tendrils
+  running along the streets, 13% of the land.
+- Map tool: islands in a lake are cut out of the water (they were drawn as lake); a landmark can
+  be given a place by hand in case the map does not have its name; growth sites can be made to
+  favour built-up land.
+
 ## A rougher skin for the growth (2026-12-01)
 - The growth is no longer smooth. Pods and tendrils have blisters, pores with swollen lips and
   fine wrinkles that the sun picks out, and a wet highlight, done the way the asteroids' small
