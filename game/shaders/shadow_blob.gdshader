@@ -12,9 +12,10 @@ uniform float scroll = 0.0;
 uniform vec2 map_offset = vec2(0.0);
 
 void vertex() {
-	if (raised > 0.5) {
+	if (raised > 0.5 || use_growth_map) {
 		vec3 world = (MODEL_MATRIX * vec4(VERTEX, 1.0)).xyz;
-		float rise = island_rise(vec2(world.x, world.z - scroll) + map_offset);
+		vec2 g = vec2(world.x, world.z - scroll) + map_offset;
+		float rise = (raised > 0.5 ? island_rise(g) : 0.0) + growth_rise(g);
 		VERTEX.y += (rise + (rise > 0.0 ? 0.5 : 0.0)) / max(length(MODEL_MATRIX[1].xyz), 0.01);
 	}
 }

@@ -262,6 +262,13 @@ paved yard or car park); `tools\make_map.py` bakes it from `meadows`, `orchards`
 factor the ground colour is multiplied by (0.5 = unchanged). `tools\osm_to_map.py` makes it from
 a satellite picture. Leave either out and the stage looks as it did without it.
 
+The alien growth can be placed on a map as well: `<level>_map_growth.png` (red = sites as a
+distance to their edge, 0.5 at the edge and 1/32 per unit; green = tendrils likewise at 1/8 per
+unit; blue = how sick the land round them is) and `<level>_map_growth.json` with `"level"`,
+`"sites"` (x, y, radius each) and `"tendrils"` (x, y, half width, repeated along each one). With
+them the game raises the sites into mounds, builds the tendrils and pods in 3D and leaves out the
+scattered creep it would otherwise paint.
+
 Real buildings are optional too. `<level>_map_buildings.json` holds `"buildings"`, a list in which
 each building is a row of numbers: 1 for a flat roof or 0 for a pitched one, its height, the
 direction of its ridge (radians), the centre x and y, half its short side, then its corners

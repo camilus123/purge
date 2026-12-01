@@ -82,7 +82,6 @@ uniform sampler2D map_cover : filter_linear, repeat_disable;
 uniform bool use_colour_map = false;
 uniform sampler2D map_colour : filter_linear, repeat_disable;
 uniform float real_colour = 0.85;        // how much of the real colour variation is applied
-uniform vec4 map_rect = vec4(-72.0, -3040.0, 144.0, 3200.0);    // x min, y min, width, length
 
 // 1 = the islands of the open sea really stand up out of the water (the ground is a fine mesh then).
 uniform float raised_ground = 0.0;
@@ -189,7 +188,7 @@ void vertex() {
 	v_ground = vec2(world.x, world.z - scroll) + map_offset;
 	v_flat = v_ground;
 	if (raised_ground > 0.5) {
-		float rise = island_rise(v_ground);
+		float rise = (ocean > 0.5 ? island_rise(v_ground) : 0.0) + growth_rise(v_ground);
 		VERTEX.y += rise;
 		// Follow the line of sight down to level ground.
 		vec3 eye = CAMERA_POSITION_WORLD;
@@ -693,6 +692,17 @@ void fragment() {
 	ht += scorched * lum(burnt / max(vec3(dot(col, vec3(0.33))) * vec3(0.55, 0.42, 0.34), vec3(0.02))) * 0.25 * (1.0 - water_mask);
 	float cn = fbm(p * 0.02 + 300.0);
 	float creep = smoothstep(1.0 - corruption_amount, 1.06 - corruption_amount, cn + vnoise(p * 0.11) * 0.08) * step(0.001, corruption_amount);
+	if (use_growth_map && mapped) {
+		// On a map the growth is placed, not scattered: sites with a ragged edge, the ground stained
+		// under each tendril, and the land round them turning sickly.
+		vec4 gw = textureLod(map_growth, clamp((p - map_rect.xy) / map_rect.zw, vec2(0.001), vec2(0.999)), 0.0);
+		float site = smoothstep(0.49, 0.53, gw.r + (vnoise(p * 0.35) - 0.5) * 0.035);
+		float stain = smoothstep(0.4, 0.5, gw.g + (vnoise(p * 0.9) - 0.5) * 0.08);
+		creep = max(site, stain * 0.9);
+		float sick = gw.b * (1.0 - creep) * (1.0 - water_mask);
+		col = mix(col, vec3(dot(col, vec3(0.333))) * vec3(1.0, 0.92, 0.5), sick * 0.6);
+		ht += growth_rise(p) * 2.2;
+	}
 	vec3 tissue = corruption * (0.45 + 0.75 * vnoise(p * 0.45)) + tissue_tint * vnoise(p * 1.7);
 	// Veins: thin bright lines where two noise fields cross, pulsing slowly.
 	float vein = 1.0 - smoothstep(0.0, 0.02, abs(vnoise(p * 0.085 + 17.0) - 0.5));

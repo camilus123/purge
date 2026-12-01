@@ -9,6 +9,7 @@ areas, woods and fields come out as the layout file that tools/make_map.py bakes
 
 Usage:
   python tools/osm_to_map.py frontier1
+  python tools/osm_to_map.py bloom1 --growth [level]    only place the alien growth again (optionally at another level, 0..1)
 
 Each recipe below names the place. Downloads go to build/osm_cache/ and are reused. The data is
 (c) OpenStreetMap contributors, under the Open Database License; see assets/CREDITS.md.
@@ -38,6 +39,18 @@ RECIPES = {
         "start": [46.0965, 14.5905], "heading": [0.35, 1.0],        # lat, lon of the start; rough direction (east, north)
         "metres_per_unit": 7.0, "width": 144.0, "length": 3200.0, "y_top": 160.0, "lead_in": 420.0,
         "credit": "Map data (c) OpenStreetMap contributors (ODbL): the A1 corridor north-east of Dragomelj, Slovenia.",
+    },
+    # Bloom follows the Sava (Slovenia) from its source lake to the capital, a stretch per stage,
+    # with more of the growth on each. Stage 1: Lake Bohinj, Bohinjska Bistrica and the gorge below.
+    "bloom1": {
+        "layout": "data/levels/bloom/level_01_map.json",
+        "waypoints": [[46.2800, 13.8360], [46.2785, 13.8860], [46.2745, 13.9550], [46.2930, 14.0200], [46.3150, 14.0600], [46.3450, 14.0650]],
+        "smooth": 41, "pieces": True,
+        "metres_per_unit": 7.0, "width": 144.0, "length": 2600.0, "y_top": 160.0, "lead_in": 420.0,
+        "river_width": 2.4,
+        # The alien growth on this stretch: how far it has got (0..1) and the dice it is placed with.
+        "growth": {"level": 0.12, "seed": 6},
+        "credit": "Map data (c) OpenStreetMap contributors (ODbL): Lake Bohinj and the Sava Bohinjka valley, Slovenia.",
     },
     # Stage 5 of Frontier: London from the east, up the Thames. The route is laid out by hand
     # (lat, lon): across the Greenwich Peninsula and the Isle of Dogs, which the river loops round,
@@ -157,6 +170,162 @@ def satellite(lat, lon, zoom=14):
     rows = (ty - y0) * 256.0 - 0.5
     cols = (tx - x0) * 256.0 - 0.5
     return np.stack([ndimage.map_coordinates(mosaic[:, :, c], [rows, cols], order=1, mode="nearest") for c in range(3)], axis=-1), len(needed)
+
+
+def stitch(pieces):
+    """Joins the pieces of an outline end to end. A large lake or wood is mapped as several lines
+    that together make its shore; filled one by one they would each be cut off straight across."""
+    left = [list(p) for p in pieces if len(p) >= 2]
+    rings = []
+    while left:
+        ring = left.pop(0)
+        grew = True
+        while grew and (ring[0]["lat"], ring[0]["lon"]) != (ring[-1]["lat"], ring[-1]["lon"]):
+            grew = False
+            for i, other in enumerate(left):
+                ends = ((other[0]["lat"], other[0]["lon"]), (other[-1]["lat"], other[-1]["lon"]))
+                tail = (ring[-1]["lat"], ring[-1]["lon"])
+                head = (ring[0]["lat"], ring[0]["lon"])
+                if ends[0] == tail:
+                    ring = ring + other[1:]
+                elif ends[1] == tail:
+                    ring = ring + other[::-1][1:]
+                elif ends[1] == head:
+                    ring = other[:-1] + ring
+                elif ends[0] == head:
+                    ring = other[::-1][:-1] + ring
+                else:
+                    continue
+                left.pop(i)
+                grew = True
+                break
+        rings.append(ring)
+    return rings
+
+
+def grow_on_map(rc, path_out, ground_img, gap_img, PX):
+    """Places the alien growth on a finished map: sites (lobed patches of tissue) and the tendrils
+    each sends out. Tendrils wander, keep out of water and creep along any road they come near.
+    `level` (0..1) sets how many sites there are, how big, and how far the tendrils reach.
+    Writes <map>_growth.json (for the 3D tendrils and pods) and <map>_growth.png:
+      red   = sites, as a distance to the edge (0.5 = edge, 1/32 per unit, more is further in)
+      green = tendrils, likewise (0.5 = edge, 1/8 per unit)
+      blue  = how sick the land round the growth is (0..1)"""
+    from PIL import Image, ImageDraw
+    from scipy import ndimage
+    spec = rc.get("growth")
+    growth_base = path_out[:-5] + "_growth"
+    if not spec:
+        for ext in (".json", ".png"):
+            if os.path.exists(growth_base + ext):
+                os.remove(growth_base + ext)
+        return
+    level = float(spec["level"])
+    rng = np.random.default_rng(int(spec.get("seed", 1)))
+    ih, iw = gap_img.shape
+    half_w = rc["width"] * 0.5
+    y_far = rc["y_top"] - rc["length"]
+
+    def at(img, x, y):
+        col = int(np.clip((x + half_w) * PX, 0, iw - 1))
+        row = int(np.clip((rc["y_top"] - y) * PX, 0, ih - 1))
+        return float(img[row, col])
+
+    water = ground_img[..., 3]
+    sites = []
+    wanted = int(rc["length"] / 1000.0 * (3.0 + 25.0 * level))
+    for attempt in range(8000):
+        if len(sites) >= wanted:
+            break
+        x = rng.uniform(-half_w + 6.0, half_w - 6.0)
+        y = rng.uniform(y_far + 40.0, rc["y_top"] - 150.0)
+        if at(water, x, y) > 0.42:
+            continue
+        r = rng.uniform(6.0, 10.0) + 60.0 * level * rng.uniform(0.5, 1.2)
+        if level < 0.4 and any(math.hypot(x - q[0], y - q[1]) < (r + q[2]) * 1.3 for q in sites):
+            continue                                       # early on the sites stand apart
+        lobes = [(x, y, r * 0.7)] + [(x + rng.normal(0.0, r * 0.35), y + rng.normal(0.0, r * 0.35), r * rng.uniform(0.45, 0.75))
+                                     for _ in range(int(rng.integers(3, 6)))]
+        sites.append((x, y, r, lobes))
+
+    tendrils = []
+
+    def creep(x, y, ang, length, w0, depth):
+        pts = [(x, y, w0)]
+        gone, blocked = 0.0, 0
+        while gone < length and blocked < 6:
+            ang += rng.normal(0.0, 0.22)
+            if abs(x) < half_w and y_far < y < rc["y_top"]:
+                gap = at(gap_img, x, y)
+                if gap < 9.0:
+                    gx = at(gap_img, x + 0.5, y) - at(gap_img, x - 0.5, y)
+                    gy = at(gap_img, x, y + 0.5) - at(gap_img, x, y - 0.5)
+                    gl = math.hypot(gx, gy)
+                    if gl > 1e-4:
+                        nx, ny = gx / gl, gy / gl                      # away from the road
+                        tx, ty = -ny, nx                                # along it, the way we are already heading
+                        if tx * math.cos(ang) + ty * math.sin(ang) < 0.0:
+                            tx, ty = -tx, -ty
+                        pull = min(max(gap - 0.3, 0.0) / 6.0, 0.6)
+                        want = math.atan2(ty - ny * pull, tx - nx * pull)
+                        ang += (math.atan2(math.sin(want - ang), math.cos(want - ang))) * 0.35
+            nx_, ny_ = x + math.cos(ang) * 2.0, y + math.sin(ang) * 2.0
+            if abs(nx_) > half_w + 10.0:
+                break
+            if at(water, nx_, ny_) > 0.47 and abs(nx_) < half_w and y_far < ny_ < rc["y_top"]:
+                ang += float(rng.choice([-1.0, 1.0])) * 0.9
+                blocked += 1
+                continue
+            x, y = nx_, ny_
+            gone += 2.0
+            w = w0 * max(1.0 - gone / length, 0.0) * 0.9 + 0.12
+            pts.append((x, y, w))
+            if depth < 2 and gone < length * 0.75 and rng.random() < 0.035 * (1.0 + 2.0 * level):
+                creep(x, y, ang + float(rng.choice([-1.0, 1.0])) * rng.uniform(0.5, 1.1), (length - gone) * rng.uniform(0.4, 0.7), w * 0.7, depth + 1)
+        if len(pts) >= 3:
+            tendrils.append(pts)
+
+    for x, y, r, lobes in sites:
+        n = 3 + int(6.0 * level) + int(rng.integers(0, 3))
+        turn = rng.uniform(0.0, math.tau)
+        for k in range(n):
+            a = turn + math.tau * k / n + rng.normal(0.0, 0.3)
+            creep(x + math.cos(a) * r * 0.55, y + math.sin(a) * r * 0.55, a, r * (1.6 + 4.0 * level) * rng.uniform(0.6, 1.4) + r * 0.45,
+                  (0.55 + 1.3 * level) * rng.uniform(0.8, 1.2) + r * 0.02, 0)
+
+    def px(x, y):
+        return ((x + half_w) * PX, (rc["y_top"] - y) * PX)
+
+    site_mask = Image.new("L", (iw, ih), 0)
+    draw = ImageDraw.Draw(site_mask)
+    for x, y, r, lobes in sites:
+        for lx, ly, lr in lobes:
+            cx, cy = px(lx, ly)
+            draw.ellipse([cx - lr * PX, cy - lr * PX, cx + lr * PX, cy + lr * PX], fill=255)
+    site_in = ndimage.gaussian_filter(np.asarray(site_mask, dtype=np.float32) / 255.0, 1.2 * PX) > 0.5      # lobes melt into each other
+    vine_mask = Image.new("L", (iw, ih), 0)
+    draw = ImageDraw.Draw(vine_mask)
+    for pts in tendrils:
+        for (x0, y0, w0), (x1, y1, w1) in zip(pts[:-1], pts[1:]):
+            draw.line([px(x0, y0), px(x1, y1)], fill=255, width=max(1, int(round((w0 + w1) * PX))))
+            cx, cy = px(x1, y1)
+            draw.ellipse([cx - w1 * PX, cy - w1 * PX, cx + w1 * PX, cy + w1 * PX], fill=255)
+    vine_in = np.asarray(vine_mask) > 127
+
+    def signed(mask):
+        if not mask.any():
+            return np.full(mask.shape, -64.0, dtype=np.float32)
+        return ((ndimage.distance_transform_edt(mask) - ndimage.distance_transform_edt(~mask)) / PX).astype(np.float32)
+
+    sick = np.clip(ndimage.gaussian_filter((site_in | vine_in).astype(np.float32), 5.0 * PX) * 2.2, 0.0, 1.0)
+    out = np.stack([np.clip(0.5 + signed(site_in) / 32.0, 0.0, 1.0), np.clip(0.5 + signed(vine_in) / 8.0, 0.0, 1.0), sick, np.ones_like(sick)], axis=-1)
+    Image.fromarray((out[::-1] * 255.0 + 0.5).astype(np.uint8), "RGBA").save(growth_base + ".png", optimize=True)
+    with open(growth_base + ".json", "w", encoding="utf-8", newline="\n") as f:
+        json.dump({"_comment": "The alien growth on this map, made by tools/osm_to_map.py. Sites: x, y, radius. Tendrils: x, y, half width, repeated along each.",
+                   "level": level, "sites": [[round(x, 2), round(y, 2), round(r, 2)] for x, y, r, _ in sites],
+                   "tendrils": [[round(float(v), 2) for pt in pts for v in pt] for pts in tendrils]}, f, separators=(",", ":"))
+        f.write("\n")
+    print("growth: %d sites, %d tendrils, %.0f%% of the land" % (len(sites), len(tendrils), 100.0 * (site_in | vine_in).mean()))
 
 
 def main(recipe_name):
@@ -292,7 +461,7 @@ def main(recipe_name):
         if el["type"] == "way":
             rings = [el["geometry"]]
         elif el["type"] == "relation":
-            rings = [m["geometry"] for m in el.get("members", []) if m.get("role") in ("outer", "") and "geometry" in m]
+            rings = stitch([m["geometry"] for m in el.get("members", []) if m.get("role") in ("outer", "") and "geometry" in m])
         for geom in rings:
             if len(geom) < 2:
                 continue
@@ -655,11 +824,28 @@ def main(recipe_name):
         draw.polygon([((c[i] + rc["width"] * 0.5) * PX, (rc["y_top"] - c[i + 1]) * PX) for i in range(0, len(c), 2)], fill=255, outline=255)
     roofs = ndimage.maximum_filter(np.asarray(roofs), 5)
     Image.fromarray(np.ascontiguousarray(roofs[::-1]), "L").save(path_out[:-5] + "_roofs.png", optimize=True)
+    grow_on_map(rc, path_out, ground_img, gap_img, PX)
     print("buildings: %d kept of %d mapped (%d moved off a road, %d left out for standing on one)" % (len(out_b), len(rings), moved, dropped_road))
 
 
+def regrow(recipe_name, level=None):
+    """Places the growth again on a map that is already built, without making the map again.
+    `level` tries a different amount of growth than the recipe's."""
+    from PIL import Image
+    Image.MAX_IMAGE_PIXELS = None
+    rc = dict(RECIPES[recipe_name])
+    if level is not None:
+        rc["growth"] = dict(rc.get("growth", {"seed": 1}), level=level)
+    path_out = os.path.join(ROOT, rc["layout"])
+    ground_img = np.asarray(Image.open(path_out[:-5] + "_ground.png"), dtype=np.float32)[::-1] / 255.0
+    road_img = np.asarray(Image.open(path_out[:-5] + "_roads.png"), dtype=np.float32)[::-1] / 255.0
+    grow_on_map(rc, path_out, ground_img, road_img[..., 0] ** 2 * 16.0 - road_img[..., 1] * 8.0, int(rc.get("px", 4)))
+
+
 if __name__ == "__main__":
-    if len(sys.argv) != 2 or sys.argv[1] not in RECIPES:
+    if len(sys.argv) >= 3 and sys.argv[1] in RECIPES and sys.argv[2] == "--growth":
+        regrow(sys.argv[1], float(sys.argv[3]) if len(sys.argv) > 3 else None)
+    elif len(sys.argv) != 2 or sys.argv[1] not in RECIPES:
         print(__doc__)
         print("Recipes:", ", ".join(RECIPES))
     else:

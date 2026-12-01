@@ -14,7 +14,6 @@ uniform vec2 map_offset = vec2(0.0);
 // The same real ground colour the ground uses, so a wood's trees take the tone of that wood.
 uniform bool use_colour_map = false;
 uniform sampler2D map_colour : filter_linear, repeat_disable;
-uniform vec4 map_rect = vec4(0.0, 0.0, 1.0, 1.0);
 uniform float real_colour = 0.85;
 // 1 = trees stand on the raised islands of the open sea: this shader decides which grow, and lifts them.
 uniform float islands = 0.0;
@@ -27,6 +26,7 @@ varying vec3 v_col;
 varying vec3 v_nrm;
 varying vec3 v_at;
 varying float v_up;
+varying float v_sick;
 varying float v_cloud;       // how much cloud lies over this point of the tree
 
 #include "ground_height.gdshaderinc"
@@ -43,6 +43,18 @@ void vertex() {
 	vec3 n_cone = vec3(dir.x * 0.8, 0.6, dir.y * 0.8);
 	float r = mix(r_leaf, r_cone, conifer);
 	VERTEX = vec3(dir.x * r, t, dir.y * r);
+	v_sick = 0.0;
+	if (use_growth_map) {
+		// Trees caught by the growth stand on its mounds and turn dark and leafless-looking.
+		vec3 foot_ = MODEL_MATRIX[3].xyz;
+		vec2 g_ = vec2(foot_.x, foot_.z - scroll) + map_offset;
+		VERTEX.y += growth_rise(g_) / max(length(MODEL_MATRIX[1].xyz), 0.01);
+		vec2 guv = (g_ - map_rect.xy) / map_rect.zw;
+		if (guv.x > 0.0 && guv.x < 1.0 && guv.y > 0.0 && guv.y < 1.0) {
+			vec4 gw = textureLod(map_growth, guv, 0.0);
+			v_sick = max(gw.b, smoothstep(0.45, 0.55, gw.r));
+		}
+	}
 	if (islands > 0.5) {
 		vec3 foot = MODEL_MATRIX[3].xyz;
 		vec2 g = vec2(foot.x, foot.z - scroll) + map_offset;
@@ -82,6 +94,7 @@ void fragment() {
 	// Clumps of leaves: lighter and darker patches fixed to the tree.
 	float clump = vnoise(v_at.xz * 2.6 + v_at.y * 1.7) * 0.7 + vnoise(v_at.xz * 6.5 - v_at.y * 2.3) * 0.3;
 	vec3 col = v_col * (0.42 + 0.95 * lit) * mix(0.5, 1.0, smoothstep(0.0, 0.55, v_up)) * (0.72 + 0.56 * clump);
+	col = mix(col, vec3(dot(col, vec3(0.333))) * vec3(0.9, 0.62, 0.75), v_sick * 0.8);
 	col = mix(col, cloud_color * 0.95, v_cloud * 0.88);
 	ALBEDO = col * light_tint * brightness;
 }

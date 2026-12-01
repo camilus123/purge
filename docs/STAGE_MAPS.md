@@ -61,6 +61,23 @@ Made the same way, with these differences (all are settings in the recipe):
   size; mapped buildings there are left out and `game/scripts/view/landmarks.gd` builds a model.
   St Paul's is 90 m outside the strip and does not appear.
 
+## Bloom: the Sava, and the growth
+
+Bloom's ground stages follow the Sava from its source lake to the capital, a stretch each, with
+more of the alien growth on every stretch. So far: stage 1, `bloom1`, Lake Bohinj to the gorge.
+Planned: Bled to Radovljica, Radovljica to Kranj, Kranj to Ljubljana.
+
+A recipe's `"growth": {"level": 0..1, "seed": n}` places the growth on the finished map. It
+writes `<level>_map_growth.json` (sites and tendrils, for the 3D parts) and
+`<level>_map_growth.png` (where the growth is, for the ground, trees and buildings). To place it
+again without rebuilding the map, or to try another amount:
+
+    python tools\osm_to_map.py bloom1 --growth
+    python tools\osm_to_map.py bloom1 --growth 0.55
+
+Level 0.12 gives 15 small separate sites on this map (3% of the land); 0.55 gives 43 large ones
+that have merged, with 2,197 tendrils (45%).
+
 ## Licences
 
 OpenStreetMap data is under the ODbL, the Sentinel-2 mosaic is CC BY 4.0, SRTM is public domain.

@@ -9,8 +9,9 @@
     "corruption": 0.12,
     "map_offset": [
       0,
-      9600
-    ]
+      0
+    ],
+    "map": "level_01_map"
   },
   "music": "music.stage.bloom",
   "waves": [
