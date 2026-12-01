@@ -178,6 +178,38 @@ vec3 detail2(sampler2D t, vec3 avg, vec2 p, float tile, vec2 dx, vec2 dy, out fl
 	return detail(t, avg, p, tile, dx, dy) * mix(vec3(1.0), big, 0.6);
 }
 
+// The skin of the alien growth where it lies on the ground: blisters, pores and wrinkles.
+// Returns its height (x, in units, for the sun shading) and how pale or dark it is there (y).
+vec2 tissue_skin(vec2 p, float cells) {
+	vec2 q = p * cells;
+	vec2 base = floor(q - 0.5);            // nothing reaches further than half a cell
+	vec2 sum = vec2(0.0);
+	for (int x = 0; x <= 1; x++) {
+		for (int y = 0; y <= 1; y++) {
+			vec2 cell = base + vec2(float(x), float(y));
+			float pick = hash(cell + 11.0);
+			if (pick < 0.1) {
+				continue;
+			}
+			vec2 centre = cell + vec2(hash(cell + 1.7), hash(cell + 5.3));
+			float radius = 0.17 + 0.13 * hash(cell + 3.1);
+			float d = length(q - centre) / radius;
+			if (d > 1.7) {
+				continue;
+			}
+			float dome = clamp(1.0 - d * d, 0.0, 1.0);
+			if (pick > 0.5) {
+				sum += vec2(dome * dome, dome * dome) * (radius / 0.24);
+			} else {
+				float off = d - 1.0;
+				float lip = exp(-off * off / (off < 0.0 ? 0.03 : 0.1));
+				sum += vec2(0.35 * lip - (1.0 - (1.0 - dome) * (1.0 - dome)), -dome) * (radius / 0.24);
+			}
+		}
+	}
+	return sum / cells;
+}
+
 void vertex() {
 	if (raised_ground > 0.5) {
 		// The mesh slides with the ground by up to one square and then jumps back, so each corner
@@ -713,13 +745,22 @@ void fragment() {
 		vec3 d = detail2(tex_crust, avg_crust, p, 56.0, dx, dy, broad_crust);
 		tissue = corruption * 1.6 * d + creep_vein * 0.22 * smoothstep(1.5, 3.0, d.r);
 	}
+	float skin_ht = 0.0;
+	if (creep > 0.001 && crust < 0.5 && hive < 0.5) {
+		// Living tissue is not smooth: blisters and pores at two sizes, and long wrinkles.
+		vec2 marks = tissue_skin(p, 0.42) * 1.5 + tissue_skin(p + 31.0, 1.05) * 1.2;
+		float wrinkle = 1.0 - abs(gnoise(vec2(p.x * 0.55 + p.y * 0.2, p.y * 0.5 - p.x * 0.15)) * 2.0 - 1.0);
+		skin_ht = marks.x + wrinkle * wrinkle * 0.45;
+		tissue *= 1.0 + clamp(marks.y, -0.6, 0.9) * 0.45;
+		tissue = mix(tissue, tissue * vec3(1.3, 0.9, 1.1), clamp(marks.y, 0.0, 1.0) * 0.35);
+	}
 	tissue = mix(tissue, creep_vein * vein_glow, vein * 0.4);
 	// A sickly rim where the creep meets healthy ground.
 	float rim = creep * (1.0 - creep) * 4.0;
 	col = mix(col, tissue, creep);
 	col = mix(col, creep_vein * 0.5, rim * 0.35);
 	// Creep lies thick on the ground; lava rock is rough; veins are raised (or sunk, when molten).
-	ht = mix(ht, 1.2 + lum(tissue) * (crust > 0.5 ? 5.0 : 3.0) + vein * (crust > 0.5 ? -0.5 : 0.5), creep * (1.0 - water_mask * crust));
+	ht = mix(ht, 1.2 + lum(tissue) * (crust > 0.5 ? 5.0 : 3.0) + vein * (crust > 0.5 ? -0.5 : 0.5) + skin_ht * 1.6, creep * (1.0 - water_mask * crust));
 	water_mask *= 1.0 - creep * (1.0 - crust);
 	if (hive > 0.5) {
 		// Inside the hive: ribbed tissue running along the flight path, pulsing.

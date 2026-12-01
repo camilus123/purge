@@ -412,8 +412,9 @@ func _add_tendril(d: Dictionary, t: Array, rng: RandomNumberGenerator) -> void:
 
 ## A pod: a squat ball half sunk in the mound. `glow` 1 makes its crown light up.
 func _add_pod(d: Dictionary, at: Vector3, radius: float, tall: float, shade: Color, glow: float) -> void:
-	const AROUND := 7
-	const UP := 4
+	# Big ones are rounder; the many small ones stay cheap.
+	var AROUND := 16 if radius > 2.4 else (10 if radius > 1.2 else 7)
+	var UP := 6 if radius > 2.4 else 4
 	var v: PackedVector3Array = d["v"]
 	var nr: PackedVector3Array = d["n"]
 	var col: PackedColorArray = d["c"]
