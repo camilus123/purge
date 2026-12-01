@@ -60,6 +60,12 @@ var _map_cover: Image      # optional: orchards are read from it
 var _map_roofs: Image      # optional: where real buildings stand, so trees keep off them
 var _real_node: Node3D     # buildings with their real outlines, when the map has them
 var _turning: Array[Node3D] = []   # parts of landmarks that turn (a big wheel)
+# The alien growth placed on the map, if it has any: an image of where it is, and its 3D parts.
+var _map_growth: Image
+var _growth_tex: Texture2D
+var _growth_height: float = 3.0
+var _growth_node: Node3D
+const TISSUE: Array[Color] = [Color(0.3, 0.09, 0.32), Color(0.24, 0.07, 0.28), Color(0.36, 0.12, 0.3), Color(0.2, 0.1, 0.26)]
 const BAND := 64.0         # real buildings are grouped into meshes by this much distance along the stage
 const TILE_ROOFS: Array[Color] = [Color(0.62, 0.27, 0.18), Color(0.55, 0.25, 0.17), Color(0.48, 0.26, 0.2), Color(0.42, 0.3, 0.26),
 		Color(0.36, 0.34, 0.34), Color(0.58, 0.33, 0.2), Color(0.5, 0.22, 0.16)]
@@ -125,7 +131,14 @@ func setup(config: Dictionary) -> void:
 	var plane := PlaneMesh.new()
 	plane.size = Vector2(360, 420)
 	raised = float(_theme_look(config).get("ocean", 0.0)) > 0.5 and bool(config.get("detail", true)) and bool(config.get("raised", true))
-	if raised:
+	var growth_map: Dictionary = config.get("stage_map", {})
+	var grown := growth_map.has("growth_tex") and bool(config.get("detail", true))
+	if grown:
+		_map_growth = growth_map["growth_img"]
+		_growth_tex = growth_map["growth_tex"]
+		_growth_height = 2.5 + 5.0 * float((growth_map["growth"] as Dictionary).get("level", 0.1))
+	var fine := raised or grown
+	if fine:
 		plane.subdivide_width = int(360 / GRID) - 1
 		plane.subdivide_depth = int(420 / GRID) - 1
 		ground.extra_cull_margin = 40.0
@@ -137,7 +150,7 @@ func setup(config: Dictionary) -> void:
 	_ground_mat.set_shader_parameter("corruption_amount", float(config.get("corruption", 0.0)))
 	_ground_mat.set_shader_parameter("map_offset", _offset)
 	var look := _theme_look(config)
-	if raised:
+	if fine:
 		_ground_mat.set_shader_parameter("raised_ground", 1.0)
 		_ground_mat.set_shader_parameter("grid_cell", GRID)
 	for key: String in ["ocean", "urban_bias", "cloud_cover", "brightness", "light_tint", "building_tint", "hive", "cloud_color",
@@ -194,6 +207,7 @@ func setup(config: Dictionary) -> void:
 			_ground_mat.set_shader_parameter("map_relief", stage_map["relief_tex"])
 			_ground_mat.set_shader_parameter("use_relief_map", true)
 		_ground_mat.set_shader_parameter("map_rect", Vector4(r[0], r[1], r[2], r[3]))
+		apply_ground_shape(_ground_mat)
 	if config.get("wave_texture") != null:
 		_ground_mat.set_shader_parameter("tex_waves", config["wave_texture"])
 		_ground_mat.set_shader_parameter("use_waves", true)
@@ -242,12 +256,191 @@ func setup(config: Dictionary) -> void:
 	var hidden := Transform3D(Basis.from_scale(Vector3.ZERO), Vector3.ZERO)
 	if _map_ground != null and _detail and stage_map.has("buildings"):
 		_setup_real_buildings(config, look, stage_map)
+	if _map_growth != null:
+		_setup_growth(look, stage_map)
 	if (_map_ground != null or raised) and _detail and bool(config.get("trees", true)):
 		_setup_trees(config, look, stage_map)
 	for i in COLS * ROWS:
 		_shadow_mm.set_instance_transform(i, hidden)
 	for i in COLS * ROWS * TIERS:
 		_mm.set_instance_transform(i, hidden)
+
+
+## Tells a material about the shape of this stage's ground (the map's place and the growth's
+## mounds), for anything that must stand on it or lie over it.
+func apply_ground_shape(mat: ShaderMaterial) -> void:
+	if _map_ground != null:
+		mat.set_shader_parameter("map_rect", Vector4(_map_rect.position.x, _map_rect.position.y, _map_rect.size.x, _map_rect.size.y))
+	if _map_growth != null:
+		mat.set_shader_parameter("use_growth_map", true)
+		mat.set_shader_parameter("map_growth", _growth_tex)
+		mat.set_shader_parameter("growth_height", _growth_height)
+
+
+## The growth image at a map position: r sites, g tendrils, b sickness (see ground_height.gdshaderinc).
+func _growth_at(x: float, y: float) -> Color:
+	if _map_growth == null:
+		return Color(0, 0, 0, 0)
+	var mx := int((x - _map_rect.position.x) / _map_rect.size.x * _map_growth.get_width())
+	var my := int((y - _map_rect.position.y) / _map_rect.size.y * _map_growth.get_height())
+	if mx < 0 or my < 0 or mx >= _map_growth.get_width() or my >= _map_growth.get_height():
+		return Color(0, 0, 0, 0)
+	return _map_growth.get_pixel(mx, my)
+
+
+## How far a growth site pushes the ground up at a map position. Must match growth_rise() in ground_height.gdshaderinc.
+func _growth_rise(x: float, y: float) -> float:
+	var inside := (_growth_at(x, y).r - 0.5) * 32.0
+	return _growth_height * (1.0 - exp(-inside / 5.0)) if inside > 0.0 else 0.0
+
+
+## The growth's solid parts: a tube along every tendril and pods on every site.
+func _setup_growth(look: Dictionary, stage_map: Dictionary) -> void:
+	if not stage_map.has("growth_meshes"):
+		stage_map["growth_meshes"] = _growth_meshes(stage_map["growth"])
+	var mat := ShaderMaterial.new()
+	mat.shader = load("res://shaders/growth.gdshader")
+	mat.set_shader_parameter("brightness", float(look.get("brightness", 0.62)))
+	if look.has("light_tint"):
+		var lt: Array = look["light_tint"]
+		mat.set_shader_parameter("light_tint", Color(lt[0], lt[1], lt[2]))
+	if look.has("vein_color"):
+		var vc: Array = look["vein_color"]
+		mat.set_shader_parameter("vein", Color(vc[0], vc[1], vc[2]))
+	mat.set_shader_parameter("vein_glow", maxf(float(look.get("vein_glow", 1.0)), 1.6))
+	_growth_node = Node3D.new()
+	add_child(_growth_node)
+	for mesh: ArrayMesh in stage_map["growth_meshes"]:
+		var mi := MeshInstance3D.new()
+		mi.mesh = mesh
+		mi.material_override = mat
+		mi.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+		_growth_node.add_child(mi)
+
+
+func _growth_meshes(growth: Dictionary) -> Array:
+	var level := float(growth.get("level", 0.1))
+	var bands := {}
+	var rng := RandomNumberGenerator.new()
+	rng.seed = 977
+	for t: Array in growth.get("tendrils", []):
+		if t.size() < 9:
+			continue
+		_add_tendril(_growth_band(bands, float(t[1])), t, rng)
+	for site: Array in growth.get("sites", []):
+		var d := _growth_band(bands, float(site[1]))
+		var x := float(site[0])
+		var y := float(site[1])
+		var r := float(site[2])
+		# One great bloom in the middle, and pods crowding the mound round it.
+		_add_pod(d, Vector3(x, GROUND_Y + _growth_rise(x, y) + r * 0.05, y), r * 0.2, 0.75, TISSUE[0] * 1.15, 1.0)
+		for k in clampi(int(r * r * 0.3), 10, 220):
+			var a := rng.randf() * TAU
+			var out := sqrt(rng.randf()) * r * 1.05
+			var px := x + cos(a) * out
+			var py := y + sin(a) * out
+			if (_growth_at(px, py).r - 0.5) * 32.0 < 1.2 or out < r * 0.24:
+				continue
+			var size := (0.55 + rng.randf() * rng.randf() * 2.6) * (0.85 + level * 0.6)
+			var shade := TISSUE[rng.randi() % TISSUE.size()] * (0.75 + rng.randf() * 0.5)
+			_add_pod(d, Vector3(px, GROUND_Y + _growth_rise(px, py) + size * 0.2, py), size, 0.7 + rng.randf() * 0.5, shade, 1.0 if rng.randf() > 0.78 else 0.12)
+	var out_meshes := []
+	for band: int in bands:
+		var d: Dictionary = bands[band]
+		var arrays := []
+		arrays.resize(Mesh.ARRAY_MAX)
+		arrays[Mesh.ARRAY_VERTEX] = d["v"]
+		arrays[Mesh.ARRAY_NORMAL] = d["n"]
+		arrays[Mesh.ARRAY_COLOR] = d["c"]
+		arrays[Mesh.ARRAY_TEX_UV] = d["uv"]
+		arrays[Mesh.ARRAY_INDEX] = d["i"]
+		var mesh := ArrayMesh.new()
+		mesh.add_surface_from_arrays(Mesh.PRIMITIVE_TRIANGLES, arrays)
+		out_meshes.append(mesh)
+	return out_meshes
+
+
+func _growth_band(bands: Dictionary, y: float) -> Dictionary:
+	var band := floori(y / BAND)
+	if not bands.has(band):
+		bands[band] = {"v": PackedVector3Array(), "n": PackedVector3Array(), "c": PackedColorArray(), "uv": PackedVector2Array(), "i": PackedInt32Array()}
+	return bands[band]
+
+
+## A tendril: [x, y, half width, ...] along its length. A low arched tube on the ground, tapering.
+func _add_tendril(d: Dictionary, t: Array, rng: RandomNumberGenerator) -> void:
+	const ACROSS := 5
+	var v: PackedVector3Array = d["v"]
+	var nr: PackedVector3Array = d["n"]
+	var col: PackedColorArray = d["c"]
+	var uv: PackedVector2Array = d["uv"]
+	var idx: PackedInt32Array = d["i"]
+	var count := t.size() / 3
+	var shade := (TISSUE[rng.randi() % TISSUE.size()] * (0.8 + rng.randf() * 0.4)).srgb_to_linear()
+	shade.a = 0.55 + rng.randf() * 0.45
+	var along := 0.0
+	var first := v.size()
+	for k in count:
+		var p := Vector2(t[k * 3], t[k * 3 + 1])
+		var w := float(t[k * 3 + 2])
+		var a := Vector2(t[maxi(k - 1, 0) * 3], t[maxi(k - 1, 0) * 3 + 1])
+		var b := Vector2(t[mini(k + 1, count - 1) * 3], t[mini(k + 1, count - 1) * 3 + 1])
+		var dir := (b - a).normalized()
+		var side := Vector2(-dir.y, dir.x)
+		if k > 0:
+			along += p.distance_to(Vector2(t[(k - 1) * 3], t[(k - 1) * 3 + 1]))
+		var base := GROUND_Y + _growth_rise(p.x, p.y) - 0.04
+		for q in ACROSS:
+			var phi := PI * q / (ACROSS - 1)
+			var cx := cos(phi)
+			var sy := sin(phi)
+			v.append(Vector3(p.x + side.x * cx * w, base + sy * w * 0.8, p.y + side.y * cx * w))
+			nr.append(Vector3(side.x * cx, sy, side.y * cx).normalized())
+			col.append(shade)
+			uv.append(Vector2(along, sy))
+		if k > 0:
+			var r0 := first + (k - 1) * ACROSS
+			var r1 := first + k * ACROSS
+			for q in ACROSS - 1:
+				idx.append_array([r0 + q, r1 + q, r0 + q + 1, r0 + q + 1, r1 + q, r1 + q + 1])
+	d["v"] = v
+	d["n"] = nr
+	d["c"] = col
+	d["uv"] = uv
+	d["i"] = idx
+
+
+## A pod: a squat ball half sunk in the mound. `glow` 1 makes its crown light up.
+func _add_pod(d: Dictionary, at: Vector3, radius: float, tall: float, shade: Color, glow: float) -> void:
+	const AROUND := 7
+	const UP := 4
+	var v: PackedVector3Array = d["v"]
+	var nr: PackedVector3Array = d["n"]
+	var col: PackedColorArray = d["c"]
+	var uv: PackedVector2Array = d["uv"]
+	var idx: PackedInt32Array = d["i"]
+	var c := shade.srgb_to_linear()
+	c.a = glow
+	var first := v.size()
+	for ring in UP + 1:
+		var lat := PI * 0.5 * ring / UP - 0.25 * (1.0 - float(ring) / UP)        # from a little below the middle to the top
+		for q in AROUND:
+			var a := TAU * q / AROUND
+			var n := Vector3(cos(a) * cos(lat), sin(lat), sin(a) * cos(lat))
+			v.append(at + Vector3(n.x * radius, n.y * radius * tall, n.z * radius))
+			nr.append(n)
+			col.append(c)
+			uv.append(Vector2(0.0, float(ring) / UP))
+	for ring in UP:
+		for q in AROUND:
+			var a0 := first + ring * AROUND + q
+			var a1 := first + ring * AROUND + (q + 1) % AROUND
+			idx.append_array([a0, a0 + AROUND, a1, a1, a0 + AROUND, a1 + AROUND])
+	d["v"] = v
+	d["n"] = nr
+	d["c"] = col
+	d["uv"] = uv
+	d["i"] = idx
 
 
 ## Buildings with their real outlines, for a map that lists them. They replace the stand-in boxes.
@@ -365,8 +558,14 @@ func _add_real_building(d: Dictionary, b: Array) -> void:
 	var uv: PackedVector2Array = d["uv"]
 	var uv2: PackedVector2Array = d["uv2"]
 	var idx: PackedInt32Array = d["i"]
-	var y0 := GROUND_Y
-	var y1 := GROUND_Y + high
+	var caught := _growth_at(centre.x, centre.y)
+	var y0 := GROUND_Y + _growth_rise(centre.x, centre.y) - (0.3 if caught.r > 0.5 else 0.0)
+	var y1 := y0 + high
+	var taken := maxf(caught.b * 0.7, smoothstep(0.45, 0.55, caught.r))
+	if taken > 0.02:
+		var rot := Color(0.05, 0.012, 0.055)
+		roof_col = roof_col.lerp(Color(rot.r, rot.g, rot.b, roof_col.a), taken * 0.8)
+		wall_col = wall_col.lerp(Color(rot.r, rot.g, rot.b, wall_col.a), taken * 0.7)
 	# A plain four-cornered house gets a real pitched roof; other pitched roofs are drawn on a flat top.
 	var gable := not flat and n == 4 and half > 0.3
 	var first_short := 0
@@ -450,7 +649,7 @@ func _add_real_building(d: Dictionary, b: Array) -> void:
 		var si: PackedInt32Array = d["si"]
 		var base := sv.size()
 		for k in hull.size() - 1:
-			sv.append(Vector3(hull[k].x, GROUND_Y + 0.07, hull[k].y))
+			sv.append(Vector3(hull[k].x, y0 + 0.07 + (0.3 if caught.r > 0.5 else 0.0), hull[k].y))
 		for k in range(1, hull.size() - 2):
 			si.append_array([base, base + k, base + k + 1])
 		d["sv"] = sv
@@ -478,7 +677,7 @@ func _setup_trees(config: Dictionary, look: Dictionary, stage_map: Dictionary) -
 	if look.has("cloud_color"):
 		var cc: Array = look["cloud_color"]
 		_tree_mat.set_shader_parameter("cloud_color", Color(cc[0], cc[1], cc[2]))
-	_tree_mat.set_shader_parameter("map_rect", Vector4(_map_rect.position.x, _map_rect.position.y, _map_rect.size.x, _map_rect.size.y))
+	apply_ground_shape(_tree_mat)
 	if stage_map.has("colour_tex"):
 		_tree_mat.set_shader_parameter("map_colour", stage_map["colour_tex"])
 		_tree_mat.set_shader_parameter("use_colour_map", true)
@@ -684,6 +883,8 @@ func update(scroll: float) -> void:
 		for j in range(first, _first_row):
 			_build_row(j)
 	_first_row = first
+	if _growth_node != null:
+		_growth_node.position = Vector3(-_offset.x, 0.0, ground_scroll - _offset.y)
 	if _real_node != null:
 		_real_node.position = Vector3(-_offset.x, 0.0, ground_scroll - _offset.y)
 		for wheel in _turning:

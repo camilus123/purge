@@ -1,6 +1,14 @@
 // Noise shared by everything that needs to know the shape of the ground: the ground itself, the
 // trees that stand on it and the shadows that fall on it. One copy, so they always agree.
 
+// The stage map's place on the ground: x min, y min, width, length.
+uniform vec4 map_rect = vec4(-72.0, -3040.0, 144.0, 3200.0);
+// The alien growth on a map: r = sites (0.5 = edge, 1/32 per unit, more is further in),
+// g = tendrils (0.5 = edge, 1/8 per unit), b = how sick the land round it is.
+uniform bool use_growth_map = false;
+uniform sampler2D map_growth : filter_linear, repeat_disable;
+uniform float growth_height = 3.0;       // how high a site's mound stands, in units
+
 float hash(vec2 p) {
 	// Small multipliers keep this exact far out on the map (levels fly tens of thousands of units from the origin).
 	vec3 p3 = fract(vec3(p.xyx) * 0.1031);
@@ -42,6 +50,20 @@ bool island_tree(vec2 p) {
 		return false;
 	}
 	return fbm(p * 0.018 + 90.0) > 0.585 || hash(p * 3.7 + 1.3) > 0.97;
+}
+
+// How far the ground is pushed up by a growth site at a point: nothing outside it, rising quickly
+// inside its edge to a flattish mound. terrain_background.gd works the same sum out for buildings.
+float growth_rise(vec2 p) {
+	if (!use_growth_map) {
+		return 0.0;
+	}
+	vec2 uv = (p - map_rect.xy) / map_rect.zw;
+	if (uv.x < 0.0 || uv.x > 1.0 || uv.y < 0.0 || uv.y > 1.0) {
+		return 0.0;
+	}
+	float inside = (textureLod(map_growth, uv, 0.0).r - 0.5) * 32.0;
+	return inside > 0.0 ? growth_height * (1.0 - exp(-inside / 5.0)) : 0.0;
 }
 
 // ---- the cloud layer between the ground and the ships

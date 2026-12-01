@@ -262,6 +262,14 @@ func _load_stage_map(config: Dictionary) -> void:
 					var roofs: Image = Image.load_from_file(base + "_roofs.png") if FileAccess.file_exists(base + "_roofs.png") else null
 					if roofs != null and not roofs.is_empty():
 						_map_cache["roofs_img"] = roofs
+			# The alien growth placed on this map: where it is, and its sites and tendrils.
+			if FileAccess.file_exists(base + "_growth.json") and FileAccess.file_exists(base + "_growth.png"):
+				var grown: Variant = JSON.parse_string(FileAccess.get_file_as_string(base + "_growth.json"))
+				var growth_img := Image.load_from_file(base + "_growth.png")
+				if grown is Dictionary and growth_img != null and not growth_img.is_empty():
+					_map_cache["growth"] = grown
+					_map_cache["growth_img"] = growth_img
+					_map_cache["growth_tex"] = ImageTexture.create_from_image(growth_img)
 			if FileAccess.file_exists(base + "_relief.png"):
 				var relief := Image.load_from_file(base + "_relief.png")
 				if relief != null and not relief.is_empty():
@@ -734,6 +742,7 @@ func _draw_shadows(alpha: float, px: float, py: float) -> void:
 	_shadow_mat.set_shader_parameter("raised", 1.0 if _terrain.raised else 0.0)
 	_shadow_mat.set_shader_parameter("scroll", _terrain.ground_scroll)
 	_shadow_mat.set_shader_parameter("map_offset", _terrain.map_offset())
+	_terrain.apply_ground_shape(_shadow_mat)
 	var buf := _shadow_buf
 	var gy := TerrainBackground.GROUND_Y + 0.4
 	var n := 0

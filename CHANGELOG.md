@@ -1,5 +1,18 @@
 # Changelog
 
+## The Sava for Bloom, and growth that is part of the world (2026-12-01)
+- Bloom's first stage, "First Contact", now flies over Lake Bohinj and down the Sava Bohinjka
+  valley (Slovenia): the lake, the river, real woods, hills, fields and 959 buildings.
+- The alien growth is no longer flat patches of noise. On a map it is placed: sites of tissue
+  that bulge up out of the ground with pods crowding them, and 3D tendrils that run out from each
+  site, creep along roads and keep out of the water, with a pulse of light running along them.
+  Buildings and trees it reaches turn dark and overgrown and stand on its mounds; the land round
+  it turns sickly; the ships' shadows lie over the mounds.
+- How much growth there is comes from one number per map, so each later stage can have more
+  sites, bigger ones that merge, and longer tendrils. Stage 6 has the least: 15 small sites.
+- Fixed in the map tool: a large lake mapped as several pieces of shore was filled piece by
+  piece and came out with straight-cut edges.
+
 ## London for stage 5 (2026-11-30)
 - "Fleet Blockade" now flies over London at dusk, from the Royal Docks in the east up the Thames
   to the west: 28 km of real roads, bridges, docks, parks and 14,334 real building outlines from
