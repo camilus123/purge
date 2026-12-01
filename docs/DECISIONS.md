@@ -534,3 +534,15 @@ with a 240 cap, tick/frame alignment) before bosses arrive in Milestone 5.
   `terrain.gdshader` for tissue on the ground (2D cells feeding the height the sun shading uses).
 - The first sizes were too small and read as glitter; features are now 0.25 to 0.5 units across.
 - Cost at 3440x1440, 8x MSAA, 150%: stage 6 359 to 356 fps; the heavy test level 357 to 344.
+
+## 2026-12-01: The hive's floor (owner: "let's fix that")
+- Stage 9 has no land, so nothing from the map tool applies. Its floor shape is `hive_rise` in
+  `ground_height.gdshaderinc`, made of sines only so that `_hive_rise` in `terrain_background.gd`
+  gives exactly the same height for pods and cords without reading anything back from the GPU.
+- Pods and cords are generated in `_hive_growth` from a fixed seed, for 7,000 units of passage,
+  and reuse the tendril and pod meshes and the `growth.gdshader` of the mapped stages.
+- The walls used to be only a darkening at the very edge of the screen (the ground is visible
+  to about 52 units either side; they started at 46). They now start at 22 and are full at 50.
+- Cords are laid on the highest floor point within half a mesh square, because the floor mesh
+  (6-unit squares) is coarser than the ribs and a cord on the true floor dipped under the drawn one.
+- Cost at 3440x1440, 8x MSAA, 150%: 450 to 366 fps average.
