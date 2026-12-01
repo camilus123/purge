@@ -32,6 +32,10 @@ func build(kind: String, length: float, width: float) -> Node3D:
 			_cathedral_dome(root)
 		"castle_keep":
 			_castle_keep(root, clampf(maxf(length, width), 5.0, 8.0))
+		"island_church":
+			_island_church(root)
+		"hill_castle":
+			_hill_castle(root)
 		_:
 			return null
 	return root
@@ -245,3 +249,54 @@ func _castle_keep(root: Node3D, side: float) -> void:
 			var at := Vector3(sx * side * 0.5, 0.0, sz * side * 0.45)
 			_post(root, 0.75, 0.75, 5.8, at, stone, 10)
 			_post(root, 0.85, 0.1, 1.0, at + Vector3(0.0, 5.8, 0.0), _mat(Color(0.35, 0.4, 0.42)), 10)
+
+
+## A pitched roof: a long triangular block with its ridge along x. `at` is the middle of its base.
+func _roof(parent: Node3D, size: Vector3, at: Vector3, mat: ShaderMaterial) -> void:
+	var p := PrismMesh.new()
+	p.size = Vector3(size.z, size.y, size.x)
+	_part(parent, p, at + Vector3(0.0, size.y * 0.5, 0.0), mat, Vector3(0.0, PI * 0.5, 0.0))
+
+
+## A white pilgrimage church with a tall separate bell tower (the church on Bled's island).
+func _island_church(root: Node3D) -> void:
+	var white := _mat(Color(0.92, 0.9, 0.84))
+	var tile := _mat(Color(0.5, 0.24, 0.17))
+	var dark := _mat(Color(0.2, 0.22, 0.24))
+	_box(root, Vector3(4.6, 2.4, 2.4), Vector3(-0.4, 1.2, 0.0), white)
+	_roof(root, Vector3(4.8, 1.4, 2.7), Vector3(-0.4, 2.4, 0.0), tile)
+	_post(root, 1.2, 1.2, 2.2, Vector3(-3.0, 0.0, 0.0), white, 8)
+	_post(root, 1.3, 0.0, 1.2, Vector3(-3.0, 2.2, 0.0), tile, 8)
+	# The bell tower stands a little apart, much taller than the church.
+	_box(root, Vector3(1.5, 6.6, 1.5), Vector3(3.6, 3.3, 1.9), white)
+	_post(root, 0.95, 0.62, 0.9, Vector3(3.6, 6.6, 1.9), dark, 8)
+	_post(root, 0.6, 0.0, 2.4, Vector3(3.6, 7.5, 1.9), dark, 8)
+	_lamp(root, Vector3(3.6, 10.0, 1.9), Color(1.0, 0.9, 0.6), 0.14)
+	# The long flight of steps down to the landing.
+	_box(root, Vector3(1.4, 0.3, 4.2), Vector3(0.4, 0.5, 3.6), _mat(Color(0.7, 0.68, 0.62)), Vector3(0.22, 0.0, 0.0))
+
+
+## A castle on top of a sheer rock: walls, white halls with red roofs, a round tower (Bled Castle).
+func _hill_castle(root: Node3D) -> void:
+	var rock := _mat(Color(0.5, 0.5, 0.48))
+	var wall := _mat(Color(0.82, 0.8, 0.74))
+	var tile := _mat(Color(0.56, 0.24, 0.16))
+	# The rock: steep, wider at the foot.
+	_post(root, 8.6, 6.4, 3.4, Vector3.ZERO, _mat(Color(0.4, 0.41, 0.4)), 9)
+	_post(root, 6.4, 5.4, 3.0, Vector3(0.0, 3.4, 0.0), rock, 9)
+	var top := 6.4
+	# The curtain wall round the edge of the rock.
+	for k in 9:
+		var a := TAU * (k + 0.5) / 9.0
+		_box(root, Vector3(3.6, 1.2, 0.5), Vector3(cos(a) * 4.9, top + 0.6, sin(a) * 4.9), wall, Vector3(0.0, -a + PI * 0.5, 0.0))
+	# The upper hall and the lower hall, each with a red roof.
+	_box(root, Vector3(5.2, 2.4, 2.2), Vector3(-0.6, top + 1.2, -1.6), wall)
+	_roof(root, Vector3(5.4, 1.3, 2.5), Vector3(-0.6, top + 2.4, -1.6), tile)
+	_box(root, Vector3(2.2, 1.8, 3.4), Vector3(2.4, top + 0.9, 1.4), wall)
+	var lower := PrismMesh.new()
+	lower.size = Vector3(2.5, 1.1, 3.6)
+	_part(root, lower, Vector3(2.4, top + 2.35, 1.4), tile)
+	# The round tower with its cone of a roof.
+	_post(root, 1.2, 1.2, 3.6, Vector3(-3.0, top, 1.8), wall, 12)
+	_post(root, 1.45, 0.0, 1.8, Vector3(-3.0, top + 3.6, 1.8), tile, 12)
+	_lamp(root, Vector3(-3.0, top + 5.6, 1.8), Color(1.0, 0.85, 0.5), 0.14)

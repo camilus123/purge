@@ -52,6 +52,23 @@ RECIPES = {
         "growth": {"level": 0.12, "seed": 6},
         "credit": "Map data (c) OpenStreetMap contributors (ODbL): Lake Bohinj and the Sava Bohinjka valley, Slovenia.",
     },
+    # Bloom stage 2: out of the gorge at Bohinjska Bela, over Lake Bled with its island and castle,
+    # Lesce and Radovljica, and on down the Sava. The growth has reached the towns.
+    "bloom2": {
+        "layout": "data/levels/bloom/level_02_map.json",
+        "waypoints": [[46.3350, 14.0630], [46.3480, 14.0680], [46.3634, 14.0800], [46.3642, 14.0905], [46.3680, 14.1060], [46.3600, 14.1580],
+                      [46.3420, 14.1720], [46.3330, 14.1820], [46.3100, 14.2100], [46.2920, 14.2550]],
+        "smooth": 31, "pieces": True,
+        "metres_per_unit": 7.0, "width": 144.0, "length": 3200.0, "y_top": 160.0, "lead_in": 420.0,
+        "river_width": 3.0,
+        "growth": {"level": 0.3, "seed": 7, "towns": 0.6},     # "towns": the share of sites that must be on built-up land
+        # Found by name; "at" (lat, lon) is where to put one that the map does not name that way.
+        "landmarks": [
+            {"kind": "island_church", "name": "Cerkev Marijinega vnebovzetja", "also": ["Cerkev Marijinega Vnebovzetja", "Cerkev Matere Bo\u017eje na jezeru"], "at": [46.36226, 14.09030], "clear": 3},
+            {"kind": "hill_castle", "name": "Blejski grad", "also": ["Grad Bled", "Bled Castle"], "at": [46.36975, 14.10060], "clear": 6},
+        ],
+        "credit": "Map data (c) OpenStreetMap contributors (ODbL): Lake Bled, Radovljica and the Sava valley, Slovenia.",
+    },
     # Stage 5 of Frontier: London from the east, up the Thames. The route is laid out by hand
     # (lat, lon): across the Greenwich Peninsula and the Isle of Dogs, which the river loops round,
     # then along the river itself from Limehouse to Hammersmith.
@@ -240,6 +257,8 @@ def grow_on_map(rc, path_out, ground_img, gap_img, PX):
         x = rng.uniform(-half_w + 6.0, half_w - 6.0)
         y = rng.uniform(y_far + 40.0, rc["y_top"] - 150.0)
         if at(water, x, y) > 0.42:
+            continue
+        if rng.random() < float(spec.get("towns", 0.0)) and at(ground_img[..., 2], x, y) < 0.25:
             continue
         r = rng.uniform(6.0, 10.0) + 60.0 * level * rng.uniform(0.5, 1.2)
         if level < 0.4 and any(math.hypot(x - q[0], y - q[1]) < (r + q[2]) * 1.3 for q in sites):
@@ -453,6 +472,7 @@ def main(recipe_name):
         return [[round(float(p[0]), 2), round(float(p[1]), 2)] for p in out]
 
     roads, rivers, water, built, woods, farms = [], [], [], [], [], []
+    islands = []
     cover = {"meadow": [], "orchard": [], "bare": [], "paved": []}
     lanes_seen = 0
     for el in data["elements"]:
@@ -462,6 +482,12 @@ def main(recipe_name):
             rings = [el["geometry"]]
         elif el["type"] == "relation":
             rings = stitch([m["geometry"] for m in el.get("members", []) if m.get("role") in ("outer", "") and "geometry" in m])
+        if el["type"] == "relation" and tags.get("natural") == "water":
+            # The holes in a lake are its islands.
+            for hole in stitch([m["geometry"] for m in el.get("members", []) if m.get("role") == "inner" and "geometry" in m]):
+                shore = to_strip(hole, 0.5) if len(hole) >= 4 else None
+                if shore is not None and len(shore) >= 3:
+                    islands.append(shore)
         for geom in rings:
             if len(geom) < 2:
                 continue
@@ -523,7 +549,7 @@ def main(recipe_name):
         "_comment": "Made by tools/osm_to_map.py from OpenStreetMap data. " + rc["credit"] + " x runs across the strip, y from y_top (start) down.",
         "width": rc["width"], "length": rc["length"], "y_top": rc["y_top"], "seed": 7,
         "source": rc["credit"],
-        "sea": water, "rivers": rivers, "towns": [], "built": built, "roads": roads,
+        "sea": water, "islands": islands, "rivers": rivers, "towns": [], "built": built, "roads": roads,
         "woods_areas": woods, "farm_areas": farms, "cover": cover,
     }
     PX = int(rc.get("px", 4))            # pixels per unit in the baked images
@@ -665,6 +691,10 @@ def main(recipe_name):
                 found = (box[0], box[1], box[4], box[2], box[3]) if box else (0.0, np.array([1.0, 0.0]), 0.0, 0.0, uv.mean(axis=0))
                 if best is None or found[0] > best[0]:
                     best = found
+            if best is None and "at" in mark:
+                uv, _ = unroll(np.array([metres(mark["at"][0], mark["at"][1])]))
+                best = (0.0, np.array([1.0, 0.0]), 0.0, 0.0, uv[0])
+                print("landmark placed by hand (no such name on the map):", mark["name"])
             if best is None:
                 print("landmark not found on the map:", mark["name"])
                 continue
