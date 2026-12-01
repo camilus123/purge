@@ -65,6 +65,9 @@ var _map_growth: Image
 var _growth_tex: Texture2D
 var _growth_height: float = 3.0
 var _growth_node: Node3D
+# Inside the hive: the floor is raised and carries pods and tendrils of its own (there is no map).
+var _hive: bool = false
+static var _hive_meshes: Dictionary = {}     # kept between plays, by where the stage flies
 const TISSUE: Array[Color] = [Color(0.3, 0.09, 0.32), Color(0.24, 0.07, 0.28), Color(0.36, 0.12, 0.3), Color(0.2, 0.1, 0.26)]
 const BAND := 64.0         # real buildings are grouped into meshes by this much distance along the stage
 const TILE_ROOFS: Array[Color] = [Color(0.62, 0.27, 0.18), Color(0.55, 0.25, 0.17), Color(0.48, 0.26, 0.2), Color(0.42, 0.3, 0.26),
@@ -137,7 +140,8 @@ func setup(config: Dictionary) -> void:
 		_map_growth = growth_map["growth_img"]
 		_growth_tex = growth_map["growth_tex"]
 		_growth_height = 2.5 + 5.0 * float((growth_map["growth"] as Dictionary).get("level", 0.1))
-	var fine := raised or grown
+	_hive = float(_theme_look(config).get("hive", 0.0)) > 0.5 and bool(config.get("detail", true))
+	var fine := raised or grown or _hive
 	if fine:
 		plane.subdivide_width = int(360 / GRID) - 1
 		plane.subdivide_depth = int(420 / GRID) - 1
@@ -151,6 +155,7 @@ func setup(config: Dictionary) -> void:
 	_ground_mat.set_shader_parameter("map_offset", _offset)
 	var look := _theme_look(config)
 	if fine:
+		apply_ground_shape(_ground_mat)
 		_ground_mat.set_shader_parameter("raised_ground", 1.0)
 		_ground_mat.set_shader_parameter("grid_cell", GRID)
 	for key: String in ["ocean", "urban_bias", "cloud_cover", "brightness", "light_tint", "building_tint", "hive", "cloud_color",
@@ -256,7 +261,7 @@ func setup(config: Dictionary) -> void:
 	var hidden := Transform3D(Basis.from_scale(Vector3.ZERO), Vector3.ZERO)
 	if _map_ground != null and _detail and stage_map.has("buildings"):
 		_setup_real_buildings(config, look, stage_map)
-	if _map_growth != null:
+	if _map_growth != null or _hive:
 		_setup_growth(look, stage_map)
 	if (_map_ground != null or raised) and _detail and bool(config.get("trees", true)):
 		_setup_trees(config, look, stage_map)
@@ -271,8 +276,10 @@ func setup(config: Dictionary) -> void:
 func apply_ground_shape(mat: ShaderMaterial) -> void:
 	if _map_ground != null:
 		mat.set_shader_parameter("map_rect", Vector4(_map_rect.position.x, _map_rect.position.y, _map_rect.size.x, _map_rect.size.y))
+	# (Always said one way or the other: the ships' shadow material is kept from stage to stage.)
+	mat.set_shader_parameter("use_growth_map", _map_growth != null)
+	mat.set_shader_parameter("hive_floor", 1.0 if _hive else 0.0)
 	if _map_growth != null:
-		mat.set_shader_parameter("use_growth_map", true)
 		mat.set_shader_parameter("map_growth", _growth_tex)
 		mat.set_shader_parameter("growth_height", _growth_height)
 
@@ -290,14 +297,80 @@ func _growth_at(x: float, y: float) -> Color:
 
 ## How far a growth site pushes the ground up at a map position. Must match growth_rise() in ground_height.gdshaderinc.
 func _growth_rise(x: float, y: float) -> float:
+	if _hive:
+		return _hive_rise(x, y)
 	var inside := (_growth_at(x, y).r - 0.5) * 32.0
 	return _growth_height * (1.0 - exp(-inside / 5.0)) if inside > 0.0 else 0.0
 
 
+## The height of the hive's floor at a ground position. Must match hive_rise() in ground_height.gdshaderinc.
+static func _hive_rise(x: float, y: float) -> float:
+	var rib := 0.5 + 0.5 * sin(y * 0.35 + sin(x * 0.08) * 3.0)
+	rib = rib * rib * rib
+	var wall := smoothstep(22.0, 50.0, absf(x + sin(y * 0.02) * 6.0))
+	var swell := sin(x * 0.045 + 1.3) * sin(y * 0.031 + 0.4) + 0.6 * sin((x - y) * 0.017)
+	return rib * 3.2 + wall * wall * 17.0 + (swell * 0.5 + 0.8) * 2.6 * (1.0 - wall)
+
+
+## Pods and tendrils for the inside of the hive, made up here: clusters of pods on the floor and
+## up the walls, each sending tendrils out, and long cords running the length of the passage.
+func _hive_growth() -> Dictionary:
+	var rng := RandomNumberGenerator.new()
+	rng.seed = 4242
+	var sites := []
+	var tendrils := []
+	var y := _offset.y + 240.0
+	var far := _offset.y - 7000.0
+	while y > far:
+		y -= rng.randf_range(38.0, 80.0)
+		var on_wall := rng.randf() > 0.6
+		var x := (rng.randf_range(36.0, 52.0) * (1.0 if rng.randf() > 0.5 else -1.0)) if on_wall else rng.randf_range(-36.0, 36.0)
+		x -= sin(y * 0.02) * 6.0                         # the passage sways; stay with it
+		var r := rng.randf_range(7.0, 16.0)
+		sites.append([x + _offset.x, y, r])
+		for k in rng.randi_range(4, 7):
+			var a := rng.randf() * TAU
+			var p := Vector2(x + _offset.x + cos(a) * r * 0.5, y + sin(a) * r * 0.5)
+			var w0 := rng.randf_range(0.7, 1.5)
+			var reach := r * rng.randf_range(2.0, 4.5)
+			var line := []
+			var gone := 0.0
+			while gone < reach:
+				line.append_array([p.x, p.y, w0 * (1.0 - gone / reach) * 0.9 + 0.14])
+				a += rng.randfn(0.0, 0.25)
+				p += Vector2(cos(a), sin(a)) * 2.0
+				gone += 2.0
+			tendrils.append(line)
+	# The long cords: they run with the passage, wandering from side to side.
+	for cord in 7:
+		var cy := _offset.y + 240.0
+		var cx := rng.randf_range(-40.0, 40.0)
+		var phase := rng.randf() * TAU
+		var thick := rng.randf_range(0.9, 1.9)
+		var line := []
+		while cy > far:
+			var sway := sin(cy * 0.013 + phase) * 9.0 + sin(cy * 0.047 + phase * 2.0) * 2.5
+			line.append_array([cx + sway - sin(cy * 0.02) * 6.0 + _offset.x, cy, thick * (0.8 + 0.2 * sin(cy * 0.09 + phase))])
+			cy -= 2.5
+			if line.size() > 3 * 320:
+				tendrils.append(line)
+				line = line.slice(line.size() - 3)       # carry on from the same point in a new piece
+		tendrils.append(line)
+	return {"level": 0.9, "sites": sites, "tendrils": tendrils}
+
+
 ## The growth's solid parts: a tube along every tendril and pods on every site.
 func _setup_growth(look: Dictionary, stage_map: Dictionary) -> void:
-	if not stage_map.has("growth_meshes"):
-		stage_map["growth_meshes"] = _growth_meshes(stage_map["growth"])
+	var made: Array
+	if _hive:
+		var key := "%d,%d" % [int(_offset.x), int(_offset.y)]
+		if not _hive_meshes.has(key):
+			_hive_meshes[key] = _growth_meshes(_hive_growth())
+		made = _hive_meshes[key]
+	else:
+		if not stage_map.has("growth_meshes"):
+			stage_map["growth_meshes"] = _growth_meshes(stage_map["growth"])
+		made = stage_map["growth_meshes"]
 	var mat := ShaderMaterial.new()
 	mat.shader = load("res://shaders/growth.gdshader")
 	mat.set_shader_parameter("brightness", float(look.get("brightness", 0.62)))
@@ -310,7 +383,7 @@ func _setup_growth(look: Dictionary, stage_map: Dictionary) -> void:
 	mat.set_shader_parameter("vein_glow", maxf(float(look.get("vein_glow", 1.0)), 1.6))
 	_growth_node = Node3D.new()
 	add_child(_growth_node)
-	for mesh: ArrayMesh in stage_map["growth_meshes"]:
+	for mesh: ArrayMesh in made:
 		var mi := MeshInstance3D.new()
 		mi.mesh = mesh
 		mi.material_override = mat
@@ -339,7 +412,7 @@ func _growth_meshes(growth: Dictionary) -> Array:
 			var out := sqrt(rng.randf()) * r * 1.05
 			var px := x + cos(a) * out
 			var py := y + sin(a) * out
-			if (_growth_at(px, py).r - 0.5) * 32.0 < 1.2 or out < r * 0.24:
+			if (not _hive and (_growth_at(px, py).r - 0.5) * 32.0 < 1.2) or out < r * 0.24:
 				continue
 			var size := (0.55 + rng.randf() * rng.randf() * 2.6) * (0.85 + level * 0.6)
 			var shade := TISSUE[rng.randi() % TISSUE.size()] * (0.75 + rng.randf() * 0.5)
@@ -390,6 +463,11 @@ func _add_tendril(d: Dictionary, t: Array, rng: RandomNumberGenerator) -> void:
 		if k > 0:
 			along += p.distance_to(Vector2(t[(k - 1) * 3], t[(k - 1) * 3 + 1]))
 		var base := GROUND_Y + _growth_rise(p.x, p.y) - 0.04
+		if _hive:
+			# The hive's floor is drawn with a coarser mesh than its ribs are fine, so a cord laid
+			# exactly on the true floor dips under the drawn one. Lay it on the highest point nearby.
+			base = GROUND_Y + 0.25 + maxf(maxf(_hive_rise(p.x - GRID * 0.5, p.y), _hive_rise(p.x + GRID * 0.5, p.y)),
+					maxf(maxf(_hive_rise(p.x, p.y - GRID * 0.5), _hive_rise(p.x, p.y + GRID * 0.5)), _hive_rise(p.x, p.y)))
 		for q in ACROSS:
 			var phi := PI * q / (ACROSS - 1)
 			var cx := cos(phi)

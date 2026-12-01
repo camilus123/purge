@@ -66,6 +66,22 @@ float growth_rise(vec2 p) {
 	return inside > 0.0 ? growth_height * (1.0 - exp(-inside / 5.0)) : 0.0;
 }
 
+// Inside the hive there is no land: the floor is all tissue. It has ribs across the way, slow
+// swells, and walls that stand up along both edges. Made of sines only, so that
+// terrain_background.gd can work out exactly the same height for the things standing on it.
+uniform float hive_floor = 0.0;          // 1 = the hive's floor is raised into these shapes
+
+float hive_rise(vec2 p) {
+	if (hive_floor < 0.5) {
+		return 0.0;
+	}
+	float rib = 0.5 + 0.5 * sin(p.y * 0.35 + sin(p.x * 0.08) * 3.0);
+	rib = rib * rib * rib;                 // narrow ridges with broad hollows between
+	float wall = smoothstep(22.0, 50.0, abs(p.x + sin(p.y * 0.02) * 6.0));
+	float swell = sin(p.x * 0.045 + 1.3) * sin(p.y * 0.031 + 0.4) + 0.6 * sin((p.x - p.y) * 0.017);
+	return rib * 3.2 + wall * wall * 17.0 + (swell * 0.5 + 0.8) * 2.6 * (1.0 - wall);
+}
+
 // ---- the cloud layer between the ground and the ships
 
 // Gradient noise: smoother than vnoise and without its square look. About 0..1.

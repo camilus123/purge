@@ -1,5 +1,15 @@
 # Changelog
 
+## Inside the hive, brought up to the new growth (2026-12-01)
+- Bloom stage 4, "Living Hive", was a flat painted floor. Its floor is now raised: narrow ribs
+  across the way, slow swells, and paler walls of stretched tissue standing up along both edges.
+- It has the blistered, pored, wrinkled skin of the growth outside, lit by its real slopes.
+- Clusters of pods stand on the floor and the walls, each sending out tendrils, and long cords
+  run the length of the passage. They are made for the hive itself, which has no map.
+- The ships' shadows lie over the raised floor.
+- Fixed: the ships' shadows kept the previous stage's ground shape (a map's growth mounds) when
+  the next stage had none.
+
 ## Bloom stage 3 over Kranj (2026-12-01)
 - "Spore Storm" continues down the Sava: Podnart, Kranj with its old town on the rock between
   the Sava and the Kokra, the reservoirs at Trboje and Zbilje, Medvode and on towards Tacen.

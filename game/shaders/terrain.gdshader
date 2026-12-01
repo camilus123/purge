@@ -220,7 +220,7 @@ void vertex() {
 	v_ground = vec2(world.x, world.z - scroll) + map_offset;
 	v_flat = v_ground;
 	if (raised_ground > 0.5) {
-		float rise = (ocean > 0.5 ? island_rise(v_ground) : 0.0) + growth_rise(v_ground);
+		float rise = (ocean > 0.5 ? island_rise(v_ground) : 0.0) + growth_rise(v_ground) + hive_rise(v_ground);
 		VERTEX.y += rise;
 		// Follow the line of sight down to level ground.
 		vec3 eye = CAMERA_POSITION_WORLD;
@@ -766,16 +766,27 @@ void fragment() {
 		// Inside the hive: ribbed tissue running along the flight path, pulsing.
 		float rib = 0.5 + 0.5 * sin(p.y * 0.35 + sin(p.x * 0.08) * 3.0);
 		float pulse = 0.85 + 0.15 * sin(TIME * 2.0 + p.y * 0.05);
-		col = mix(tissue * 0.75, tissue * 1.25, rib) * pulse;
+		float ridge = rib * rib * rib;
+		col = mix(tissue * 0.62, tissue * 1.7, ridge) * pulse;
 		col = mix(col, creep_vein * vein_glow, vein * 0.45);
-		float wall_edge = smoothstep(46.0, 60.0, abs(p.x + sin(p.y * 0.02) * 6.0));
-		col = mix(col, vec3(0.05, 0.01, 0.05), wall_edge * 0.8);
+		float wall_edge = smoothstep(mix(46.0, 24.0, hive_floor), mix(60.0, 50.0, hive_floor), abs(p.x + sin(p.y * 0.02) * 6.0));
+		// The same skin as the growth outside: blisters, pores and wrinkles.
+		vec2 marks = tissue_skin(p, 0.42) * 1.5 + tissue_skin(p + 31.0, 1.05) * 1.2;
+		float wrinkle = 1.0 - abs(gnoise(vec2(p.x * 0.55 + p.y * 0.2, p.y * 0.5 - p.x * 0.15)) * 2.0 - 1.0);
+		col *= 1.0 + clamp(marks.y, -0.6, 0.9) * 0.45;
+		col = mix(col, col * vec3(1.3, 0.9, 1.1), clamp(marks.y, 0.0, 1.0) * 0.35);
+		// Where the floor is really raised, the walls are lit by their slope and need less paint.
+		col = mix(col, vec3(0.05, 0.01, 0.05), wall_edge * mix(0.8, 0.0, hive_floor));
+		// The walls are paler, stretched tissue with the light catching it.
+		float strand = 0.5 + 0.5 * sin(p.y * 1.3 + sin(p.x * 0.3) * 2.0);
+		col = mix(col, (col * vec3(1.9, 1.25, 1.6) + vec3(0.03, 0.0, 0.03)) * (0.75 + 0.5 * strand), wall_edge * hive_floor);
+		ht = hive_rise(p) * 1.6 + mix(rib * 2.0, strand * wall_edge * 1.2, hive_floor) + (marks.x + wrinkle * wrinkle * 0.45) * 1.6 + vein * 0.5;
 	}
 
 	// Relief: the slope of `ht` in ground space, from how it changes across the screen, lit by a
 	// sun in the upper left. Flat ground is unchanged; slopes facing the sun brighten, others darken.
 	float det = dx.x * dy.y - dx.y * dy.x;
-	if (abs(det) > 1e-9 && hive < 0.5) {
+	if (abs(det) > 1e-9) {
 		float hx_ = dFdx(ht);
 		float hy_ = dFdy(ht);
 		vec2 grad = vec2(hx_ * dy.y - hy_ * dx.y, hy_ * dx.x - hx_ * dy.x) / det;
