@@ -1,5 +1,5 @@
 {
-  "_comment": "Hull plating. Heavy and Reactive are mutually exclusive branches.",
+  "_comment": "Hull plating. Heavy and Reactive are two branches; both can be owned and either fitted.",
   "items": [
     {
       "id": "armor.standard.t1",
@@ -34,10 +34,7 @@
         "kinetic": 0.05,
         "explosive": 0.05
       },
-      "speed_mult": 0.95,
-      "excludes": [
-        "armor.reactive.t2"
-      ]
+      "speed_mult": 0.95
     },
     {
       "id": "armor.heavy.t3",
@@ -113,10 +110,7 @@
         "kinetic": 0.2,
         "explosive": 0.25
       },
-      "speed_mult": 1.0,
-      "excludes": [
-        "armor.heavy.t2"
-      ]
+      "speed_mult": 1.0
     },
     {
       "id": "armor.reactive.t3",

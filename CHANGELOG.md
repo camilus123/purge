@@ -1,5 +1,10 @@
 # Changelog
 
+## Both branches of armor and reactor can be owned (2026-12-02)
+- Buying Heavy armor no longer locks out Reactive, and a Steady reactor no longer locks out
+  Surge. As with weapons, shields and specials, you can buy any of them, keep them all and fit
+  the one you want for the next stage. Buying into a second branch does not change what is fitted.
+
 ## Clouds over the growth; acid pools that land (2026-12-02)
 - Fixed: pods, tendrils and real buildings showed through the cloud layer (it is painted on the
   ground and they stand above it). They are now hidden by a cloud over them, as trees already were.
