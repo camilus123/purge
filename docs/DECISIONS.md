@@ -546,3 +546,14 @@ with a 240 cap, tick/frame alignment) before bosses arrive in Milestone 5.
 - Cords are laid on the highest floor point within half a mesh square, because the floor mesh
   (6-unit squares) is coarser than the ribs and a cord on the true floor dipped under the drawn one.
 - Cost at 3440x1440, 8x MSAA, 150%: 450 to 366 fps average.
+
+## 2026-12-02: Bloom 5 over Ljubljana, and its frame rate
+- First build: growth level 0.85 gave 20,194 tendrils and 281 fps average with 1% lows at 253
+  (3440x1440, 8x MSAA, 150%), too close to the owner's 240 cap.
+- Measured by switching parts off: pods and tendrils cost 26 fps, trees 5, the 13,263 buildings
+  nothing measurable. The rest is the ground shader (tissue skin over three quarters of the
+  screen) and the raised-ground mesh.
+- Two trims, both only where the growth level is above 0.7: tendrils branch once instead of
+  twice (5,480 tendrils; the extra generation was hidden in the mass anyway), and
+  `growth.gdshader` leaves out its second, finer layer of skin marks (`fine_skin`). Result 302 fps
+  average, lows 277.

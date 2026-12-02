@@ -381,6 +381,9 @@ func _setup_growth(look: Dictionary, stage_map: Dictionary) -> void:
 		var vc: Array = look["vein_color"]
 		mat.set_shader_parameter("vein", Color(vc[0], vc[1], vc[2]))
 	mat.set_shader_parameter("vein_glow", maxf(float(look.get("vein_glow", 1.0)), 1.6))
+	# Where the growth has nearly everything it fills the screen: its smaller marks are left out there.
+	if not _hive and float((stage_map.get("growth", {}) as Dictionary).get("level", 0.0)) > 0.7:
+		mat.set_shader_parameter("fine_skin", 0.0)
 	_growth_node = Node3D.new()
 	add_child(_growth_node)
 	for mesh: ArrayMesh in made:

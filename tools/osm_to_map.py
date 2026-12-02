@@ -332,7 +332,9 @@ def grow_on_map(rc, path_out, ground_img, gap_img, PX):
             gone += 2.0
             w = w0 * max(1.0 - gone / length, 0.0) * 0.9 + 0.12
             pts.append((x, y, w))
-            if depth < 2 and gone < length * 0.75 and rng.random() < 0.035 * (1.0 + 2.0 * level):
+            # (Where the growth has nearly everything, tendrils branch once, not twice: the land is
+            # already crowded and a second generation only costs frame rate.)
+            if depth < (1 if level > 0.7 else 2) and gone < length * 0.75 and rng.random() < 0.035 * (1.0 + 2.0 * level):
                 creep(x, y, ang + float(rng.choice([-1.0, 1.0])) * rng.uniform(0.5, 1.1), (length - gone) * rng.uniform(0.4, 0.7), w * 0.7, depth + 1)
         if len(pts) >= 3:
             tendrils.append(pts)
