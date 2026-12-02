@@ -14,26 +14,32 @@ uniform float lit_fraction = 0.0;                                   // share of 
 uniform vec3 window_light : source_color = vec3(1.0, 0.8, 0.5);
 uniform float window_glow = 1.7;
 
+// The cloud layer is painted on the ground; anything standing under a cloud is hidden by it too.
+uniform float cloud_cover = 0.0;
+uniform vec3 cloud_color : source_color = vec3(0.95, 0.96, 0.98);
+uniform float scroll = 0.0;
+uniform vec2 map_offset = vec2(0.0);
+uniform float ground_level = -34.0;
+
 varying vec3 v_nrm;
+varying float v_cloud;
 varying vec3 v_at;
 
-float hash(vec2 p) {
-	vec3 p3 = fract(vec3(p.xyx) * 0.1031);
-	p3 += dot(p3, p3.yzx + 33.33);
-	return fract((p3.x + p3.y) * p3.z);
-}
-
-float vnoise(vec2 p) {
-	vec2 i = floor(p);
-	vec2 f = fract(p);
-	f = f * f * (3.0 - 2.0 * f);
-	return mix(mix(hash(i), hash(i + vec2(1.0, 0.0)), f.x),
-			mix(hash(i + vec2(0.0, 1.0)), hash(i + vec2(1.0, 1.0)), f.x), f.y);
-}
+#include "ground_height.gdshaderinc"
 
 void vertex() {
 	v_nrm = NORMAL;
 	v_at = VERTEX;
+	v_cloud = 0.0;
+	if (cloud_cover > 0.0) {
+		// Worked out at the corners, not for every pixel: clouds are soft.
+		vec3 world = (MODEL_MATRIX * vec4(VERTEX, 1.0)).xyz;
+		vec3 eye = CAMERA_POSITION_WORLD;
+		float k = (eye.y - ground_level) / max(eye.y - world.y, 1.0);
+		vec2 level = eye.xz + (world.xz - eye.xz) * k;
+		vec2 cq = (vec2(level.x, level.y - scroll) + map_offset + vec2(0.0, -scroll * 0.9)) * 0.017 + vec2(TIME * 0.01, 0.0);
+		v_cloud = cloud_density(cq, cloud_cover);
+	}
 }
 
 void fragment() {
@@ -72,5 +78,6 @@ void fragment() {
 		float on = step(1.0 - lit_fraction, hash(floor(vec2(UV.x / 0.52, UV.y / 0.46)) + seed));
 		lamp = window_light * window_glow * window * on;
 	}
-	ALBEDO = col * light_tint * brightness + lamp;
+	col = mix(col, cloud_color * 0.95, v_cloud * 0.88);
+	ALBEDO = col * light_tint * brightness + lamp * (1.0 - v_cloud * 0.88);
 }
