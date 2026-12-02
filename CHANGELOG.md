@@ -1,5 +1,14 @@
 # Changelog
 
+## Bloom's last stage over Ljubljana (2026-12-02)
+- "Heart of the Swarm" ends the Sava: Medvode, Tacen, Sentvid and Siska into Ljubljana, round
+  the castle hill on the Ljubljanica's bend, and out east to where the river meets the Sava.
+  31 km, 13,263 real buildings. The Root Mind arrives over the centre.
+- The world is lost: 97 growth sites have merged into one mass over 76% of the land, with 5,480
+  tendrils through the streets. Ljubljana Castle and the cathedral's dome are landmarks.
+- To keep the frame rate, tendrils branch once instead of twice where the growth has nearly
+  everything, and its smaller skin marks are left out on this stage.
+
 ## Inside the hive, brought up to the new growth (2026-12-01)
 - Bloom stage 4, "Living Hive", was a flat painted floor. Its floor is now raised: narrow ribs
   across the way, slow swells, and paler walls of stretched tissue standing up along both edges.

@@ -9,6 +9,7 @@ render_mode unshaded, cull_disabled, shadows_disabled;
 
 uniform vec3 vein : source_color = vec3(0.3, 0.6, 0.1);
 uniform float vein_glow = 1.0;
+uniform float fine_skin = 1.0;            // 0 leaves out the smaller marks (where the growth fills the screen, to save time)
 uniform float brightness = 0.62;
 uniform vec3 light_tint : source_color = vec3(1.0);
 
@@ -88,7 +89,10 @@ void fragment() {
 	vec3 sun = normalize(vec3(-0.5, 0.72, -0.48));
 	vec3 smooth_n = normalize(v_nrm);
 	// Blisters and pores at two sizes, and fine wrinkles, tilt the surface.
-	vec4 marks = skin(v_at, 0.55) + skin(v_at + 7.0, 1.3) * vec4(vec3(0.7), 0.6);
+	vec4 marks = skin(v_at, fine_skin > 0.5 ? 0.55 : 0.7);
+	if (fine_skin > 0.5) {
+		marks += skin(v_at + 7.0, 1.3) * vec4(vec3(0.7), 0.6);
+	}
 	float e = 0.03;
 	float crease = vnoise(v_at.xz * 9.0 + v_at.y * 6.0);
 	vec3 fold = vec3(vnoise((v_at.xz + vec2(e, 0.0)) * 9.0 + v_at.y * 6.0), vnoise(v_at.xz * 9.0 + (v_at.y + e) * 6.0),

@@ -15,8 +15,9 @@
     "corruption": 0.95,
     "map_offset": [
       0,
-      22400
-    ]
+      0
+    ],
+    "map": "level_05_map"
   },
   "music": "music.stage.bloom",
   "boss_par_time": 140,
