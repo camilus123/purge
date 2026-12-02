@@ -155,8 +155,8 @@ with a 240 cap, tick/frame alignment) before bosses arrive in Milestone 5.
   Coil Rail (charged instant line), Chain Gun, Flak Cannon (explosive splash), 5 tiers each.
   Specials: Seeker Pod, Hornet Swarm, Breaker Torpedo, Cluster Bomb, Shockwave Bomb, Mine Layer
   (3 tiers each). Reactors: Fission Cell I-II, then Steady (Lattice) or Surge (Surge Bank) for tiers
-  3-5. Armor: Standard, then Heavy or Reactive for tiers 2-5. Steady/Surge and Heavy/Reactive are
-  mutually exclusive (`excludes`, which works in both directions).
+  3-5. Armor: Standard, then Heavy or Reactive for tiers 2-5. Steady/Surge and Heavy/Reactive were
+  mutually exclusive (`excludes`, which works in both directions) until 2026-12-02; see below.
 - **Start of a run:** 3,000 credits (x difficulty), owning Fission Cell I, Standard Plating and Pulse
   Laser I. No shield, no second weapon and no special: the first shop visit is a real choice.
 - **Ammo counts uses.** A Seeker Pod use fires a volley of 3-5 missiles; buying a special fills it.
@@ -575,3 +575,13 @@ with a 240 cap, tick/frame alignment) before bosses arrive in Milestone 5.
   square 1.4 times larger; the pool itself, and what hurts, stay the same size.
 - Pools still land wherever they are thrown, clean grass included. Tying them to the map's growth
   would mean the simulation reading the map, which it does not do.
+
+## 2026-12-02: Armor and reactor branches are no longer exclusive (owner request)
+- The owner pointed out that weapons, shields and specials could all be bought and then chosen
+  between, but armor and reactors forced a one-way choice of branch. The `excludes` entries were
+  removed from `armor.json` and `reactors.json`; nothing else was needed, since the shop already
+  lets any number of items be owned and one per slot fitted.
+- The `excludes` rule stays in the shop code and the schema for mods, with a test of its own.
+- Effect on the economy: a branch is no longer a commitment, only a cost. Not re-balanced.
+- Hull damage carries over when armor is swapped: the new plating starts with the same number
+  of points missing.

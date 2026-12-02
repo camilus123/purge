@@ -551,7 +551,18 @@ func test_shop_rules() -> void:
 	ShopRules.buy(run, items, "reactor.core.t2")
 	ShopRules.buy(run, items, "reactor.steady.t3")
 	check("upgrade in the same branch replaces the equipped tier", 1.0 if run.equipped["reactor"] == "reactor.steady.t3" else 0.0, 1.0)
-	check("the other branch is excluded", 1.0 if ShopRules.state(run, items, "reactor.surge.t3") == ShopRules.EXCLUDED else 0.0, 1.0)
+	# Both branches of the reactor (and of the armor) can be owned; one of them is fitted.
+	check("the other branch can be bought as well", 1.0 if ShopRules.buy(run, items, "reactor.surge.t3") else 0.0, 1.0)
+	check("buying it does not change what is fitted", 1.0 if run.equipped["reactor"] == "reactor.steady.t3" else 0.0, 1.0)
+	check("and it can be fitted instead", 1.0 if ShopRules.equip(run, items, "reactor.surge.t3") and run.equipped["reactor"] == "reactor.surge.t3" else 0.0, 1.0)
+	ShopRules.equip(run, items, "reactor.steady.t3")
+	ShopRules.buy(run, items, "armor.heavy.t2")
+	check("heavy and reactive armor can both be owned", 1.0 if ShopRules.buy(run, items, "armor.reactive.t2") else 0.0, 1.0)
+	# The rule itself is still there for mods: an item may name others it cannot be owned with.
+	var either := {"a": {"category": "armor", "cost": 0, "excludes": ["b"]}, "b": {"category": "armor", "cost": 0}}
+	var chooser := RunState.new()
+	ShopRules.buy(chooser, either, "a")
+	check("an item that excludes another still locks it out", 1.0 if ShopRules.state(chooser, either, "b") == ShopRules.EXCLUDED else 0.0, 1.0)
 	check("cannot sell a prerequisite of something owned", 0.0 if ShopRules.can_sell(run, items, "reactor.core.t2")[0] else 1.0, 1.0)
 	check("cannot sell the equipped reactor", 0.0 if ShopRules.can_sell(run, items, "reactor.steady.t3")[0] else 1.0, 1.0)
 	check("cannot unequip the armor", 0.0 if ShopRules.unequip(run, "armor") else 1.0, 1.0)

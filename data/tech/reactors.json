@@ -1,5 +1,5 @@
 {
-  "_comment": "Reactors. Steady and Surge are mutually exclusive branches after Fission Cell II.",
+  "_comment": "Reactors. Steady and Surge are two branches after Fission Cell II; both can be owned and either fitted.",
   "items": [
     {
       "id": "reactor.core.t1",
@@ -35,9 +35,6 @@
       "tier": 3,
       "requires": [
         "reactor.core.t2"
-      ],
-      "excludes": [
-        "reactor.surge.t3"
       ],
       "cost": 2800,
       "output": 165,
@@ -80,9 +77,6 @@
       "tier": 3,
       "requires": [
         "reactor.core.t2"
-      ],
-      "excludes": [
-        "reactor.steady.t3"
       ],
       "cost": 2800,
       "output": 140,
