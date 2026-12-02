@@ -65,6 +65,7 @@ var _map_growth: Image
 var _growth_tex: Texture2D
 var _growth_height: float = 3.0
 var _growth_node: Node3D
+var _under_clouds: Array[ShaderMaterial] = []     # materials of things the cloud layer must hide: they follow the scroll
 # Inside the hive: the floor is raised and carries pods and tendrils of its own (there is no map).
 var _hive: bool = false
 static var _hive_meshes: Dictionary = {}     # kept between plays, by where the stage flies
@@ -271,6 +272,17 @@ func setup(config: Dictionary) -> void:
 		_mm.set_instance_transform(i, hidden)
 
 
+## Things standing on the ground are hidden by the cloud layer painted over it.
+func _put_under_clouds(mat: ShaderMaterial, look: Dictionary) -> void:
+	mat.set_shader_parameter("cloud_cover", float(look.get("cloud_cover", 0.0)))
+	if look.has("cloud_color"):
+		var cc: Array = look["cloud_color"]
+		mat.set_shader_parameter("cloud_color", Color(cc[0], cc[1], cc[2]))
+	mat.set_shader_parameter("map_offset", _offset)
+	mat.set_shader_parameter("ground_level", GROUND_Y)
+	_under_clouds.append(mat)
+
+
 ## Tells a material about the shape of this stage's ground (the map's place and the growth's
 ## mounds), for anything that must stand on it or lie over it.
 func apply_ground_shape(mat: ShaderMaterial) -> void:
@@ -381,6 +393,7 @@ func _setup_growth(look: Dictionary, stage_map: Dictionary) -> void:
 		var vc: Array = look["vein_color"]
 		mat.set_shader_parameter("vein", Color(vc[0], vc[1], vc[2]))
 	mat.set_shader_parameter("vein_glow", maxf(float(look.get("vein_glow", 1.0)), 1.6))
+	_put_under_clouds(mat, look)
 	# Where the growth has nearly everything it fills the screen: its smaller marks are left out there.
 	if not _hive and float((stage_map.get("growth", {}) as Dictionary).get("level", 0.0)) > 0.7:
 		mat.set_shader_parameter("fine_skin", 0.0)
@@ -533,6 +546,7 @@ func _setup_real_buildings(config: Dictionary, look: Dictionary, stage_map: Dict
 		stage_map["building_meshes"] = _real_building_meshes(stage_map["buildings"])
 	var mat := ShaderMaterial.new()
 	mat.shader = load("res://shaders/real_building.gdshader")
+	_put_under_clouds(mat, look)
 	mat.set_shader_parameter("lit_fraction", float(look.get("window_lit", 0.0)) if look.has("street_light") else 0.0)
 	if look.has("window_color"):
 		var wc: Array = look["window_color"]
@@ -965,6 +979,8 @@ func update(scroll: float) -> void:
 		for j in range(first, _first_row):
 			_build_row(j)
 	_first_row = first
+	for mat in _under_clouds:
+		mat.set_shader_parameter("scroll", ground_scroll)
 	if _growth_node != null:
 		_growth_node.position = Vector3(-_offset.x, 0.0, ground_scroll - _offset.y)
 	if _real_node != null:

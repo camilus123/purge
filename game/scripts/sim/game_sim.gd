@@ -146,6 +146,11 @@ var _d_fire_rate: float = 1.0
 var _auras: PackedFloat32Array          # x, y, radius squared, damage multiplier, slot, attack rate multiplier per aura
 var _pending_spawns: Array = []         # [EnemyType, x, y, count]: released after the step (burst pods)
 const POOL_TICK := 0.25                 # seconds between damage ticks of a lingering hazard
+# A pool that has landed lies on the ground and is carried down the screen with it. The ground is
+# further from the camera than the ships, so it crosses the screen at this share of its own speed
+# (the camera's height over the ships divided by its height over the ground; see world_view.gd).
+const GROUND_PARALLAX := 0.864
+var _ground_rate: float = 2.16           # how fast the ground crosses the playfield, as a multiple of the scroll speed
 var _pickup_radius: float = 3.5
 var _magnet_radius: float = 13.0
 
@@ -233,6 +238,7 @@ func set_power_step(step: float) -> void:
 func _load_level(level: Dictionary) -> void:
 	level_name = level.get("name", "")
 	exit_style = level.get("exit", "")
+	_ground_rate = float((level.get("background", {}) as Dictionary).get("ground_speed_scale", 2.5)) * GROUND_PARALLAX
 	music = level.get("music", "")
 	boss_par_time = level.get("boss_par_time", 0.0)
 	_base_scroll_speed = level.get("scroll_speed", 12.0)
@@ -1173,9 +1179,11 @@ func _enemy_fire(e: Enemy, a: AttackPattern, k: int) -> void:
 			ebul.has_extra[bi] = 2
 			ebul.turn[bi] = a.homing
 		if bi >= 0 and a.persist:
-			# A lingering hazard: `fuse` counts down to its next damage tick.
+			# A lingering hazard: `fuse` counts down to its next damage tick. It is lobbed at where the
+			# ship is now and lands there; `turn` is the time it has left in the air.
 			ebul.has_extra[bi] = 1
 			ebul.fuse[bi] = 0.0
+			ebul.turn[bi] = clampf(Vector2(player.x - e.x, player.y - e.y).length() / maxf(spd, 1.0), 0.45, 2.6)
 
 
 ## Pods that burst: their brood appears where the pod died, scattering outwards.
@@ -1507,6 +1515,14 @@ func _step_enemy_bullets(dt: float) -> void:
 					dead = true
 			elif b.has_extra[i] != 0:
 				# Lingering hazard (acid pool): hurts every POOL_TICK while the ship is inside, and stays.
+				if b.turn[i] > 0.0:
+					b.turn[i] -= dt
+					if b.turn[i] <= 0.0:
+						b.turn[i] = -1.0            # landed
+				if b.turn[i] < 0.0:
+					# On the ground: it goes where the ground goes.
+					bvx[i] = 0.0
+					bvy[i] = scroll_speed * _ground_rate
 				b.fuse[i] -= dt
 				if b.fuse[i] <= 0.0 and ddx * ddx + ddy * ddy <= rr * rr:
 					b.fuse[i] = POOL_TICK

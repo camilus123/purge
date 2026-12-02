@@ -1,5 +1,13 @@
 # Changelog
 
+## Clouds over the growth; acid pools that land (2026-12-02)
+- Fixed: pods, tendrils and real buildings showed through the cloud layer (it is painted on the
+  ground and they stand above it). They are now hidden by a cloud over them, as trees already were.
+- Acid pools (and Pyre's fire) behave as their description says. They were blobs that flew on
+  across the screen and off it. Now a pool is lobbed at where the ship is, lands there, lies on
+  the ground and is carried down the screen with it. Where it lies it eats a scar of dark tissue
+  into the ground round it, so it belongs to the growth. Its size and damage are unchanged.
+
 ## Bloom's last stage over Ljubljana (2026-12-02)
 - "Heart of the Swarm" ends the Sava: Medvode, Tacen, Sentvid and Siska into Ljubljana, round
   the castle hill on the Ljubljanica's bend, and out east to where the river meets the Sava.

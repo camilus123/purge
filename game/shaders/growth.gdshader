@@ -13,22 +13,18 @@ uniform float fine_skin = 1.0;            // 0 leaves out the smaller marks (whe
 uniform float brightness = 0.62;
 uniform vec3 light_tint : source_color = vec3(1.0);
 
+// The cloud layer is painted on the ground; anything standing under a cloud is hidden by it too.
+uniform float cloud_cover = 0.0;
+uniform vec3 cloud_color : source_color = vec3(0.95, 0.96, 0.98);
+uniform float scroll = 0.0;
+uniform vec2 map_offset = vec2(0.0);
+uniform float ground_level = -34.0;
+
 varying vec3 v_nrm;
+varying float v_cloud;
 varying vec3 v_at;
 
-float hash(vec2 p) {
-	vec3 p3 = fract(vec3(p.xyx) * 0.1031);
-	p3 += dot(p3, p3.yzx + 33.33);
-	return fract((p3.x + p3.y) * p3.z);
-}
-
-float vnoise(vec2 p) {
-	vec2 i = floor(p);
-	vec2 f = fract(p);
-	f = f * f * (3.0 - 2.0 * f);
-	return mix(mix(hash(i), hash(i + vec2(1.0, 0.0)), f.x),
-			mix(hash(i + vec2(0.0, 1.0)), hash(i + vec2(1.0, 1.0)), f.x), f.y);
-}
+#include "ground_height.gdshaderinc"
 
 float hash3(vec3 p) {
 	p = fract(p * 0.3183099 + 0.1);
@@ -83,6 +79,16 @@ vec4 skin(vec3 p, float cells) {
 void vertex() {
 	v_nrm = NORMAL;
 	v_at = VERTEX;
+	v_cloud = 0.0;
+	if (cloud_cover > 0.0) {
+		// Worked out at the corners, not for every pixel: clouds are soft.
+		vec3 world = (MODEL_MATRIX * vec4(VERTEX, 1.0)).xyz;
+		vec3 eye = CAMERA_POSITION_WORLD;
+		float k = (eye.y - ground_level) / max(eye.y - world.y, 1.0);
+		vec2 level = eye.xz + (world.xz - eye.xz) * k;
+		vec2 cq = (vec2(level.x, level.y - scroll) + map_offset + vec2(0.0, -scroll * 0.9)) * 0.017 + vec2(TIME * 0.01, 0.0);
+		v_cloud = cloud_density(cq, cloud_cover);
+	}
 }
 
 void fragment() {
@@ -116,5 +122,6 @@ void fragment() {
 	float pulse = 0.5 + 0.5 * sin(UV.x * 0.55 - TIME * 2.4 + COLOR.a * 6.0);
 	// A thin bright vein along the very top of a tendril; the crown of a glowing pod.
 	float glow = COLOR.a * smoothstep(0.9, 1.0, UV.y) * (0.25 + 0.75 * pulse);
-	ALBEDO = col * light_tint * brightness + vein * vein_glow * glow * 0.9;
+	col = mix(col, cloud_color * 0.95, v_cloud * 0.88);
+	ALBEDO = col * light_tint * brightness + vein * vein_glow * glow * 0.9 * (1.0 - v_cloud * 0.88);
 }

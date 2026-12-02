@@ -797,6 +797,20 @@ func test_bloom_abilities() -> void:
 	thrower.y = p.y - 6.0
 	sim4._enemy_fire(thrower, sim4._attack_patterns["atk.bloom.pool"], 0)
 	check("an acid pool is one lingering bullet", float(sim4.ebul.count), 1.0)
+	# It is lobbed at the ship and lands: from then on it only moves with the ground.
+	var pool_sim := _make_bloom_sim()
+	pool_sim.invincible = true
+	var lobber := pool_sim.spawn_enemy(pool_sim._enemy_types["enemy.bloom.thrower"], 20.0)
+	lobber.y = -40.0
+	pool_sim.player.x = -10.0
+	pool_sim.player.y = 20.0
+	pool_sim._enemy_fire(lobber, pool_sim._attack_patterns["atk.bloom.pool"], 0)
+	check("a lobbed pool starts out flying towards the ship", 1.0 if pool_sim.ebul.vx[0] < -1.0 else 0.0, 1.0)
+	pool_sim.ebul.life[0] = 60.0
+	for k in 624:                                    # 2.6 s: it lands after about 2.2
+		pool_sim.step(1.0 / 240.0)
+	check("once landed it no longer moves sideways", pool_sim.ebul.vx[0], 0.0)
+	check("and is carried down the screen with the ground", pool_sim.ebul.vy[0], pool_sim.scroll_speed * pool_sim._ground_rate, 0.01)
 	sim4._free_enemy(thrower)
 	sim4.ebul.vx[0] = 0.0
 	sim4.ebul.vy[0] = 0.0

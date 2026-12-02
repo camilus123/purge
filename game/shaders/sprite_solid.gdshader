@@ -13,6 +13,8 @@ varying float v_core;
 varying float v_mode;
 varying float v_seed;
 varying vec2 v_world;
+varying float v_landed;
+varying float v_grow;
 
 float hash(vec2 p) {
 	vec3 p3 = fract(vec3(p.xyx) * 0.1031);
@@ -35,7 +37,11 @@ void vertex() {
 	float sp = length(vel);
 	vec2 d = sp > 0.001 ? vel / sp : vec2(0.0, -1.0);
 	vec2 perp = vec2(d.y, -d.x);
-	vec2 w = perp * (VERTEX.x * sh.x) + d * (VERTEX.z * sh.y) - vel * lag;
+	// A landed pool (it moves straight down the screen with the ground) is drawn on a larger
+	// square, to make room for the scar round it.
+	v_landed = (sh.w > 3.5 && abs(vel.x) < 0.001 && vel.y > 0.0) ? 1.0 : 0.0;
+	v_grow = 1.0 + 0.4 * v_landed;
+	vec2 w = (perp * (VERTEX.x * sh.x) + d * (VERTEX.z * sh.y)) * v_grow - vel * lag;
 	VERTEX = vec3(w.x, 0.0, w.y);
 	v_col = colors[k].rgb;
 	v_alpha = colors[k].a;
@@ -48,7 +54,7 @@ void vertex() {
 }
 
 void fragment() {
-	vec2 p = UV * 2.0 - 1.0;
+	vec2 p = (UV * 2.0 - 1.0) * v_grow;
 	float d = length(p);
 	if (v_mode > 3.5) {
 		// A pool on the ground (acid, fire): a churning surface with a ragged, clearly marked edge.
@@ -61,8 +67,19 @@ void fragment() {
 		vec3 c = v_col * (0.45 + 1.1 * churn) + vec3(1.0) * bubbles * 0.35;
 		float band = smoothstep(edge - 0.12, edge - 0.03, d);
 		c = mix(c, v_col * 1.7 + vec3(0.08), band);              // bright lip
+		float alpha = smoothstep(edge, edge - 0.03, d) * mix(v_alpha * (0.75 + 0.5 * churn), 0.95, band);
+		if (v_landed > 0.5) {
+			// Lying on the ground it has eaten into it: a ragged apron of dark, blistered tissue
+			// spreads a little way out from the pool, so it belongs to the land it sits on.
+			float reach = 1.18 + 0.12 * sin(ang * 3.0 + v_world.x * 0.3) + 0.08 * sin(ang * 7.0 - v_world.y * 0.4);
+			float blister = smoothstep(0.62, 0.8, vnoise(v_world * 1.9)) * 0.5;
+			vec3 scar = mix(vec3(0.13, 0.025, 0.15), v_col * 0.12, 0.25) * (0.45 + 0.6 * vnoise(v_world * 0.9) + blister);
+			float outside = smoothstep(edge - 0.03, edge, d);
+			c = mix(c, scar, outside);
+			alpha = max(alpha, outside * smoothstep(reach, reach - 0.1, d) * 0.92);
+		}
 		ALBEDO = c;
-		ALPHA = smoothstep(edge, edge - 0.03, d) * mix(v_alpha * (0.75 + 0.5 * churn), 0.95, band);
+		ALPHA = alpha;
 	} else {
 	float core = smoothstep(v_core, v_core * 0.4, d);
 	float rim = smoothstep(0.66, 0.8, d);

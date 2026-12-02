@@ -557,3 +557,21 @@ with a 240 cap, tick/frame alignment) before bosses arrive in Milestone 5.
   twice (5,480 tendrils; the extra generation was hidden in the mass anyway), and
   `growth.gdshader` leaves out its second, finer layer of skin marks (`fine_skin`). Result 302 fps
   average, lows 277.
+
+## 2026-12-02: Pools land (owner: "fix the pools")
+- I had told the owner that pools were not tied to where the growth is. Looking at the code, the
+  larger problem was that a "pool" never landed at all: it was a slow persistent bullet that flew
+  straight on for its seven seconds.
+- Now: flight time = distance to the ship when fired / its speed (0.45 to 2.6 s), kept in the
+  bullet's `turn` field. After that its velocity is (0, scroll speed * ground rate), set every
+  step so it follows changes of scroll speed. Ground rate = the level's `ground_speed_scale` *
+  0.864, the share of its own speed at which the ground (34 units below the ships) crosses the
+  playfield under a camera 217 units up. The camera's 10 degree tilt is ignored, so a landed pool
+  slides against the ground by a few units over its life.
+- This is a change of play, not only of looks: a pool no longer sweeps across the field; it
+  denies the place it was thrown at for the two seconds or so the ground takes to carry it off.
+  Bloom throwers, the Brood Mother and the Root Mind use it, and Pyre's fire. Not re-balanced.
+- The view tells a landed pool by its velocity (straight down the screen) and draws the scar on a
+  square 1.4 times larger; the pool itself, and what hurts, stay the same size.
+- Pools still land wherever they are thrown, clean grass included. Tying them to the map's growth
+  would mean the simulation reading the map, which it does not do.
