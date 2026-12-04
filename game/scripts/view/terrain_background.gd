@@ -65,6 +65,7 @@ var _map_growth: Image
 var _growth_tex: Texture2D
 var _growth_height: float = 3.0
 var _growth_node: Node3D
+var _fire: bool = false            # the map's placed "growth" is rifts, lava and fire
 var _under_clouds: Array[ShaderMaterial] = []     # materials of things the cloud layer must hide: they follow the scroll
 # Inside the hive: the floor is raised and carries pods and tendrils of its own (there is no map).
 var _hive: bool = false
@@ -141,8 +142,11 @@ func setup(config: Dictionary) -> void:
 		_map_growth = growth_map["growth_img"]
 		_growth_tex = growth_map["growth_tex"]
 		_growth_height = 2.5 + 5.0 * float((growth_map["growth"] as Dictionary).get("level", 0.1))
+		_fire = String((growth_map["growth"] as Dictionary).get("kind", "growth")) == "fire"
+		if _fire:
+			_growth_height = 0.0               # lava lies in the ground; it does not mound up
 	_hive = float(_theme_look(config).get("hive", 0.0)) > 0.5 and bool(config.get("detail", true))
-	var fine := raised or grown or _hive
+	var fine := raised or (grown and not _fire) or _hive
 	if fine:
 		plane.subdivide_width = int(360 / GRID) - 1
 		plane.subdivide_depth = int(420 / GRID) - 1
@@ -158,6 +162,9 @@ func setup(config: Dictionary) -> void:
 	if fine:
 		apply_ground_shape(_ground_mat)
 		_ground_mat.set_shader_parameter("raised_ground", 1.0)
+	if _fire:
+		_ground_mat.set_shader_parameter("growth_fire", 1.0)
+		_ground_mat.set_shader_parameter("lava_rivers", 1.0 if _theme_look(config).has("water_color") else 0.0)
 		_ground_mat.set_shader_parameter("grid_cell", GRID)
 	for key: String in ["ocean", "urban_bias", "cloud_cover", "brightness", "light_tint", "building_tint", "hive", "cloud_color",
 			"scorched", "vein_glow", "corruption_color", "vein_color", "water_color", "tissue_tint",
@@ -373,6 +380,9 @@ func _hive_growth() -> Dictionary:
 
 ## The growth's solid parts: a tube along every tendril and pods on every site.
 func _setup_growth(look: Dictionary, stage_map: Dictionary) -> void:
+	if _fire:
+		_setup_flames(stage_map)
+		return
 	var made: Array
 	if _hive:
 		var key := "%d,%d" % [int(_offset.x), int(_offset.y)]
@@ -405,6 +415,120 @@ func _setup_growth(look: Dictionary, stage_map: Dictionary) -> void:
 		mi.material_override = mat
 		mi.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
 		_growth_node.add_child(mi)
+
+
+## Fire along the rifts and the lava flows of a burning world: flames standing at their edges.
+func _setup_flames(stage_map: Dictionary) -> void:
+	if not stage_map.has("flame_meshes"):
+		stage_map["flame_meshes"] = _flame_meshes(stage_map["growth"])
+	var mat := ShaderMaterial.new()
+	mat.shader = load("res://shaders/flame.gdshader")
+	_growth_node = Node3D.new()
+	add_child(_growth_node)
+	for mesh: ArrayMesh in stage_map["flame_meshes"]:
+		var mi := MeshInstance3D.new()
+		mi.mesh = mesh
+		mi.material_override = mat
+		mi.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+		_growth_node.add_child(mi)
+
+
+func _flame_meshes(growth: Dictionary) -> Array:
+	var bands := {}
+	var rng := RandomNumberGenerator.new()
+	rng.seed = 613
+	# Round each rift: try places near it and keep those just outside the lava, on its rim.
+	for site: Array in growth.get("sites", []):
+		var x := float(site[0])
+		var y := float(site[1])
+		var r := float(site[2])
+		for k in clampi(int(r * 5.0), 12, 260):
+			var px := x + rng.randf_range(-1.5, 1.5) * r
+			var py := y + rng.randf_range(-1.5, 1.5) * r
+			var inside := (_growth_at(px, py).r - 0.5) * 32.0
+			if inside > -0.2 or inside < -2.2:
+				continue
+			_add_flame(_flame_band(bands, py), Vector3(px, GROUND_Y, py), rng.randf_range(0.8, 1.8), rng.randf_range(2.2, 5.0), rng.randf())
+	# Along each flow, on one bank or the other, here and there.
+	for t: Array in growth.get("tendrils", []):
+		var count := t.size() / 3
+		for k in range(1, count - 1):
+			if rng.randf() > 0.1:
+				continue
+			var p := Vector2(t[k * 3], t[k * 3 + 1])
+			var q := Vector2(t[(k + 1) * 3], t[(k + 1) * 3 + 1])
+			var side := (q - p).normalized().orthogonal() * (float(t[k * 3 + 2]) + 0.5) * (1.0 if rng.randf() > 0.5 else -1.0)
+			_add_flame(_flame_band(bands, p.y), Vector3(p.x + side.x, GROUND_Y, p.y + side.y), rng.randf_range(0.55, 1.2), rng.randf_range(1.5, 3.4), rng.randf())
+	var out := []
+	for band: int in bands:
+		var d: Dictionary = bands[band]
+		if (d["i"] as PackedInt32Array).is_empty():
+			continue
+		var arrays := []
+		arrays.resize(Mesh.ARRAY_MAX)
+		arrays[Mesh.ARRAY_VERTEX] = d["v"]
+		arrays[Mesh.ARRAY_COLOR] = d["c"]
+		arrays[Mesh.ARRAY_TEX_UV] = d["uv"]
+		arrays[Mesh.ARRAY_INDEX] = d["i"]
+		var mesh := ArrayMesh.new()
+		mesh.add_surface_from_arrays(Mesh.PRIMITIVE_TRIANGLES, arrays)
+		out.append(mesh)
+	return out
+
+
+func _flame_band(bands: Dictionary, y: float) -> Dictionary:
+	var band := floori(y / BAND)
+	if not bands.has(band):
+		bands[band] = {"v": PackedVector3Array(), "c": PackedColorArray(), "uv": PackedVector2Array(), "i": PackedInt32Array()}
+	return bands[band]
+
+
+## One flame: a teardrop standing on `at`, widest low down and drawn out to a point.
+func _add_flame(d: Dictionary, at: Vector3, radius: float, height: float, seed: float) -> void:
+	const AROUND := 9
+	const LEVELS: Array[float] = [0.0, 0.22, 0.5, 0.78]
+	const WIDTH: Array[float] = [0.55, 1.0, 0.72, 0.36]
+	var v: PackedVector3Array = d["v"]
+	var col: PackedColorArray = d["c"]
+	var uv: PackedVector2Array = d["uv"]
+	var idx: PackedInt32Array = d["i"]
+	var first := v.size()
+	var c := Color(radius, 0.0, 0.0, seed)             # red: how far it sways; alpha: its own timing
+	for level in LEVELS.size():
+		for q in AROUND:
+			var a := TAU * (q + 0.5 * (level % 2)) / AROUND
+			v.append(at + Vector3(cos(a) * radius * WIDTH[level], height * LEVELS[level], sin(a) * radius * WIDTH[level]))
+			col.append(c)
+			uv.append(Vector2(0.0, LEVELS[level]))
+	v.append(at + Vector3(0.0, height, 0.0))
+	col.append(c)
+	uv.append(Vector2(0.0, 1.0))
+	for level in LEVELS.size() - 1:
+		for q in AROUND:
+			var a0 := first + level * AROUND + q
+			var a1 := first + level * AROUND + (q + 1) % AROUND
+			idx.append_array([a0, a0 + AROUND, a1, a1, a0 + AROUND, a1 + AROUND])
+	var tip := v.size() - 1
+	for q in AROUND:
+		idx.append_array([first + (LEVELS.size() - 1) * AROUND + q, tip, first + (LEVELS.size() - 1) * AROUND + (q + 1) % AROUND])
+	# Seen from above a hollow shape is only a ring of light, so the foot is closed with a disc
+	# (the white-hot heart of the fire) and a second disc higher up fills the body.
+	for lift: float in [0.04, 0.3]:
+		var centre := v.size()
+		v.append(at + Vector3(0.0, height * lift, 0.0))
+		col.append(c)
+		uv.append(Vector2(0.0, lift))
+		for q in AROUND:
+			var a := TAU * q / AROUND
+			v.append(at + Vector3(cos(a) * radius * 0.85, height * lift, sin(a) * radius * 0.85))
+			col.append(c)
+			uv.append(Vector2(0.0, lift + 0.35))
+		for q in AROUND:
+			idx.append_array([centre, centre + 1 + q, centre + 1 + (q + 1) % AROUND])
+	d["v"] = v
+	d["c"] = col
+	d["uv"] = uv
+	d["i"] = idx
 
 
 func _growth_meshes(growth: Dictionary) -> Array:
@@ -659,7 +783,7 @@ func _add_real_building(d: Dictionary, b: Array) -> void:
 	var y1 := y0 + high
 	var taken := maxf(caught.b * 0.7, smoothstep(0.45, 0.55, caught.r))
 	if taken > 0.02:
-		var rot := Color(0.05, 0.012, 0.055)
+		var rot := Color(0.014, 0.011, 0.01) if _fire else Color(0.05, 0.012, 0.055)
 		roof_col = roof_col.lerp(Color(rot.r, rot.g, rot.b, roof_col.a), taken * 0.8)
 		wall_col = wall_col.lerp(Color(rot.r, rot.g, rot.b, wall_col.a), taken * 0.7)
 	# A plain four-cornered house gets a real pitched roof; other pitched roofs are drawn on a flat top.
@@ -774,6 +898,7 @@ func _setup_trees(config: Dictionary, look: Dictionary, stage_map: Dictionary) -
 		var cc: Array = look["cloud_color"]
 		_tree_mat.set_shader_parameter("cloud_color", Color(cc[0], cc[1], cc[2]))
 	apply_ground_shape(_tree_mat)
+	_tree_mat.set_shader_parameter("fire_trees", 1.0 if _fire else 0.0)
 	if stage_map.has("colour_tex"):
 		_tree_mat.set_shader_parameter("map_colour", stage_map["colour_tex"])
 		_tree_mat.set_shader_parameter("use_colour_map", true)

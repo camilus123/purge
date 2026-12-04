@@ -585,3 +585,23 @@ with a 240 cap, tick/frame alignment) before bosses arrive in Milestone 5.
 - Effect on the economy: a branch is no longer a commitment, only a cost. Not re-balanced.
 - Hull damage carries over when armor is swapped: the new plating starts with the same number
   of points missing.
+
+## 2026-12-04: Pyre on the Aude; fire placed on the map (owner's choice of place and request)
+- The owner chose the Aude valley ending at Carcassonne from three suggestions, and asked for
+  the fire to be put on the map as Bloom's growth was, looking like real lava and fire.
+- The tool's growth step has a second kind. Rifts are strings of overlapping rounds along a
+  wandering line; flows steer by the relief image's slopes and end where they meet water.
+- Lava lies in the ground: no raised mounds, so these stages do not need the fine ground mesh.
+  It is drawn by `lava()` in `terrain.gdshader` and added as light after the stage's brightness
+  and the sun shading (`glow_add`), so it shines; the cloud layer hides it.
+- The first `lava()` used gradient noise and cost too much where a whole river was lava: 1% lows
+  of 235 and 222 fps on the second and third stages (3440x1440, 8x MSAA, 150%). With value noise
+  the lows are 274 and averages about 320.
+- Trees inside lava are not drawn; scorched ones are charred, and about half of those are alight
+  (chosen by where they stand). Flames are small swaying shapes drawn as added light, with a
+  disc at the foot because a hollow shape seen from above is only a ring.
+- On a map with placed fire, water stays water unless the stage's look has a lava `water_color`
+  (the old rule turned every river on a crust world to lava, which was wrong for the first stage).
+- Carcassonne's walls are a model placed by hand; the houses inside are the map's own.
+- Not done: the fourth stage (inside the rift) and the fifth (the Throne World) are unchanged;
+  hazards and enemies are not tied to where the lava is.

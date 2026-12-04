@@ -74,6 +74,9 @@ uniform float real_relief = 5.0;         // how much real slopes are exaggerated
 // More kinds of ground on the map: r mown or grazed grass, g orchard, b bare ground, a paved yard.
 // 1 when real trees stand in the woods and orchards: the ground there is then the floor beneath them.
 uniform float trees_3d = 0.0;
+// The placed "growth" of a burning world: rifts full of lava, lava flows, scorched land round them.
+uniform float growth_fire = 0.0;
+uniform float lava_rivers = 0.0;         // 1 = the map's rivers and lakes run with lava too
 // 1 when the map brings real buildings: the made-up grid of garden plots is then left out.
 uniform float real_buildings = 0.0;
 uniform bool use_cover_map = false;
@@ -210,6 +213,24 @@ vec2 tissue_skin(vec2 p, float cells) {
 	return sum / cells;
 }
 
+// Molten rock at a point: xyz = its light (it shines by itself, well above 1 where it is hottest),
+// w = how much of it is cooled crust. `heat` is 0 at the edge of the lava and 1 in the middle.
+// Slabs of dark crust drift on it and break up; the cracks between them glow.
+vec4 lava(vec2 p, float heat) {
+	float t = TIME * 0.05;
+	vec2 q = p * 0.16;
+	float drift = vnoise(q * 0.6 + vec2(t * 0.7, -t));
+	float slab = vnoise(q + vec2(drift * 1.1, t * 1.5)) * 0.62 + vnoise(q * 2.9 - vec2(t * 2.2, drift)) * 0.38;
+	float cooled = smoothstep(0.36, 0.5, slab + (1.0 - heat) * 0.3);
+	// Fine bright veins across the slabs, slowly opening and closing.
+	float vein = 1.0 - smoothstep(0.0, 0.035, abs(vnoise(q * 4.3 + drift) - 0.5));
+	float temp = clamp(heat * (1.0 - cooled * 0.9) + vein * cooled * 0.45 * heat + 0.06 * sin(TIME * 1.3 + slab * 20.0), 0.0, 1.0);
+	vec3 rock = vec3(0.045, 0.03, 0.028) * (0.7 + 0.6 * vnoise(p * 0.9));
+	vec3 glow = mix(vec3(0.5, 0.03, 0.0), vec3(1.7, 0.42, 0.03), smoothstep(0.2, 0.6, temp));
+	glow = mix(glow, vec3(2.1, 0.95, 0.16), smoothstep(0.78, 1.0, temp));
+	return vec4(mix(rock, glow, smoothstep(0.08, 0.3, temp)), cooled);
+}
+
 void vertex() {
 	if (raised_ground > 0.5) {
 		// The mesh slides with the ground by up to one square and then jumps back, so each corner
@@ -232,6 +253,8 @@ void vertex() {
 
 void fragment() {
 	vec2 p = v_ground;
+	vec3 glow_add = vec3(0.0);             // light given off by the ground itself (lava, embers); cloud hides it
+	float cloud_hide = 0.0;
 	vec2 dx = dFdx(p);
 	vec2 dy = dFdy(p);
 	// The designed map, if this stage has one. `rules` is 1 where the endless rules still apply.
@@ -503,8 +526,9 @@ void fragment() {
 		ht = mix(ht, mix(-1.2 + smoothstep(4.5, 7.0, rd) * 1.2, 0.2, city), bank_mask);
 
 		vec3 river;
-		if (crust > 0.5 && use_tex) {
-			// A river of lava: the texture slides downstream and pulses.
+		if (crust > 0.5 && use_tex && !(mapped && growth_fire > 0.5)) {
+			// A river of lava: the texture slides downstream and pulses. (On a map with placed rifts
+			// water stays water unless the stage says its rivers run with lava; see further down.)
 			river = water * detail(tex_lava, avg_lava, p + vec2(0.0, TIME * 1.5), 30.0, dx, dy) * (0.9 + 0.15 * sin(TIME * 1.3 + p.y * 0.1));
 		} else {
 			// Water: deep and dark in mid-stream, paler and greener in the shallows, with long
@@ -720,11 +744,46 @@ void fragment() {
 		float broad_rock;
 		burnt *= mix(vec3(1.0), detail2(tex_rock, avg_rock, p, 40.0, dx, dy, broad_rock), 0.6);
 	}
-	col = mix(col, burnt, scorched);
-	ht += scorched * lum(burnt / max(vec3(dot(col, vec3(0.33))) * vec3(0.55, 0.42, 0.34), vec3(0.02))) * 0.25 * (1.0 - water_mask);
+	// How burnt the ground is: all of it by the stage's setting, or, on a map with placed rifts,
+	// only round the rifts and flows.
+	float scorch_here = scorched;
+	vec4 fire_map = vec4(0.0);
+	bool fire_placed = use_growth_map && mapped && growth_fire > 0.5;
+	if (fire_placed) {
+		fire_map = textureLod(map_growth, clamp((p - map_rect.xy) / map_rect.zw, vec2(0.001), vec2(0.999)), 0.0);
+		scorch_here = clamp(fire_map.b * 1.15, 0.0, 1.0) * (1.0 - water_mask);
+		burnt = mix(burnt, burnt * vec3(0.5, 0.42, 0.4), fire_map.b);          // black nearest the fire
+	}
+	col = mix(col, burnt, scorch_here);
+	ht += scorch_here * lum(burnt / max(vec3(dot(col, vec3(0.33))) * vec3(0.55, 0.42, 0.34), vec3(0.02))) * 0.25 * (1.0 - water_mask);
 	float cn = fbm(p * 0.02 + 300.0);
 	float creep = smoothstep(1.0 - corruption_amount, 1.06 - corruption_amount, cn + vnoise(p * 0.11) * 0.08) * step(0.001, corruption_amount);
-	if (use_growth_map && mapped) {
+	if (fire_placed) {
+		// A burning world's rifts and lava flows, where the map puts them. Lava is hottest in the
+		// middle of a rift or flow and cools to a dark, raised rim at its edge.
+		creep = 0.0;
+		float rift_in = (fire_map.r - 0.5) * 32.0 + (vnoise(p * 0.4) - 0.5) * 1.2;       // units inside the edge
+		float flow_in = (fire_map.g - 0.5) * 8.0 + (vnoise(p * 0.7) - 0.5) * 0.5;
+		float river_in = lava_rivers > 0.5 ? (mg.a - 0.5) * 32.0 : -9.0;
+		float inside = max(max(rift_in, flow_in), river_in);
+		float molten = smoothstep(-0.1, 0.25, inside);
+		if (inside > -3.4) {
+			// (Wide lava, a whole river of it, is not white-hot right across: it tops out lower.)
+			vec4 lv = lava(p, clamp(inside / 2.4, 0.0, 1.0) * mix(1.0, 0.8, smoothstep(3.0, 7.0, inside)));
+			// The rim: cooled rock heaped up along the edge.
+			float rim = smoothstep(-1.1, -0.1, inside) * (1.0 - molten);
+			col = mix(col, vec3(0.05, 0.035, 0.03) * (0.7 + 0.6 * vnoise(p * 1.7)), rim * 0.9);
+			ht += rim * 1.1 - molten * 0.9 + molten * lv.w * 0.5;
+			col = mix(col, vec3(0.0), molten);
+			glow_add += lv.rgb * molten;
+			// Its light falls on the ground beside it.
+			glow_add += vec3(1.0, 0.3, 0.04) * exp(min(inside, 0.0) * 0.55) * (1.0 - molten) * 0.22 * smoothstep(-3.4, -2.2, inside);
+			water_mask *= 1.0 - molten;
+		}
+		// Embers in the scorched ground: specks that come and go.
+		float ember = step(0.9, vnoise(p * 2.6)) * step(0.55, vnoise(p * 0.37 + vec2(TIME * 0.11, 0.0)));
+		glow_add += vec3(1.3, 0.4, 0.05) * ember * fire_map.b * (1.0 - molten) * (0.5 + 0.5 * sin(TIME * 3.0 + p.x * 3.0 + p.y * 2.0));
+	} else if (use_growth_map && mapped) {
 		// On a map the growth is placed, not scattered: sites with a ragged edge, the ground stained
 		// under each tendril, and the land round them turning sickly.
 		vec4 gw = textureLod(map_growth, clamp((p - map_rect.xy) / map_rect.zw, vec2(0.001), vec2(0.999)), 0.0);
@@ -837,7 +896,8 @@ void fragment() {
 			float lit = clamp(1.0 - (toward_sun - c) * 1.6 - c * 0.18, 0.0, 1.0);
 			vec3 cloud = mix(cloud_color * vec3(0.55, 0.6, 0.7), cloud_color * 1.08, lit);
 			col = mix(col, cloud, c * 0.88);
+			cloud_hide = c * 0.88;
 		}
 	}
-	ALBEDO = col * light_tint * brightness;
+	ALBEDO = col * light_tint * brightness + glow_add * (1.0 - cloud_hide);
 }

@@ -102,6 +102,44 @@ RECIPES = {
         ],
         "credit": "Map data (c) OpenStreetMap contributors (ODbL): the Sava valley from Medvode, Ljubljana, and the Sava east of it, Slovenia.",
     },
+    # Pyre follows the Aude (France) from its upper gorges down to the walled city of Carcassonne,
+    # a stretch per stage, with more rifts, lava and fire on each.
+    # Stage 1: the gorges from Usson past Axat to Quillan. A green world, and the first rifts.
+    "pyre1": {
+        "layout": "data/levels/pyre/level_01_map.json",
+        "waypoints": [[42.7450, 2.1050], [42.7750, 2.1800], [42.8050, 2.2350], [42.8320, 2.2120], [42.8750, 2.1820], [42.9000, 2.1950]],
+        "smooth": 31, "pieces": True,
+        "metres_per_unit": 7.0, "width": 144.0, "length": 2600.0, "y_top": 160.0, "lead_in": 420.0,
+        "river_width": 2.4,
+        "growth": {"kind": "fire", "level": 0.12, "seed": 11},
+        "credit": "Map data (c) OpenStreetMap contributors (ODbL): the upper Aude valley, France.",
+    },
+    # Stage 2: Quillan, Esperaza, Couiza, Alet-les-Bains and Limoux. Forests burn; the river runs with lava.
+    "pyre2": {
+        "layout": "data/levels/pyre/level_02_map.json",
+        "waypoints": [[42.8530, 2.1970], [42.8750, 2.1820], [42.9180, 2.2050], [42.9330, 2.2180], [42.9420, 2.2530], [42.9960, 2.2560],
+                      [43.0550, 2.2180], [43.0850, 2.2500], [43.1130, 2.2920]],
+        "smooth": 31, "pieces": True,
+        "metres_per_unit": 7.0, "width": 144.0, "length": 3800.0, "y_top": 160.0, "lead_in": 420.0,
+        "river_width": 3.0,
+        "growth": {"kind": "fire", "level": 0.45, "seed": 12},
+        "credit": "Map data (c) OpenStreetMap contributors (ODbL): the Aude valley from Quillan to Limoux, France.",
+    },
+    # Stage 3: below Limoux to Carcassonne, whose walled city is the Iron Citadel, and on east.
+    "pyre3": {
+        "layout": "data/levels/pyre/level_03_map.json",
+        "waypoints": [[43.0850, 2.2550], [43.1130, 2.2920], [43.1470, 2.2900], [43.2065, 2.3640], [43.2100, 2.4420], [43.2030, 2.5400],
+                      [43.2260, 2.6250]],
+        "smooth": 31, "pieces": True, "px": 3,
+        "metres_per_unit": 7.0, "width": 144.0, "length": 4600.0, "y_top": 160.0, "lead_in": 420.0,
+        "river_width": 3.5,
+        "growth": {"kind": "fire", "level": 0.6, "seed": 13},
+        # The walled city, placed by hand: its middle, a point towards its northern end, and its size.
+        "landmarks": [
+            {"kind": "walled_city", "name": "La Cite de Carcassonne (placed by hand)", "at": [43.2062, 2.3643], "toward": [43.2085, 2.3652], "size_m": [520.0, 260.0], "clear": 0},
+        ],
+        "credit": "Map data (c) OpenStreetMap contributors (ODbL): the Aude valley from Limoux to Carcassonne and beyond, France.",
+    },
     # Stage 5 of Frontier: London from the east, up the Thames. The route is laid out by hand
     # (lat, lon): across the Greenwich Peninsula and the Isle of Dogs, which the river loops round,
     # then along the river itself from Limehouse to Hammersmith.
@@ -257,6 +295,9 @@ def grow_on_map(rc, path_out, ground_img, gap_img, PX):
     """Places the alien growth on a finished map: sites (lobed patches of tissue) and the tendrils
     each sends out. Tendrils wander, keep out of water and creep along any road they come near.
     `level` (0..1) sets how many sites there are, how big, and how far the tendrils reach.
+    With "kind": "fire" the same is done for a burning world: the sites are rifts (long cracks in
+    the ground, full of lava) and the tendrils are lava flows, which run downhill by the map's
+    real slopes instead of following roads. The files have the same layout either way.
     Writes <map>_growth.json (for the 3D tendrils and pods) and <map>_growth.png:
       red   = sites, as a distance to the edge (0.5 = edge, 1/32 per unit, more is further in)
       green = tendrils, likewise (0.5 = edge, 1/8 per unit)
@@ -271,7 +312,12 @@ def grow_on_map(rc, path_out, ground_img, gap_img, PX):
                 os.remove(growth_base + ext)
         return
     level = float(spec["level"])
+    fire = spec.get("kind", "growth") == "fire"
     rng = np.random.default_rng(int(spec.get("seed", 1)))
+    # The real slope of the ground (for lava): rise per unit across and along, one sample a unit.
+    slope = None
+    if fire and os.path.exists(path_out[:-5] + "_relief.png"):
+        slope = np.asarray(Image.open(path_out[:-5] + "_relief.png"), dtype=np.float32)[::-1, :, :2] / 255.0 - 0.5
     ih, iw = gap_img.shape
     half_w = rc["width"] * 0.5
     y_far = rc["y_top"] - rc["length"]
@@ -296,8 +342,23 @@ def grow_on_map(rc, path_out, ground_img, gap_img, PX):
         r = rng.uniform(6.0, 10.0) + 60.0 * level * rng.uniform(0.5, 1.2)
         if level < 0.4 and any(math.hypot(x - q[0], y - q[1]) < (r + q[2]) * 1.3 for q in sites):
             continue                                       # early on the sites stand apart
-        lobes = [(x, y, r * 0.7)] + [(x + rng.normal(0.0, r * 0.35), y + rng.normal(0.0, r * 0.35), r * rng.uniform(0.45, 0.75))
-                                     for _ in range(int(rng.integers(3, 6)))]
+        if fire:
+            # A rift: a long crack, a string of overlapping rounds along a line that wanders.
+            turn = rng.uniform(0.0, math.pi)
+            wide = 1.6 + r * 0.16
+            lobes = []
+            for sign in (-1.0, 1.0):
+                cx, cy, ca = x, y, turn + (0.0 if sign > 0.0 else math.pi)
+                for k in range(int(r * 1.3 / max(wide * 0.8, 0.5))):
+                    ca += rng.normal(0.0, 0.16)
+                    cx += math.cos(ca) * wide * 0.8
+                    cy += math.sin(ca) * wide * 0.8
+                    taper = 1.0 - k / max(r * 1.3 / (wide * 0.8), 1.0)
+                    lobes.append((cx, cy, wide * (0.45 + 0.65 * taper) * rng.uniform(0.8, 1.2)))
+            lobes.append((x, y, wide * 1.15))
+        else:
+            lobes = [(x, y, r * 0.7)] + [(x + rng.normal(0.0, r * 0.35), y + rng.normal(0.0, r * 0.35), r * rng.uniform(0.45, 0.75))
+                                         for _ in range(int(rng.integers(3, 6)))]
         sites.append((x, y, r, lobes))
 
     tendrils = []
@@ -307,7 +368,16 @@ def grow_on_map(rc, path_out, ground_img, gap_img, PX):
         gone, blocked = 0.0, 0
         while gone < length and blocked < 6:
             ang += rng.normal(0.0, 0.22)
-            if abs(x) < half_w and y_far < y < rc["y_top"]:
+            if fire and slope is not None and abs(x) < half_w and y_far < y < rc["y_top"]:
+                # Lava runs downhill.
+                col_ = int(np.clip(x + half_w, 0, slope.shape[1] - 1))
+                row_ = int(np.clip(rc["y_top"] - y, 0, slope.shape[0] - 1))
+                sx, sy = float(slope[row_, col_, 0]), float(slope[row_, col_, 1])
+                steep = math.hypot(sx, sy)
+                if steep > 0.006:
+                    want = math.atan2(-sy, -sx)
+                    ang += math.atan2(math.sin(want - ang), math.cos(want - ang)) * min(0.25 + steep * 6.0, 0.7)
+            elif abs(x) < half_w and y_far < y < rc["y_top"]:
                 gap = at(gap_img, x, y)
                 if gap < 9.0:
                     gx = at(gap_img, x + 0.5, y) - at(gap_img, x - 0.5, y)
@@ -323,6 +393,10 @@ def grow_on_map(rc, path_out, ground_img, gap_img, PX):
                         ang += (math.atan2(math.sin(want - ang), math.cos(want - ang))) * 0.35
             nx_, ny_ = x + math.cos(ang) * 2.0, y + math.sin(ang) * 2.0
             if abs(nx_) > half_w + 10.0:
+                break
+            if fire and at(water, nx_, ny_) > 0.47:
+                # Lava that reaches water runs into it and stops there.
+                pts.append((nx_, ny_, max(w0 * 0.4, 0.3)))
                 break
             if at(water, nx_, ny_) > 0.47 and abs(nx_) < half_w and y_far < ny_ < rc["y_top"]:
                 ang += float(rng.choice([-1.0, 1.0])) * 0.9
@@ -340,6 +414,12 @@ def grow_on_map(rc, path_out, ground_img, gap_img, PX):
             tendrils.append(pts)
 
     for x, y, r, lobes in sites:
+        if fire:
+            # A few flows from each rift, starting somewhere along it, wider and longer than a tendril.
+            for k in range(1 + int(3.0 * level) + int(rng.integers(0, 2))):
+                lx, ly, lr = lobes[int(rng.integers(0, len(lobes)))]
+                creep(lx, ly, rng.uniform(0.0, math.tau), r * (3.0 + 7.0 * level) * rng.uniform(0.7, 1.4), (1.0 + 1.5 * level) * rng.uniform(0.8, 1.25), 1)
+            continue
         n = 3 + int(6.0 * level) + int(rng.integers(0, 3))
         turn = rng.uniform(0.0, math.tau)
         for k in range(n):
@@ -356,7 +436,7 @@ def grow_on_map(rc, path_out, ground_img, gap_img, PX):
         for lx, ly, lr in lobes:
             cx, cy = px(lx, ly)
             draw.ellipse([cx - lr * PX, cy - lr * PX, cx + lr * PX, cy + lr * PX], fill=255)
-    site_in = ndimage.gaussian_filter(np.asarray(site_mask, dtype=np.float32) / 255.0, 1.2 * PX) > 0.5      # lobes melt into each other
+    site_in = ndimage.gaussian_filter(np.asarray(site_mask, dtype=np.float32) / 255.0, (0.5 if fire else 1.2) * PX) > 0.5      # lobes melt into each other
     vine_mask = Image.new("L", (iw, ih), 0)
     draw = ImageDraw.Draw(vine_mask)
     for pts in tendrils:
@@ -371,12 +451,13 @@ def grow_on_map(rc, path_out, ground_img, gap_img, PX):
             return np.full(mask.shape, -64.0, dtype=np.float32)
         return ((ndimage.distance_transform_edt(mask) - ndimage.distance_transform_edt(~mask)) / PX).astype(np.float32)
 
-    sick = np.clip(ndimage.gaussian_filter((site_in | vine_in).astype(np.float32), 5.0 * PX) * 2.2, 0.0, 1.0)
+    # (Fire scorches further than the growth sickens.)
+    sick = np.clip(ndimage.gaussian_filter((site_in | vine_in).astype(np.float32), (9.0 if fire else 5.0) * PX) * (3.0 if fire else 2.2), 0.0, 1.0)
     out = np.stack([np.clip(0.5 + signed(site_in) / 32.0, 0.0, 1.0), np.clip(0.5 + signed(vine_in) / 8.0, 0.0, 1.0), sick, np.ones_like(sick)], axis=-1)
     Image.fromarray((out[::-1] * 255.0 + 0.5).astype(np.uint8), "RGBA").save(growth_base + ".png", optimize=True)
     with open(growth_base + ".json", "w", encoding="utf-8", newline="\n") as f:
         json.dump({"_comment": "The alien growth on this map, made by tools/osm_to_map.py. Sites: x, y, radius. Tendrils: x, y, half width, repeated along each.",
-                   "level": level, "sites": [[round(x, 2), round(y, 2), round(r, 2)] for x, y, r, _ in sites],
+                   "kind": "fire" if fire else "growth", "level": level, "sites": [[round(x, 2), round(y, 2), round(r, 2)] for x, y, r, _ in sites],
                    "tendrils": [[round(float(v), 2) for pt in pts for v in pt] for pts in tendrils]}, f, separators=(",", ":"))
         f.write("\n")
     print("growth: %d sites, %d tendrils, %.0f%% of the land" % (len(sites), len(tendrils), 100.0 * (site_in | vine_in).mean()))
@@ -728,7 +809,13 @@ def main(recipe_name):
                     best = found
             if best is None and "at" in mark:
                 uv, _ = unroll(np.array([metres(mark["at"][0], mark["at"][1])]))
-                best = (0.0, np.array([1.0, 0.0]), 0.0, 0.0, uv[0])
+                lie = np.array([1.0, 0.0])
+                if "toward" in mark:
+                    # A second place gives the direction its long side lies in.
+                    far_uv, _ = unroll(np.array([metres(mark["toward"][0], mark["toward"][1])]))
+                    lie = (far_uv[0] - uv[0]) / max(float(np.linalg.norm(far_uv[0] - uv[0])), 1e-6)
+                size = mark.get("size_m", [0.0, 0.0])
+                best = (0.0, lie, size[0] * 0.5 / scale, size[1] * 0.5 / scale, uv[0])
                 print("landmark placed by hand (no such name on the map):", mark["name"])
             if best is None:
                 print("landmark not found on the map:", mark["name"])

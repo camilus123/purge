@@ -36,6 +36,8 @@ func build(kind: String, length: float, width: float) -> Node3D:
 			_island_church(root)
 		"hill_castle":
 			_hill_castle(root)
+		"walled_city":
+			_walled_city(root, maxf(length, 50.0), maxf(width, 26.0))
 		_:
 			return null
 	return root
@@ -300,3 +302,51 @@ func _hill_castle(root: Node3D) -> void:
 	_post(root, 1.2, 1.2, 3.6, Vector3(-3.0, top, 1.8), wall, 12)
 	_post(root, 1.45, 0.0, 1.8, Vector3(-3.0, top + 3.6, 1.8), tile, 12)
 	_lamp(root, Vector3(-3.0, top + 5.6, 1.8), Color(1.0, 0.85, 0.5), 0.14)
+
+
+## A walled city on its hill: two rings of wall, the inner one high with a round tower every
+## few paces under a pointed slate roof, the outer one low; a square castle built into one side
+## (Carcassonne). The houses inside are the map's own. `length` and `width` are the size of the
+## inner ring; the long side lies along x.
+func _walled_city(root: Node3D, length: float, width: float) -> void:
+	var stone := _mat(Color(0.7, 0.64, 0.52))
+	var low_stone := _mat(Color(0.6, 0.55, 0.46))
+	var slate := _mat(Color(0.24, 0.27, 0.33))
+	var a_half := length * 0.5
+	var b_half := width * 0.5
+	var towers := int(clampf((a_half + b_half) * PI / 6.5, 14.0, 40.0))
+	for ring in 2:
+		var grow := 1.0 if ring == 0 else 1.13
+		var high := 2.6 if ring == 0 else 1.3
+		var mat := stone if ring == 0 else low_stone
+		var count := towers if ring == 0 else towers
+		for k in count:
+			var t0 := TAU * k / count
+			var t1 := TAU * (k + 1) / count
+			var p0 := Vector3(cos(t0) * a_half * grow, 0.0, sin(t0) * b_half * grow)
+			var p1 := Vector3(cos(t1) * a_half * grow, 0.0, sin(t1) * b_half * grow)
+			var mid := (p0 + p1) * 0.5
+			var span := p0.distance_to(p1)
+			# A stretch of wall between two towers.
+			_box(root, Vector3(span, high, 0.7 if ring == 0 else 0.5), mid + Vector3(0.0, high * 0.5, 0.0), mat, Vector3(0.0, -atan2(p1.z - p0.z, p1.x - p0.x), 0.0))
+			if ring == 0:
+				_post(root, 1.05, 1.05, high + 1.3, p0, stone, 10)
+				_post(root, 1.3, 0.0, 1.9, p0 + Vector3(0.0, high + 1.3, 0.0), slate, 10)
+			elif k % 2 == 0:
+				_post(root, 0.8, 0.8, high + 0.5, p0, low_stone, 8)
+	# The castle, against the wall on one long side: a square of walls with a tower at each corner
+	# and a hall inside.
+	var keep := Vector3(-a_half * 0.2, 0.0, -b_half * 0.72)
+	_box(root, Vector3(9.0, 3.2, 6.0), keep + Vector3(0.0, 1.6, 0.0), stone)
+	_roof(root, Vector3(9.2, 1.5, 6.3), keep + Vector3(0.0, 3.2, 0.0), slate)
+	for sx: float in [-1.0, 1.0]:
+		for sz: float in [-1.0, 1.0]:
+			var at := keep + Vector3(sx * 5.4, 0.0, sz * 3.8)
+			_post(root, 1.15, 1.15, 4.4, at, stone, 10)
+			_post(root, 1.4, 0.0, 2.1, at + Vector3(0.0, 4.4, 0.0), slate, 10)
+	# The gate: two close towers on the far end, with the way in between them.
+	for sz: float in [-1.6, 1.6]:
+		var at := Vector3(a_half * 1.0, 0.0, sz)
+		_post(root, 1.5, 1.5, 4.6, at, stone, 12)
+		_post(root, 1.8, 0.0, 2.6, at + Vector3(0.0, 4.6, 0.0), slate, 12)
+	_lamp(root, Vector3(a_half, 5.4, 0.0), Color(1.0, 0.5, 0.15), 0.3)
