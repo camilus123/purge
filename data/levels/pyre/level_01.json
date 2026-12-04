@@ -9,8 +9,9 @@
     "corruption": 0.22,
     "map_offset": [
       0,
-      25600
-    ]
+      0
+    ],
+    "map": "level_01_map"
   },
   "music": "music.stage.pyre",
   "waves": [

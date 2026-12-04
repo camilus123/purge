@@ -1,5 +1,17 @@
 # Changelog
 
+## Pyre on the Aude, with rifts, lava and fire on the map (2026-12-04)
+- Pyre's first three stages follow the Aude in the south of France. "The First Rift": the upper
+  gorges past Axat to Quillan. "Burning Continents": Quillan, Esperaza, Couiza, Alet and Limoux.
+  "Iron Citadel": on to Carcassonne, whose walled city (two rings of wall, towers under slate
+  roofs, the castle and the gate) is the citadel; the Gatekeeper arrives there.
+- Fire is placed on the map as the growth is for Bloom. Rifts are long cracks full of molten
+  lava: dark slabs of crust drifting on it, glowing cracks between them, a cooled rim, its light
+  on the ground beside it. Lava flows run from the rifts downhill by the real slopes.
+- Round them the land is scorched black with embers in it, trees are charred and some are alight,
+  buildings are burnt out, and flames stand along the rifts.
+- On the second and third stages the Aude itself runs with lava.
+
 ## Both branches of armor and reactor can be owned (2026-12-02)
 - Buying Heavy armor no longer locks out Reactive, and a Steady reactor no longer locks out
   Surge. As with weapons, shields and specials, you can buy any of them, keep them all and fit

@@ -83,6 +83,18 @@ again without rebuilding the map, or to try another amount:
 Level 0.12 gives 15 small separate sites on this map (3% of the land); 0.55 gives 43 large ones
 that have merged, with 2,197 tendrils (45%).
 
+## Pyre: the Aude, and the fire
+
+Pyre's first three stages follow the Aude from its upper gorges to Carcassonne: `pyre1` (Usson,
+Axat, Quillan), `pyre2` (Quillan to Limoux), `pyre3` (Limoux, Carcassonne and east; its walled
+city is a landmark placed by hand with `at`, `toward` and `size_m`).
+
+`"growth": {"kind": "fire", ...}` places rifts and lava flows instead of growth sites and
+tendrils, in the same two files. Flows follow the map's real slopes (the relief image), so the
+map needs one. `--growth [level]` redoes it alone, as for Bloom. Levels used: 0.12, 0.45, 0.6
+(1%, 9% and 17% of the land is lava; the scorched land round it is far more). Where the stage's
+look has a lava `water_color`, the map's rivers and lakes run with lava too.
+
 ## Licences
 
 OpenStreetMap data is under the ODbL, the Sentinel-2 mosaic is CC BY 4.0, SRTM is public domain.

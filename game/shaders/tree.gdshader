@@ -17,6 +17,8 @@ uniform sampler2D map_colour : filter_linear, repeat_disable;
 uniform float real_colour = 0.85;
 // 1 = trees stand on the raised islands of the open sea: this shader decides which grow, and lifts them.
 uniform float islands = 0.0;
+// 1 = the map's "growth" is fire: trees near it are charred, some burn, and none stand in the lava.
+uniform float fire_trees = 0.0;
 // The cloud layer is painted on the ground; trees standing under a cloud are hidden by it too.
 uniform float cloud_cover = 0.0;
 uniform vec3 cloud_color : source_color = vec3(0.95, 0.96, 0.98);
@@ -27,6 +29,7 @@ varying vec3 v_nrm;
 varying vec3 v_at;
 varying float v_up;
 varying float v_sick;
+varying float v_burn;
 varying float v_cloud;       // how much cloud lies over this point of the tree
 
 #include "ground_height.gdshaderinc"
@@ -44,6 +47,7 @@ void vertex() {
 	float r = mix(r_leaf, r_cone, conifer);
 	VERTEX = vec3(dir.x * r, t, dir.y * r);
 	v_sick = 0.0;
+	v_burn = 0.0;
 	if (use_growth_map) {
 		// Trees caught by the growth stand on its mounds and turn dark and leafless-looking.
 		vec3 foot_ = MODEL_MATRIX[3].xyz;
@@ -53,6 +57,13 @@ void vertex() {
 		if (guv.x > 0.0 && guv.x < 1.0 && guv.y > 0.0 && guv.y < 1.0) {
 			vec4 gw = textureLod(map_growth, guv, 0.0);
 			v_sick = max(gw.b, smoothstep(0.45, 0.55, gw.r));
+			if (fire_trees > 0.5) {
+				if (gw.r > 0.5 || gw.g > 0.5) {
+					VERTEX = vec3(0.0);                   // nothing stands in lava
+				}
+				// Some of the scorched trees are alight (this one or not: by where it stands).
+				v_burn = step(0.45, hash(floor(g_ * 0.5))) * smoothstep(0.25, 0.7, gw.b);
+			}
 		}
 	}
 	if (islands > 0.5) {
@@ -94,7 +105,15 @@ void fragment() {
 	// Clumps of leaves: lighter and darker patches fixed to the tree.
 	float clump = vnoise(v_at.xz * 2.6 + v_at.y * 1.7) * 0.7 + vnoise(v_at.xz * 6.5 - v_at.y * 2.3) * 0.3;
 	vec3 col = v_col * (0.42 + 0.95 * lit) * mix(0.5, 1.0, smoothstep(0.0, 0.55, v_up)) * (0.72 + 0.56 * clump);
-	col = mix(col, vec3(dot(col, vec3(0.333))) * vec3(0.9, 0.62, 0.75), v_sick * 0.8);
+	vec3 lit_up = vec3(0.0);
+	if (fire_trees > 0.5) {
+		// Charred black; a burning one glows from inside its crown and flickers.
+		col = mix(col, vec3(0.022, 0.017, 0.015) * (0.6 + 0.8 * clump), clamp(v_sick * 1.25, 0.0, 1.0));
+		float flick = 0.6 + 0.4 * sin(TIME * 9.0 + v_at.x * 3.0 + v_at.z * 2.0 + v_at.y * 6.0);
+		lit_up = vec3(1.9, 0.55, 0.06) * v_burn * flick * smoothstep(0.35, 0.75, clump) * (0.4 + 0.6 * v_up);
+	} else {
+		col = mix(col, vec3(dot(col, vec3(0.333))) * vec3(0.9, 0.62, 0.75), v_sick * 0.8);
+	}
 	col = mix(col, cloud_color * 0.95, v_cloud * 0.88);
-	ALBEDO = col * light_tint * brightness;
+	ALBEDO = col * light_tint * brightness + lit_up * (1.0 - v_cloud * 0.88);
 }
