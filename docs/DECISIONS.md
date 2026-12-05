@@ -647,3 +647,12 @@ with a 240 cap, tick/frame alignment) before bosses arrive in Milestone 5.
   lava, so all stay below the ships.
 - Cost at 3440x1440, 8x MSAA, 150%: 325 fps average, lows 291.
 - Not done: the boss and enemies are unchanged; the fourth stage (inside the rift) is unchanged.
+
+## 2026-12-05: Marks on the Throne World's rock (owner: "something like the asteroids got")
+- `rock_marks` in `terrain.gdshader`: cells holding a crater or a boulder, four cells looked at
+  per point, three sizes (radii of about 3 to 5, 1 to 2 and 0.3 to 0.6 units), feeding the height
+  the sun shading uses and the rock's tone. Shading only: the ground mesh is 6-unit squares and
+  the cell picking cannot be repeated exactly in GDScript, so the craters are not in the shape.
+- The first try also lit the floor of many craters, which came out as a field of orange dots;
+  now only a few of the largest glow, dimly.
+- Cost: 325 to about 293 fps average on this stage.
