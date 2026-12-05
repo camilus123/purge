@@ -75,6 +75,15 @@ void vertex() {
 			VERTEX = vec3(0.0);
 		}
 	}
+	// Heat shimmer: the tree wavers with the ground it stands on (moved in the world, then
+	// turned back into the tree's own space, which is turned and stretched).
+	if (heat_shimmer > 0.5 && VERTEX != vec3(0.0)) {
+		vec3 here = (MODEL_MATRIX * vec4(VERTEX, 1.0)).xyz;
+		vec2 bend = heat_bend(vec2(here.x, here.z - scroll) + map_offset);
+		vec3 back = (vec4(-bend.x, 0.0, -bend.y, 0.0) * MODEL_MATRIX).xyz;
+		VERTEX.x += back.x / max(dot(MODEL_MATRIX[0].xyz, MODEL_MATRIX[0].xyz), 0.0001);
+		VERTEX.z += back.z / max(dot(MODEL_MATRIX[2].xyz, MODEL_MATRIX[2].xyz), 0.0001);
+	}
 	v_nrm = mat3(MODEL_MATRIX) * mix(n_leaf, n_cone, conifer);
 	v_up = t;
 	vec3 at = MODEL_MATRIX[3].xyz;

@@ -1,5 +1,11 @@
 # Changelog
 
+## Heat shimmer on trees and buildings, with a setting (2026-12-05)
+- The shimmer over molten lava now wavers the trees and buildings standing there as well as the
+  ground, all together. Ships and shots are not affected.
+- New video option "Heat shimmer over lava" (on by default; off on the Low preset). It can be
+  switched during a stage.
+
 ## Pyre's fire, second try (2026-12-05)
 - The single flames dotted along every rift and lava flow are gone: from above they were
   bobbing yellow balls. About four rifts in ten keep a dense fountain of fire at their heart.

@@ -257,22 +257,8 @@ void fragment() {
 	float cloud_hide = 0.0;
 	vec2 dx = dFdx(p);
 	vec2 dy = dFdy(p);
-	if (use_growth_map && growth_fire > 0.5 && use_map) {
-		// Heat shimmer: over molten lava the air is hot and bends what is seen through it. The
-		// ground there is looked up a little to one side, the amount wavering quickly.
-		vec2 huv = (p - map_rect.xy) / map_rect.zw;
-		if (huv.x > 0.0 && huv.x < 1.0 && huv.y > 0.0 && huv.y < 1.0) {
-			vec4 hm = textureLod(map_growth, huv, 0.0);
-			float hot = max(smoothstep(0.44, 0.56, hm.r), smoothstep(0.36, 0.56, hm.g));
-			if (lava_rivers > 0.5) {
-				hot = max(hot, smoothstep(0.46, 0.54, textureLod(map_ground, huv, 0.0).a));
-			}
-			if (hot > 0.001) {
-				float waver = vnoise(p * 0.5 + vec2(TIME * 1.1, -TIME * 0.8));
-				p += vec2(sin(TIME * 7.3 + p.y * 1.5 + waver * 8.0), cos(TIME * 6.1 + p.x * 1.7 + waver * 7.0)) * 0.3 * hot;
-			}
-		}
-	}
+	// Heat shimmer over lava: the ground is looked up a little to one side (see heat_bend).
+	p += heat_bend(p);
 	// The designed map, if this stage has one. `rules` is 1 where the endless rules still apply.
 	// Off either end of the map (a stage that runs longer than its map) the rules take over again,
 	// rather than the map's last row being smeared out.

@@ -205,6 +205,7 @@ func _build_background() -> void:
 		config["detail"] = bool(Settings.values["background_detail"])
 		config["brightness_scale"] = float(Settings.values["background_brightness"])
 		config["shadows"] = bool(Settings.values["shadows"])
+		config["shimmer"] = bool(Settings.values["heat_shimmer"])
 		# Ground photos (skipped with "Buildings, trees and clouds" off, which is the low-detail ground).
 		var ground_tex: Dictionary = {}
 		if config["detail"]:
@@ -712,6 +713,12 @@ func _end_wreck(blast: bool) -> void:
 
 ## Soft dark patches on the ground below the ship and every enemy (planet surfaces only).
 var _shadow_mat: ShaderMaterial
+
+
+## The "Full heat shimmer" option can be switched while a stage is running.
+func apply_heat_shimmer() -> void:
+	if _terrain != null:
+		_terrain.set_full_shimmer(bool(Settings.values["heat_shimmer"]))
 
 
 func _draw_shadows(alpha: float, px: float, py: float) -> void:
