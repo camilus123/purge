@@ -104,6 +104,32 @@ float hell_rise(vec2 p) {
 	return min(pow(up, 1.3) * 5.5, 13.0);
 }
 
+// Inside the rift there is no ground, only a sea of lava. Slabs of black crust drift on it
+// (where `rift_f` is high) and the rift's walls stand up along both edges. Sines only, so that
+// terrain_background.gd can work out the same heights for what stands on the slabs and walls.
+uniform float rift_world = 0.0;          // 1 = this is the inside of the rift
+
+float rift_f(vec2 p) {
+	return sin(p.x * 0.047 + 0.6) * sin(p.y * 0.039 + 1.1) + 0.55 * sin((p.x * 0.8 + p.y) * 0.061 + 2.3) + 0.45 * sin((p.x - p.y * 0.7) * 0.083);
+}
+
+float rift_wall(vec2 p) {
+	return smoothstep(30.0, 56.0, abs(p.x + sin(p.y * 0.017) * 7.0) + sin(p.y * 0.13) * 3.0 + sin(p.y * 0.37 + p.x * 0.21) * 1.5);
+}
+
+// How much of a slab there is at a point (0 open lava, 1 on a slab).
+float rift_slab(vec2 p) {
+	return smoothstep(0.6, 0.72, rift_f(p)) * (1.0 - smoothstep(0.0, 0.25, rift_wall(p)));
+}
+
+float rift_rise(vec2 p) {
+	if (rift_world < 0.5) {
+		return 0.0;
+	}
+	float wall = rift_wall(p);
+	return rift_slab(p) * (2.6 + 0.5 * sin(p.x * 0.11 + p.y * 0.07)) + wall * wall * 18.0;
+}
+
 // Heat shimmer: over molten lava the air is hot and bends what is seen through it. This is how
 // far, and which way, the view of a ground position is shifted just now (in units; it wavers
 // quickly). The ground looks its picture up that far to one side, and trees and buildings are
@@ -117,7 +143,9 @@ vec2 heat_bend(vec2 g) {
 		return vec2(0.0);
 	}
 	float hot = 0.0;
-	if (hell_world > 0.5) {
+	if (rift_world > 0.5) {
+		hot = 0.85;                            // everything in the rift is over fire
+	} else if (hell_world > 0.5) {
 		hot = smoothstep(HELL_LAVA + 0.07, HELL_LAVA - 0.06, hell_h(g));
 	} else if (use_growth_map) {
 		vec2 uv = (g - map_rect.xy) / map_rect.zw;

@@ -257,14 +257,41 @@ vec2 rock_marks(vec2 p, float cells) {
 // Slabs of dark crust drift on it and break up; the cracks between them glow.
 vec4 lava(vec2 p, float heat) {
 	float t = TIME * 0.05;
+	// The whole surface is carried along and folded, slowly.
 	vec2 q = p * 0.16;
 	float drift = vnoise(q * 0.6 + vec2(t * 0.7, -t));
 	float slab = vnoise(q + vec2(drift * 1.1, t * 1.5)) * 0.62 + vnoise(q * 2.9 - vec2(t * 2.2, drift)) * 0.38;
-	float cooled = smoothstep(0.36, 0.5, slab + (1.0 - heat) * 0.3);
-	// Fine bright veins across the slabs, slowly opening and closing.
+	// Where it has cooled enough a crust forms, and the crust is broken into plates: the nearest
+	// two of a scatter of points decide which plate a spot belongs to, and how near it is to the
+	// seam between two plates.
+	vec2 pq = p * 0.12 + vec2(drift * 1.2, t * 0.8);
+	vec2 base = floor(pq);
+	float near1 = 9.0;
+	float near2 = 9.0;
+	float plate = 0.0;
+	for (int x = -1; x <= 1; x++) {
+		for (int y = -1; y <= 1; y++) {
+			vec2 cell = base + vec2(float(x), float(y));
+			float h1 = hash(cell + 1.3);
+			float d = length(pq - cell - vec2(h1, fract(h1 * 57.31)));
+			if (d < near1) {
+				near2 = near1;
+				near1 = d;
+				plate = fract(h1 * 113.7);
+			} else if (d < near2) {
+				near2 = d;
+			}
+		}
+	}
+	float seam = near2 - near1;                              // 0 on the line between two plates
+	float cover = smoothstep(0.36, 0.5, slab + (1.0 - heat) * 0.3);
+	float cooled = cover * smoothstep(0.015, 0.07 + 0.08 * plate, seam);
+	float crack = cover * (1.0 - smoothstep(0.0, 0.045, seam));
+	// Fine veins across the plates, slowly opening and closing.
 	float vein = 1.0 - smoothstep(0.0, 0.035, abs(vnoise(q * 4.3 + drift) - 0.5));
-	float temp = clamp(heat * (1.0 - cooled * 0.9) + vein * cooled * 0.45 * heat + 0.06 * sin(TIME * 1.3 + slab * 20.0), 0.0, 1.0);
-	vec3 rock = vec3(0.045, 0.03, 0.028) * (0.7 + 0.6 * vnoise(p * 0.9));
+	float temp = clamp(heat * (1.0 - cooled * 0.93) + (crack * 0.3 + vein * cooled * 0.3) * heat + 0.06 * sin(TIME * 1.3 + slab * 20.0), 0.0, 1.0);
+	// Each plate has its own shade; older ones are greyer with ash.
+	vec3 rock = mix(vec3(0.04, 0.027, 0.025), vec3(0.075, 0.062, 0.058), plate * plate) * (0.7 + 0.6 * vnoise(p * 0.9));
 	vec3 glow = mix(vec3(0.5, 0.03, 0.0), vec3(1.7, 0.42, 0.03), smoothstep(0.2, 0.6, temp));
 	glow = mix(glow, vec3(2.1, 0.95, 0.16), smoothstep(0.78, 1.0, temp));
 	return vec4(mix(rock, glow, smoothstep(0.08, 0.3, temp)), cooled);
@@ -280,7 +307,7 @@ void vertex() {
 	v_ground = vec2(world.x, world.z - scroll) + map_offset;
 	v_flat = v_ground;
 	if (raised_ground > 0.5) {
-		float rise = (ocean > 0.5 ? island_rise(v_ground) : 0.0) + growth_rise(v_ground) + hive_rise(v_ground) + hell_rise(v_ground);
+		float rise = (ocean > 0.5 ? island_rise(v_ground) : 0.0) + growth_rise(v_ground) + hive_rise(v_ground) + hell_rise(v_ground) + rift_rise(v_ground);
 		VERTEX.y += rise;
 		// Follow the line of sight down to level ground.
 		vec3 eye = CAMERA_POSITION_WORLD;
@@ -797,6 +824,69 @@ void fragment() {
 	}
 	col = mix(col, burnt, scorch_here);
 	ht += scorch_here * lum(burnt / max(vec3(dot(col, vec3(0.33))) * vec3(0.55, 0.42, 0.34), vec3(0.02))) * 0.25 * (1.0 - water_mask);
+	if (rift_world > 0.5) {
+		// Inside the rift: a sea of lava, slabs of crust afloat on it, the rift's walls at the edges.
+		glow_add = vec3(0.0);
+		water_mask = 0.0;
+		float wall = rift_wall(p);
+		float on_slab = rift_slab(p);
+		// The sea. Hotter and cooler reaches drift across it; here and there it turns in a whirlpool.
+		vec2 lp = p;
+		float heat = 0.3 + 0.5 * vnoise(p * 0.013 + vec2(3.0, TIME * 0.012)) * vnoise(p * 0.04 + 9.0) * 2.0;
+		float core = 0.0;
+		vec2 wc = floor(p / 120.0);
+		if (hash(wc + 3.0) > 0.5) {
+			vec2 eye = (wc + 0.32 + 0.36 * vec2(hash(wc + 1.0), hash(wc + 2.0))) * 120.0;
+			vec2 off = p - eye;
+			float d = length(off);
+			if (d < 26.0) {
+				// Arms of hotter lava wound in towards the eye, turning; the surface is dragged round a little.
+				float k = 1.0 - d / 26.0;
+				float turn = k * k * 2.2;
+				lp = eye + vec2(off.x * cos(turn) - off.y * sin(turn), off.x * sin(turn) + off.y * cos(turn));
+				float arms = sin(atan(off.y, off.x) * 3.0 + log(d + 0.6) * 4.0 + TIME * 0.9);
+				heat += k * (0.12 + 0.3 * arms) + k * k * 0.35;
+				core = exp(-d * d / 5.0);
+			}
+		}
+		vec4 sea = lava(lp, clamp(heat, 0.0, 1.0));
+		col = vec3(0.0);
+		glow_add = sea.rgb + vec3(2.4, 1.5, 0.5) * core;
+		ht = sea.w * 0.7;
+		// The slabs: black rock, cratered and cracked, hot at the rim where the lava laps it.
+		vec3 crust_rock = vec3(0.05, 0.042, 0.04);
+		float broad_slab = 1.0;
+		if (use_tex) {
+			crust_rock *= detail2(tex_rock, avg_rock, p, 34.0, dx, dy, broad_slab) * 1.5;
+		}
+		vec2 marks = rock_marks(p + 13.0, 0.15) + rock_marks(p + 70.0, 0.45);
+		float seam_line = (1.0 - smoothstep(0.0, 0.035, abs(gnoise(p * 0.07 + 5.0) - 0.5))) * smoothstep(0.45, 0.6, vnoise(p * 0.05 + 2.0));
+		crust_rock *= (1.0 + clamp(marks.y, -0.8, 0.9) * 0.7) * (1.0 - 0.45 * seam_line);
+		float rim_heat = on_slab * (1.0 - smoothstep(0.72, 0.9, rift_f(p)));
+		col = mix(col, crust_rock, on_slab);
+		rim_heat *= rim_heat;
+		glow_add = glow_add * (1.0 - on_slab) + vec3(1.1, 0.16, 0.01) * rim_heat * 0.5 + vec3(1.4, 0.3, 0.03) * seam_line * on_slab * 0.4;
+		ht = mix(ht, rift_rise(p) * 1.9 + broad_slab * 1.2 + marks.x * 3.2 - seam_line * 0.6, on_slab);
+		// The walls: dark rock climbing out of the sea, with lava running down it in falls.
+		if (wall > 0.001) {
+			vec3 cliff = vec3(0.045, 0.036, 0.034) * (0.7 + 0.6 * vnoise(vec2(p.x * 0.5, p.y * 0.12)));
+			if (use_tex) {
+				float broad_cliff;
+				cliff *= detail2(tex_rock, avg_rock, vec2(p.x * 0.6, p.y), 30.0, dx, dy, broad_cliff) * 1.4;
+			}
+			float lane = vnoise(vec2(p.y * 0.07 + sin(p.x * 0.2) * 0.25, 2.0));
+			float fall = (1.0 - smoothstep(0.03, 0.07, abs(lane - 0.5))) * smoothstep(0.02, 0.3, wall);
+			float sign_x = p.x > 0.0 ? 1.0 : -1.0;
+			vec4 run = lava(vec2(p.y * 1.4, p.x * 0.5 + sign_x * TIME * 5.0), 0.75);
+			float climb = smoothstep(0.0, 0.35, wall);
+			col = mix(col, cliff, climb * (1.0 - fall));
+			glow_add = mix(glow_add, run.rgb * fall, climb);
+			ht = mix(ht, rift_rise(p) * 1.5 + lane * 2.0, climb);
+		}
+		// Sparks torn past by the wind in the rift: short bright streaks.
+		float streak = step(0.965, vnoise(vec2(p.x * 2.6, p.y * 0.22 + TIME * 7.0))) * step(0.45, vnoise(p * 0.07 + vec2(0.0, TIME * 0.3)));
+		glow_add += vec3(1.7, 0.7, 0.12) * streak * 0.8;
+	}
 	if (hell_world > 0.5) {
 		// The Throne World: nothing of the ordinary land is left. Black rock, paler ash on the high
 		// ground, and lava filling everything below a level.
@@ -849,7 +939,7 @@ void fragment() {
 		glow_add += vec3(1.6, 0.6, 0.1) * step(0.95, vnoise(on_wind2 * 2.9)) * step(0.5, vnoise(on_wind2 * 0.31)) * (1.0 - molten) * 0.7;
 	}
 	float cn = fbm(p * 0.02 + 300.0);
-	float creep = smoothstep(1.0 - corruption_amount, 1.06 - corruption_amount, cn + vnoise(p * 0.11) * 0.08) * step(0.001, corruption_amount) * (1.0 - hell_world);
+	float creep = smoothstep(1.0 - corruption_amount, 1.06 - corruption_amount, cn + vnoise(p * 0.11) * 0.08) * step(0.001, corruption_amount) * (1.0 - hell_world) * (1.0 - rift_world);
 	if (fire_placed) {
 		// A burning world's rifts and lava flows, where the map puts them. Lava is hottest in the
 		// middle of a rift or flow and cools to a dark, raised rim at its edge.

@@ -646,7 +646,7 @@ with a 240 cap, tick/frame alignment) before bosses arrive in Milestone 5.
   light from below, heat shimmer, clouds over them. Nothing is taller than 21 units above the
   lava, so all stay below the ships.
 - Cost at 3440x1440, 8x MSAA, 150%: 325 fps average, lows 291.
-- Not done: the boss and enemies are unchanged; the fourth stage (inside the rift) is unchanged.
+- Not done: the boss and enemies are unchanged.
 
 ## 2026-12-05: Marks on the Throne World's rock (owner: "something like the asteroids got")
 - `rock_marks` in `terrain.gdshader`: cells holding a crater or a boulder, four cells looked at
@@ -656,3 +656,18 @@ with a 240 cap, tick/frame alignment) before bosses arrive in Milestone 5.
 - The first try also lit the floor of many craters, which came out as a field of orange dots;
   now only a few of the largest glow, dimly.
 - Cost: 325 to about 293 fps average on this stage.
+
+## 2026-12-05: Through the Rift (owner: "stage 14 it is... make the molten lava look good")
+- `lava()` in `terrain.gdshader` now breaks the cooled crust into plates: the nearest two of a
+  scatter of points (nine cells looked at) give the plate and the distance to the seam, which
+  glows. Still value noise only; the gradient-noise version tried earlier cost too much.
+- The "hellscape" look is no longer the hive's floor recoloured. `rift_world` with `rift_f`,
+  `rift_wall`, `rift_slab` and `rift_rise` in `ground_height.gdshaderinc` (sines only, mirrored
+  in `terrain_background.gd`) give slabs about 2.6 units high and walls up to 18.
+- Whirlpools are spiral arms of heat worked out from the angle and distance to the eye. The
+  first try turned the lava's picture by an angle that grew with time, which wound it up into
+  thin lines after a while.
+- Spikes, wall needles and fire fountains are band meshes kept between plays (`_rift_meshes`).
+- Cost at 3440x1440, 8x MSAA, 150%: stage 14 317 fps average, lows 270. The new lava on the
+  Aude stage 12: 301, lows 273; Throne World 288, lows 259.
+- Judged from stills only (straight down and tilted); the motion has not been watched.
