@@ -82,6 +82,34 @@ float hive_rise(vec2 p) {
 	return rib * 3.2 + wall * wall * 17.0 + (swell * 0.5 + 0.8) * 2.6 * (1.0 - wall);
 }
 
+// Heat shimmer: over molten lava the air is hot and bends what is seen through it. This is how
+// far, and which way, the view of a ground position is shifted just now (in units; it wavers
+// quickly). The ground looks its picture up that far to one side, and trees and buildings are
+// moved the opposite way by the same amount, so that everything on the ground wavers together.
+uniform float heat_shimmer = 0.0;        // 1 = on (burning worlds, and the player's setting)
+uniform float heat_rivers = 0.0;         // 1 = the map's water is lava and shimmers too
+uniform sampler2D heat_water : filter_linear, repeat_disable;     // the map's ground image: a = water (0.5 = the shore)
+
+vec2 heat_bend(vec2 g) {
+	if (heat_shimmer < 0.5 || !use_growth_map) {
+		return vec2(0.0);
+	}
+	vec2 uv = (g - map_rect.xy) / map_rect.zw;
+	if (uv.x < 0.0 || uv.x > 1.0 || uv.y < 0.0 || uv.y > 1.0) {
+		return vec2(0.0);
+	}
+	vec4 hm = textureLod(map_growth, uv, 0.0);
+	float hot = max(smoothstep(0.44, 0.56, hm.r), smoothstep(0.36, 0.56, hm.g));
+	if (heat_rivers > 0.5) {
+		hot = max(hot, smoothstep(0.46, 0.54, textureLod(heat_water, uv, 0.0).a));
+	}
+	if (hot < 0.001) {
+		return vec2(0.0);
+	}
+	float waver = vnoise(g * 0.5 + vec2(TIME * 1.1, -TIME * 0.8));
+	return vec2(sin(TIME * 7.3 + g.y * 1.5 + waver * 8.0), cos(TIME * 6.1 + g.x * 1.7 + waver * 7.0)) * 0.3 * hot;
+}
+
 // ---- the cloud layer between the ground and the ships
 
 // Gradient noise: smoother than vnoise and without its square look. About 0..1.

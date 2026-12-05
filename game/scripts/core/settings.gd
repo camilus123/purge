@@ -17,6 +17,7 @@ var values: Dictionary = {
 	"quality": "high",            # "low", "medium", "high" or "custom"
 	"shadows": true,              # ships shade themselves and darken the ground below
 	"background_detail": true,    # 3D buildings and the cloud layer
+	"heat_shimmer": true,         # the ground, trees and buildings waver in the hot air over lava
 	"effects_density": 1.0,       # 0..1 share of sparks and debris drawn
 	"palette": "default",         # "default" or a palette named in data/assets.json ("colorblind")
 	"background_brightness": 1.0,
@@ -41,9 +42,9 @@ const MOUSE_NAMES := {MOUSE_BUTTON_LEFT: "LMB", MOUSE_BUTTON_RIGHT: "RMB", MOUSE
 	MOUSE_BUTTON_WHEEL_UP: "Wheel up", MOUSE_BUTTON_WHEEL_DOWN: "Wheel down", MOUSE_BUTTON_WHEEL_LEFT: "Wheel left",
 	MOUSE_BUTTON_WHEEL_RIGHT: "Wheel right", MOUSE_BUTTON_XBUTTON1: "Mouse 4", MOUSE_BUTTON_XBUTTON2: "Mouse 5"}
 const PRESETS := {
-	"low": {"shadows": false, "msaa": 0, "glow": false, "render_scale": 0.75, "background_detail": false, "effects_density": 0.4},
-	"medium": {"shadows": true, "msaa": 1, "glow": true, "render_scale": 1.0, "background_detail": true, "effects_density": 0.7},
-	"high": {"shadows": true, "msaa": 2, "glow": true, "render_scale": 1.0, "background_detail": true, "effects_density": 1.0},
+	"low": {"shadows": false, "msaa": 0, "glow": false, "render_scale": 0.75, "background_detail": false, "effects_density": 0.4, "heat_shimmer": false},
+	"medium": {"shadows": true, "msaa": 1, "glow": true, "render_scale": 1.0, "background_detail": true, "effects_density": 0.7, "heat_shimmer": true},
+	"high": {"shadows": true, "msaa": 2, "glow": true, "render_scale": 1.0, "background_detail": true, "effects_density": 1.0, "heat_shimmer": true},
 }
 
 

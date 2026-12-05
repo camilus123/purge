@@ -618,3 +618,16 @@ with a 240 cap, tick/frame alignment) before bosses arrive in Milestone 5.
   wavering). It bends the ground, the lava and what is painted on them, not the trees, buildings
   or ships above. A true screen-space shimmer would need a copy of the screen each frame, which
   at 3440x1440 and 150% is costly; not done.
+
+## 2026-12-05: Heat shimmer for trees and buildings (owner request, as an option)
+- Tried first as the owner asked: a sheet above the treetops that redraws the screen behind it
+  slightly displaced (screen and depth textures, ships excluded by depth). It worked, but copying
+  the screen each frame cost about 45 fps at 3440x1440, 150%, 8x MSAA (305 to 260 average) and
+  took the 1% lows to 230, under the owner's 240. Removed.
+- Kept instead: `heat_bend()` in `ground_height.gdshaderinc` gives the shift for a ground
+  position; the ground looks its picture up that far to one side and the tree and real-building
+  shaders move their points the opposite way. Everything on the ground wavers together for
+  about 6 fps (299 and 306 average, lows 264).
+- Ships are left out on purpose: they and their shots must stay sharp to play, and they fly 34
+  units (about 240 m at the map's scale) above the lava.
+- Not wavering: landmarks, flames, and the square shadows of buildings.

@@ -66,6 +66,11 @@ var _growth_tex: Texture2D
 var _growth_height: float = 3.0
 var _growth_node: Node3D
 var _fire: bool = false            # the map's placed "growth" is rifts, lava and fire
+# Materials that waver in the heat over lava: the ground, the trees, the buildings.
+var _shimmering: Array[ShaderMaterial] = []
+var _want_shimmer: bool = true
+var _ground_tex: Texture2D        # the map's ground image, as a texture
+var _lava_rivers: bool = false
 var _under_clouds: Array[ShaderMaterial] = []     # materials of things the cloud layer must hide: they follow the scroll
 # Inside the hive: the floor is raised and carries pods and tendrils of its own (there is no map).
 var _hive: bool = false
@@ -164,7 +169,9 @@ func setup(config: Dictionary) -> void:
 		_ground_mat.set_shader_parameter("raised_ground", 1.0)
 	if _fire:
 		_ground_mat.set_shader_parameter("growth_fire", 1.0)
-		_ground_mat.set_shader_parameter("lava_rivers", 1.0 if _theme_look(config).has("water_color") else 0.0)
+		_lava_rivers = _theme_look(config).has("water_color")
+		_want_shimmer = bool(config.get("shimmer", true))
+		_ground_mat.set_shader_parameter("lava_rivers", 1.0 if _lava_rivers else 0.0)
 		_ground_mat.set_shader_parameter("grid_cell", GRID)
 	for key: String in ["ocean", "urban_bias", "cloud_cover", "brightness", "light_tint", "building_tint", "hive", "cloud_color",
 			"scorched", "vein_glow", "corruption_color", "vein_color", "water_color", "tissue_tint",
@@ -209,6 +216,7 @@ func setup(config: Dictionary) -> void:
 		_map_ground = stage_map["ground_img"]
 		_map_roads = stage_map["roads_img"]
 		_ground_mat.set_shader_parameter("use_map", true)
+		_ground_tex = stage_map["ground_tex"]
 		_ground_mat.set_shader_parameter("map_ground", stage_map["ground_tex"])
 		_ground_mat.set_shader_parameter("map_roads", stage_map["roads_tex"])
 		_ground_mat.set_shader_parameter("map_over", stage_map["over_tex"])
@@ -295,6 +303,12 @@ func _put_under_clouds(mat: ShaderMaterial, look: Dictionary) -> void:
 func apply_ground_shape(mat: ShaderMaterial) -> void:
 	if _map_ground != null:
 		mat.set_shader_parameter("map_rect", Vector4(_map_rect.position.x, _map_rect.position.y, _map_rect.size.x, _map_rect.size.y))
+	if _fire and _map_ground != null and mat.shader != null and mat.shader.resource_path != "res://shaders/shadow_blob.gdshader":
+		mat.set_shader_parameter("heat_rivers", 1.0 if _lava_rivers else 0.0)
+		mat.set_shader_parameter("heat_water", _ground_tex)
+		mat.set_shader_parameter("heat_shimmer", 1.0 if _want_shimmer else 0.0)
+		if not mat in _shimmering:
+			_shimmering.append(mat)
 	# (Always said one way or the other: the ships' shadow material is kept from stage to stage.)
 	mat.set_shader_parameter("use_growth_map", _map_growth != null)
 	mat.set_shader_parameter("hive_floor", 1.0 if _hive else 0.0)
@@ -415,6 +429,14 @@ func _setup_growth(look: Dictionary, stage_map: Dictionary) -> void:
 		mi.material_override = mat
 		mi.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
 		_growth_node.add_child(mi)
+
+
+## Heat shimmer over lava ("Heat shimmer" in the options): the ground, the trees and the
+## buildings waver together. It can be switched while a stage is running.
+func set_full_shimmer(on: bool) -> void:
+	_want_shimmer = on
+	for mat: ShaderMaterial in _shimmering:
+		mat.set_shader_parameter("heat_shimmer", 1.0 if (on and _fire) else 0.0)
 
 
 ## Fire along the rifts and the lava flows of a burning world: flames standing at their edges.
@@ -665,6 +687,7 @@ func _setup_real_buildings(config: Dictionary, look: Dictionary, stage_map: Dict
 	var mat := ShaderMaterial.new()
 	mat.shader = load("res://shaders/real_building.gdshader")
 	_put_under_clouds(mat, look)
+	apply_ground_shape(mat)
 	mat.set_shader_parameter("lit_fraction", float(look.get("window_lit", 0.0)) if look.has("street_light") else 0.0)
 	if look.has("window_color"):
 		var wc: Array = look["window_color"]
@@ -1100,6 +1123,7 @@ func update(scroll: float) -> void:
 	_first_row = first
 	for mat in _under_clouds:
 		mat.set_shader_parameter("scroll", ground_scroll)
+
 	if _growth_node != null:
 		_growth_node.position = Vector3(-_offset.x, 0.0, ground_scroll - _offset.y)
 	if _real_node != null:

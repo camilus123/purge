@@ -30,6 +30,8 @@ varying vec3 v_at;
 void vertex() {
 	v_nrm = NORMAL;
 	v_at = VERTEX;
+	// Heat shimmer: the building wavers with the ground under it (its points are in map units).
+	VERTEX.xz -= heat_bend(VERTEX.xz);
 	v_cloud = 0.0;
 	if (cloud_cover > 0.0) {
 		// Worked out at the corners, not for every pixel: clouds are soft.
