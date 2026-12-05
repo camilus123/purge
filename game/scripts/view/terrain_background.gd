@@ -36,7 +36,7 @@ const THEMES := {
 		"water_color": [1.0, 0.3, 0.04], "light_tint": [1.0, 0.75, 0.66], "cloud_cover": 0.25, "cloud_color": [0.14, 0.11, 0.1], "building_tint": [0.3, 0.2, 0.2]},
 	"pyre_throne": {"hell": 1.0, "crust": 1.0, "window_lit": 0.2, "window_color": [1.0, 0.28, 0.05], "ruin": 0.95, "tissue_tint": [0.06, 0.025, 0.02], "brightness": 0.5, "scorched": 0.9, "urban_bias": 0.3, "corruption_color": [0.06, 0.02, 0.02], "vein_color": [1.0, 0.3, 0.04], "vein_glow": 2.6,
 		"water_color": [1.0, 0.28, 0.03], "light_tint": [1.0, 0.7, 0.6], "cloud_cover": 0.35, "cloud_color": [0.13, 0.09, 0.09], "building_tint": [0.28, 0.16, 0.16]},
-	"hellscape": {"crust": 1.0, "tissue_tint": [0.09, 0.03, 0.01], "hive": 1.0, "urban_bias": -10.0, "brightness": 0.55, "corruption_color": [0.1, 0.03, 0.02], "vein_color": [1.0, 0.36, 0.05], "vein_glow": 2.6},
+	"hellscape": {"rift": 1.0, "crust": 1.0, "tissue_tint": [0.09, 0.03, 0.01], "urban_bias": -10.0, "brightness": 0.55, "corruption_color": [0.1, 0.03, 0.02], "vein_color": [1.0, 0.36, 0.05], "vein_glow": 2.6},
 	"hive": {"hive": 1.0, "urban_bias": -10.0, "brightness": 0.55},
 	"city_dusk": {"street_light": 1.0, "window_lit": 0.42, "urban_bias": 0.55, "light_tint": [1.0, 0.72, 0.58], "brightness": 0.5, "cloud_cover": 0.18,
 		"building_tint": [1.0, 0.75, 0.62]},
@@ -77,6 +77,9 @@ var _hive: bool = false
 # The Throne World: raised black rock in a sea of lava, with its own buildings and spires (no map).
 var _hell: bool = false
 static var _hell_meshes: Dictionary = {}     # kept between plays, by where the stage flies
+# Inside the rift: a sea of lava with slabs of crust and walls (no map, no land).
+var _rift: bool = false
+static var _rift_meshes: Dictionary = {}
 static var _hive_meshes: Dictionary = {}     # kept between plays, by where the stage flies
 const TISSUE: Array[Color] = [Color(0.3, 0.09, 0.32), Color(0.24, 0.07, 0.28), Color(0.36, 0.12, 0.3), Color(0.2, 0.1, 0.26)]
 const BAND := 64.0         # real buildings are grouped into meshes by this much distance along the stage
@@ -155,9 +158,10 @@ func setup(config: Dictionary) -> void:
 			_growth_height = 0.0               # lava lies in the ground; it does not mound up
 	_hive = float(_theme_look(config).get("hive", 0.0)) > 0.5 and bool(config.get("detail", true))
 	_hell = float(_theme_look(config).get("hell", 0.0)) > 0.5 and bool(config.get("detail", true))
-	if _hell:
+	_rift = float(_theme_look(config).get("rift", 0.0)) > 0.5 and bool(config.get("detail", true))
+	if _hell or _rift:
 		_want_shimmer = bool(config.get("shimmer", true))
-	var fine := raised or (grown and not _fire) or _hive or _hell
+	var fine := raised or (grown and not _fire) or _hive or _hell or _rift
 	if fine:
 		plane.subdivide_width = int(360 / GRID) - 1
 		plane.subdivide_depth = int(420 / GRID) - 1
@@ -287,6 +291,8 @@ func setup(config: Dictionary) -> void:
 		_setup_growth(look, stage_map)
 	if _hell:
 		_setup_hell(look)
+	if _rift:
+		_setup_rift(look)
 	if (_map_ground != null or raised) and _detail and bool(config.get("trees", true)):
 		_setup_trees(config, look, stage_map)
 	for i in COLS * ROWS:
@@ -312,7 +318,8 @@ func apply_ground_shape(mat: ShaderMaterial) -> void:
 	if _map_ground != null:
 		mat.set_shader_parameter("map_rect", Vector4(_map_rect.position.x, _map_rect.position.y, _map_rect.size.x, _map_rect.size.y))
 	mat.set_shader_parameter("hell_world", 1.0 if _hell else 0.0)
-	if ((_fire and _map_ground != null) or _hell) and mat.shader != null and mat.shader.resource_path != "res://shaders/shadow_blob.gdshader":
+	mat.set_shader_parameter("rift_world", 1.0 if _rift else 0.0)
+	if ((_fire and _map_ground != null) or _hell or _rift) and mat.shader != null and mat.shader.resource_path != "res://shaders/shadow_blob.gdshader":
 		mat.set_shader_parameter("heat_rivers", 1.0 if _lava_rivers else 0.0)
 		if _ground_tex != null:
 			mat.set_shader_parameter("heat_water", _ground_tex)
@@ -344,8 +351,126 @@ func _growth_rise(x: float, y: float) -> float:
 		return _hive_rise(x, y)
 	if _hell:
 		return _hell_rise(x, y)
+	if _rift:
+		return _rift_rise(x, y)
 	var inside := (_growth_at(x, y).r - 0.5) * 32.0
 	return _growth_height * (1.0 - exp(-inside / 5.0)) if inside > 0.0 else 0.0
+
+
+## The rift's shapes at a ground position. Must match rift_f(), rift_wall(), rift_slab() and
+## rift_rise() in ground_height.gdshaderinc.
+static func _rift_f(x: float, y: float) -> float:
+	return sin(x * 0.047 + 0.6) * sin(y * 0.039 + 1.1) + 0.55 * sin((x * 0.8 + y) * 0.061 + 2.3) + 0.45 * sin((x - y * 0.7) * 0.083)
+
+
+static func _rift_wall(x: float, y: float) -> float:
+	return smoothstep(30.0, 56.0, absf(x + sin(y * 0.017) * 7.0) + sin(y * 0.13) * 3.0 + sin(y * 0.37 + x * 0.21) * 1.5)
+
+
+static func _rift_rise(x: float, y: float) -> float:
+	var wall := _rift_wall(x, y)
+	var slab := smoothstep(0.6, 0.72, _rift_f(x, y)) * (1.0 - smoothstep(0.0, 0.25, wall))
+	return slab * (2.6 + 0.5 * sin(x * 0.11 + y * 0.07)) + wall * wall * 18.0
+
+
+## What stands in the rift: spikes on the slabs of crust, needles of rock on the walls, and
+## fountains of fire out in the open lava.
+func _setup_rift(look: Dictionary) -> void:
+	var key := "%d,%d" % [int(_offset.x), int(_offset.y)]
+	if not _rift_meshes.has(key):
+		_rift_meshes[key] = _rift_world_meshes()
+	var rock_mat := ShaderMaterial.new()
+	rock_mat.shader = load("res://shaders/hell_building.gdshader")
+	rock_mat.set_shader_parameter("brightness", float(look.get("brightness", 0.55)))
+	if look.has("vein_color"):
+		var vc: Array = look["vein_color"]
+		rock_mat.set_shader_parameter("fire", Color(vc[0], vc[1], vc[2]))
+	_put_under_clouds(rock_mat, look)
+	apply_ground_shape(rock_mat)
+	var flame_mat := ShaderMaterial.new()
+	flame_mat.shader = load("res://shaders/flame.gdshader")
+	_growth_node = Node3D.new()
+	add_child(_growth_node)
+	for pair: Array in _rift_meshes[key]:
+		for n in 2:
+			if pair[n] == null:
+				continue
+			var mi := MeshInstance3D.new()
+			mi.mesh = pair[n]
+			mi.material_override = rock_mat if n == 0 else flame_mat
+			mi.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+			_growth_node.add_child(mi)
+
+
+func _rift_world_meshes() -> Array:
+	const PLOT := 11.0
+	var rocks := {}
+	var fires := {}
+	var rng := RandomNumberGenerator.new()
+	rng.seed = 1414
+	var y := _offset.y + 260.0
+	var far := _offset.y - 7000.0
+	while y > far:
+		y -= PLOT
+		var x := -84.0
+		while x < 84.0:
+			x += PLOT
+			var px := x + rng.randf_range(-3.0, 3.0) + _offset.x
+			var py := y + rng.randf_range(-3.0, 3.0)
+			var f := _rift_f(px, py)
+			var wall := _rift_wall(px, py)
+			var pick := rng.randf()
+			var at := Vector3(px, GROUND_Y + _rift_rise(px, py) - 0.3, py)
+			if wall > 0.3:
+				if pick < 0.3:
+					# A needle of rock on the wall, leaning out over the sea.
+					var lean := Vector2(-signf(px - _offset.x), 0.0) * rng.randf_range(0.1, 0.5)
+					_hell_cone(_hell_band(rocks, py), at, rng.randf_range(1.0, 2.2), 0.0, rng.randf_range(4.0, 10.0), 5,
+							Color(0.1, 0.082, 0.078) * rng.randf_range(0.8, 1.2), 0.0, lean)
+			elif f > 0.8:
+				if pick < 0.3:
+					_hell_spikes(_hell_band(rocks, py), at, rng, 12.0, pick < 0.08)
+			elif f < 0.3 and wall < 0.02 and pick > 0.988:
+				# A fountain of fire out in the open lava.
+				var d := _flame_band(fires, py)
+				var spread := rng.randf_range(2.8, 4.6)
+				for k in rng.randi_range(28, 46):
+					var a := rng.randf() * TAU
+					var out_ := sqrt(rng.randf()) * spread
+					_add_flame(d, Vector3(px + cos(a) * out_, GROUND_Y, py + sin(a) * out_), rng.randf_range(0.8, 1.7),
+							rng.randf_range(2.6, 6.0) * (1.0 - 0.45 * out_ / spread), rng.randf())
+	var out := []
+	var all_bands := {}
+	for band: int in rocks:
+		all_bands[band] = true
+	for band: int in fires:
+		all_bands[band] = true
+	for band: int in all_bands:
+		var rock_mesh: ArrayMesh = null
+		var fire_mesh: ArrayMesh = null
+		if rocks.has(band) and not (rocks[band]["i"] as PackedInt32Array).is_empty():
+			var bd: Dictionary = rocks[band]
+			var arrays := []
+			arrays.resize(Mesh.ARRAY_MAX)
+			arrays[Mesh.ARRAY_VERTEX] = bd["v"]
+			arrays[Mesh.ARRAY_NORMAL] = bd["n"]
+			arrays[Mesh.ARRAY_COLOR] = bd["c"]
+			arrays[Mesh.ARRAY_TEX_UV] = bd["uv"]
+			arrays[Mesh.ARRAY_INDEX] = bd["i"]
+			rock_mesh = ArrayMesh.new()
+			rock_mesh.add_surface_from_arrays(Mesh.PRIMITIVE_TRIANGLES, arrays)
+		if fires.has(band) and not (fires[band]["i"] as PackedInt32Array).is_empty():
+			var fd: Dictionary = fires[band]
+			var fa := []
+			fa.resize(Mesh.ARRAY_MAX)
+			fa[Mesh.ARRAY_VERTEX] = fd["v"]
+			fa[Mesh.ARRAY_COLOR] = fd["c"]
+			fa[Mesh.ARRAY_TEX_UV] = fd["uv"]
+			fa[Mesh.ARRAY_INDEX] = fd["i"]
+			fire_mesh = ArrayMesh.new()
+			fire_mesh.add_surface_from_arrays(Mesh.PRIMITIVE_TRIANGLES, fa)
+		out.append([rock_mesh, fire_mesh])
+	return out
 
 
 ## The Throne World's land at a ground position, on the scale where lava lies at HELL_LAVA.
@@ -662,7 +787,7 @@ func _setup_growth(look: Dictionary, stage_map: Dictionary) -> void:
 func set_full_shimmer(on: bool) -> void:
 	_want_shimmer = on
 	for mat: ShaderMaterial in _shimmering:
-		mat.set_shader_parameter("heat_shimmer", 1.0 if (on and (_fire or _hell)) else 0.0)
+		mat.set_shader_parameter("heat_shimmer", 1.0 if (on and (_fire or _hell or _rift)) else 0.0)
 
 
 ## Fire along the rifts and the lava flows of a burning world: flames standing at their edges.

@@ -1,5 +1,17 @@
 # Changelog
 
+## Through the Rift, and better lava everywhere (2026-12-05)
+- Molten lava is redrawn for every stage that has it: where it cools, the crust breaks into
+  plates, each its own shade, with bright cracks between them that drift and fold slowly; open
+  lava glows orange to white-hot between the plates.
+- Pyre's fourth stage is the inside of the rift now, not the hive's floor in red. There is no
+  ground, only a sea of lava with hotter and cooler reaches and whirlpools turning in it.
+- Slabs of black crust float on the sea, raised, cratered and cracked, hot along the rim, with
+  clusters of obsidian spikes on them.
+- The rift's walls stand up along both edges (real raised rock, as the islands are) with needles
+  of rock leaning out and streams of lava running down into the sea.
+- Fountains of fire out in the open lava, streaks of sparks, and the heat shimmer over everything.
+
 ## The Throne World's rock is cratered (2026-12-05)
 - Its bare ground has craters with raised rims at three sizes, boulders and cracks, shaded by
   the sun the way the asteroids' surface is. A few of the largest craters glow dull red.
