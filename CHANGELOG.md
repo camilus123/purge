@@ -1,5 +1,9 @@
 # Changelog
 
+## The Throne World's rock is cratered (2026-12-05)
+- Its bare ground has craters with raised rims at three sizes, boulders and cracks, shaded by
+  the sun the way the asteroids' surface is. A few of the largest craters glow dull red.
+
 ## The Throne World (2026-12-05)
 - Pyre's last stage is a world of its own now, not a burnt city of ordinary blocks. Black rock
   stands up out of a sea of lava: real raised terrain, as the islands are, with crags and paler

@@ -213,6 +213,45 @@ vec2 tissue_skin(vec2 p, float cells) {
 	return sum / cells;
 }
 
+// The marks on bare rock (the Throne World): craters with a raised rim, and boulders, at one size.
+// Space is cut into cells; a cell may hold one or the other. Returns the height they add in units
+// (x, for the sun shading: negative in a crater, positive on a rim or a boulder) and how pale or
+// dark the rock is there (y). Nothing reaches further than half a cell, so only the four cells
+// round the point are looked at. Done the way the asteroids' small craters are.
+vec2 rock_marks(vec2 p, float cells) {
+	vec2 q = p * cells;
+	vec2 base = floor(q - 0.5);
+	vec2 sum = vec2(0.0);
+	for (int x = 0; x <= 1; x++) {
+		for (int y = 0; y <= 1; y++) {
+			vec2 cell = base + vec2(float(x), float(y));
+			float pick = hash(cell + 21.0);
+			if (pick < 0.22) {
+				continue;
+			}
+			vec2 centre = cell + vec2(hash(cell + 2.7), hash(cell + 6.3));
+			float radius = 0.15 + 0.14 * hash(cell + 4.1);
+			float d = length(q - centre) / radius;
+			if (d > 1.7) {
+				continue;
+			}
+			float size = radius / cells;                 // its radius in units
+			float dome = clamp(1.0 - d * d, 0.0, 1.0);
+			if (pick > 0.84) {
+				// A boulder.
+				sum += vec2(dome * size * 0.55, dome * 0.35);
+			} else {
+				// A crater: a bowl with a flattish floor, a sharp rim, a gentle apron outside it.
+				float off = d - 1.0;
+				float rim = exp(-off * off / (off < 0.0 ? 0.02 : 0.1));
+				float bowl = 1.0 - (1.0 - dome) * (1.0 - dome);
+				sum += vec2((0.36 * rim - bowl) * size * 0.42, 0.45 * rim - bowl * 0.75);
+			}
+		}
+	}
+	return sum;
+}
+
 // Molten rock at a point: xyz = its light (it shines by itself, well above 1 where it is hottest),
 // w = how much of it is cooled crust. `heat` is 0 at the edge of the lava and 1 in the middle.
 // Slabs of dark crust drift on it and break up; the cracks between them glow.
@@ -762,7 +801,7 @@ void fragment() {
 		// The Throne World: nothing of the ordinary land is left. Black rock, paler ash on the high
 		// ground, and lava filling everything below a level.
 		float h = hell_h(p);
-		vec3 basalt = vec3(0.043, 0.035, 0.034);
+		vec3 basalt = vec3(0.055, 0.046, 0.044);
 		float broad_rock2 = 1.0;
 		if (use_tex) {
 			basalt *= detail2(tex_rock, avg_rock, p, 38.0, dx, dy, broad_rock2) * 1.5;
@@ -771,7 +810,17 @@ void fragment() {
 		col = mix(basalt, ash, smoothstep(0.5, 1.5, h + (vnoise(p * 0.2) - 0.5) * 0.4));
 		// Layers in the rock show as bands across the slopes.
 		col *= 0.86 + 0.14 * sin(h * 46.0 + vnoise(p * 0.3) * 4.0);
-		ht = hell_rise(p) * 1.9 + broad_rock2 * 1.3;
+		// Its surface: craters at three sizes, boulders, and cracks.
+		vec2 big_marks = rock_marks(p, 0.055);
+		vec2 marks = big_marks * vec2(1.5, 1.0) + rock_marks(p + 40.0, 0.15) + rock_marks(p + 90.0, 0.45);
+		float crack_line = 1.0 - smoothstep(0.0, 0.045, abs(gnoise(p * 0.17 + 5.0) - 0.5));
+		crack_line = max(crack_line, (1.0 - smoothstep(0.0, 0.05, abs(gnoise(p * 0.41 + 31.0) - 0.5))) * 0.6);
+		col *= 1.0 + clamp(marks.y, -0.8, 0.9) * 0.75;
+		col *= 1.0 - 0.45 * crack_line;
+		// A deep crater floor here and there still glows.
+		// A few of the largest craters still have a dull red glow deep in their floor.
+		glow_add += vec3(0.9, 0.12, 0.01) * smoothstep(0.62, 0.78, -big_marks.y) * smoothstep(0.74, 0.82, vnoise(p * 0.02 + 9.0)) * (0.5 + 0.5 * vnoise(p * 0.8 + TIME * 0.2)) * 0.5;
+		ht = hell_rise(p) * 1.9 + broad_rock2 * 1.3 + marks.x * 3.4 - crack_line * 0.6;
 		water_mask = 0.0;
 		// Cracks in the rock near the lava glow.
 		float crack = 1.0 - smoothstep(0.0, 0.03, abs(vnoise(p * 0.1 + 17.0) - 0.5));
