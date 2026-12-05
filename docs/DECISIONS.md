@@ -605,3 +605,16 @@ with a 240 cap, tick/frame alignment) before bosses arrive in Milestone 5.
 - Carcassonne's walls are a model placed by hand; the houses inside are the map's own.
 - Not done: the fourth stage (inside the rift) and the fifth (the Throne World) are unchanged;
   hazards and enemies are not tied to where the lava is.
+
+## 2026-12-05: Fire, second try (owner feedback on the first)
+- The owner marked the lone flames as wrong ("yellow balls jumping up and down") and a dense
+  cluster of them as better. A single flame seen from straight above is a dot, and its height
+  pulsing reads as bouncing. Clusters stay (40% of rifts, 26 to 44 flames within 4 units, with
+  the pulsing reduced); the rest are removed.
+- Fire is otherwise drawn in the ground shader, where it can have shape: noise layers sliding
+  past each other make tongues in a band outside the lava's rim, switched on in stretches by a
+  slow mask so the edge is not outlined all the way round.
+- Heat shimmer is done by looking the ground up slightly to one side near lava (0.3 units,
+  wavering). It bends the ground, the lava and what is painted on them, not the trees, buildings
+  or ships above. A true screen-space shimmer would need a copy of the screen each frame, which
+  at 3440x1440 and 150% is costly; not done.

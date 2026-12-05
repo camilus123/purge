@@ -1,5 +1,13 @@
 # Changelog
 
+## Pyre's fire, second try (2026-12-05)
+- The single flames dotted along every rift and lava flow are gone: from above they were
+  bobbing yellow balls. About four rifts in ten keep a dense fountain of fire at their heart.
+- Fire is now drawn where the lava meets the land: ragged tongues of flame that lick out along
+  stretches of the edge and die back, patches of scorched ground still burning further out, and
+  sparks carried on the wind.
+- Heat shimmer: the ground on and beside molten lava wavers, as seen through hot air.
+
 ## Pyre on the Aude, with rifts, lava and fire on the map (2026-12-04)
 - Pyre's first three stages follow the Aude in the south of France. "The First Rift": the upper
   gorges past Axat to Quillan. "Burning Continents": Quillan, Esperaza, Couiza, Alet and Limoux.

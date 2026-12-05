@@ -16,7 +16,7 @@ void vertex() {
 	float sway = UV.y * UV.y;
 	VERTEX.x += sin(TIME * 5.3 + v_seed + UV.y * 4.0) * 0.35 * sway * COLOR.r;
 	VERTEX.z += cos(TIME * 4.1 + v_seed * 1.7 + UV.y * 3.0) * 0.35 * sway * COLOR.r;
-	VERTEX.y *= 0.82 + 0.26 * sin(TIME * 7.0 + v_seed * 2.3);
+	VERTEX.y *= 0.92 + 0.1 * sin(TIME * 7.0 + v_seed * 2.3);
 }
 
 void fragment() {

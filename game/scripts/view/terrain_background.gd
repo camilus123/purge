@@ -437,28 +437,22 @@ func _flame_meshes(growth: Dictionary) -> Array:
 	var bands := {}
 	var rng := RandomNumberGenerator.new()
 	rng.seed = 613
-	# Round each rift: try places near it and keep those just outside the lava, on its rim.
+	# A few rifts throw up a fountain of fire: a tight crowd of flames at their heart. (Lone
+	# flames dotted along every rift and flow looked like bobbing lights and were taken out.)
 	for site: Array in growth.get("sites", []):
+		if rng.randf() > 0.4:
+			continue
 		var x := float(site[0])
 		var y := float(site[1])
-		var r := float(site[2])
-		for k in clampi(int(r * 5.0), 12, 260):
-			var px := x + rng.randf_range(-1.5, 1.5) * r
-			var py := y + rng.randf_range(-1.5, 1.5) * r
-			var inside := (_growth_at(px, py).r - 0.5) * 32.0
-			if inside > -0.2 or inside < -2.2:
-				continue
-			_add_flame(_flame_band(bands, py), Vector3(px, GROUND_Y, py), rng.randf_range(0.8, 1.8), rng.randf_range(2.2, 5.0), rng.randf())
-	# Along each flow, on one bank or the other, here and there.
-	for t: Array in growth.get("tendrils", []):
-		var count := t.size() / 3
-		for k in range(1, count - 1):
-			if rng.randf() > 0.1:
-				continue
-			var p := Vector2(t[k * 3], t[k * 3 + 1])
-			var q := Vector2(t[(k + 1) * 3], t[(k + 1) * 3 + 1])
-			var side := (q - p).normalized().orthogonal() * (float(t[k * 3 + 2]) + 0.5) * (1.0 if rng.randf() > 0.5 else -1.0)
-			_add_flame(_flame_band(bands, p.y), Vector3(p.x + side.x, GROUND_Y, p.y + side.y), rng.randf_range(0.55, 1.2), rng.randf_range(1.5, 3.4), rng.randf())
+		var spread := rng.randf_range(2.6, 4.4)
+		for k in rng.randi_range(26, 44):
+			var a := rng.randf() * TAU
+			var out_ := sqrt(rng.randf()) * spread
+			var px := x + cos(a) * out_
+			var py := y + sin(a) * out_
+			# Tallest in the middle of the fountain.
+			var tall := rng.randf_range(2.4, 5.4) * (1.0 - 0.45 * out_ / spread)
+			_add_flame(_flame_band(bands, py), Vector3(px, GROUND_Y, py), rng.randf_range(0.8, 1.7), tall, rng.randf())
 	var out := []
 	for band: int in bands:
 		var d: Dictionary = bands[band]
