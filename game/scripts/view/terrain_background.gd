@@ -34,7 +34,7 @@ const THEMES := {
 		"water_color": [1.0, 0.3, 0.04], "light_tint": [1.0, 0.82, 0.72], "cloud_cover": 0.3, "cloud_color": [0.16, 0.13, 0.12], "building_tint": [0.6, 0.4, 0.36]},
 	"pyre_citadel": {"crust": 1.0, "window_lit": 0.16, "window_color": [1.0, 0.32, 0.06], "ruin": 0.85, "tissue_tint": [0.05, 0.03, 0.025], "brightness": 0.5, "scorched": 0.8, "urban_bias": 0.7, "corruption_color": [0.06, 0.025, 0.02], "vein_color": [1.0, 0.36, 0.05], "vein_glow": 2.4,
 		"water_color": [1.0, 0.3, 0.04], "light_tint": [1.0, 0.75, 0.66], "cloud_cover": 0.25, "cloud_color": [0.14, 0.11, 0.1], "building_tint": [0.3, 0.2, 0.2]},
-	"pyre_throne": {"crust": 1.0, "window_lit": 0.2, "window_color": [1.0, 0.28, 0.05], "ruin": 0.95, "tissue_tint": [0.06, 0.025, 0.02], "brightness": 0.5, "scorched": 0.9, "urban_bias": 0.3, "corruption_color": [0.06, 0.02, 0.02], "vein_color": [1.0, 0.3, 0.04], "vein_glow": 2.6,
+	"pyre_throne": {"hell": 1.0, "crust": 1.0, "window_lit": 0.2, "window_color": [1.0, 0.28, 0.05], "ruin": 0.95, "tissue_tint": [0.06, 0.025, 0.02], "brightness": 0.5, "scorched": 0.9, "urban_bias": 0.3, "corruption_color": [0.06, 0.02, 0.02], "vein_color": [1.0, 0.3, 0.04], "vein_glow": 2.6,
 		"water_color": [1.0, 0.28, 0.03], "light_tint": [1.0, 0.7, 0.6], "cloud_cover": 0.35, "cloud_color": [0.13, 0.09, 0.09], "building_tint": [0.28, 0.16, 0.16]},
 	"hellscape": {"crust": 1.0, "tissue_tint": [0.09, 0.03, 0.01], "hive": 1.0, "urban_bias": -10.0, "brightness": 0.55, "corruption_color": [0.1, 0.03, 0.02], "vein_color": [1.0, 0.36, 0.05], "vein_glow": 2.6},
 	"hive": {"hive": 1.0, "urban_bias": -10.0, "brightness": 0.55},
@@ -74,6 +74,9 @@ var _lava_rivers: bool = false
 var _under_clouds: Array[ShaderMaterial] = []     # materials of things the cloud layer must hide: they follow the scroll
 # Inside the hive: the floor is raised and carries pods and tendrils of its own (there is no map).
 var _hive: bool = false
+# The Throne World: raised black rock in a sea of lava, with its own buildings and spires (no map).
+var _hell: bool = false
+static var _hell_meshes: Dictionary = {}     # kept between plays, by where the stage flies
 static var _hive_meshes: Dictionary = {}     # kept between plays, by where the stage flies
 const TISSUE: Array[Color] = [Color(0.3, 0.09, 0.32), Color(0.24, 0.07, 0.28), Color(0.36, 0.12, 0.3), Color(0.2, 0.1, 0.26)]
 const BAND := 64.0         # real buildings are grouped into meshes by this much distance along the stage
@@ -151,7 +154,10 @@ func setup(config: Dictionary) -> void:
 		if _fire:
 			_growth_height = 0.0               # lava lies in the ground; it does not mound up
 	_hive = float(_theme_look(config).get("hive", 0.0)) > 0.5 and bool(config.get("detail", true))
-	var fine := raised or (grown and not _fire) or _hive
+	_hell = float(_theme_look(config).get("hell", 0.0)) > 0.5 and bool(config.get("detail", true))
+	if _hell:
+		_want_shimmer = bool(config.get("shimmer", true))
+	var fine := raised or (grown and not _fire) or _hive or _hell
 	if fine:
 		plane.subdivide_width = int(360 / GRID) - 1
 		plane.subdivide_depth = int(420 / GRID) - 1
@@ -279,6 +285,8 @@ func setup(config: Dictionary) -> void:
 		_setup_real_buildings(config, look, stage_map)
 	if _map_growth != null or _hive:
 		_setup_growth(look, stage_map)
+	if _hell:
+		_setup_hell(look)
 	if (_map_ground != null or raised) and _detail and bool(config.get("trees", true)):
 		_setup_trees(config, look, stage_map)
 	for i in COLS * ROWS:
@@ -303,9 +311,11 @@ func _put_under_clouds(mat: ShaderMaterial, look: Dictionary) -> void:
 func apply_ground_shape(mat: ShaderMaterial) -> void:
 	if _map_ground != null:
 		mat.set_shader_parameter("map_rect", Vector4(_map_rect.position.x, _map_rect.position.y, _map_rect.size.x, _map_rect.size.y))
-	if _fire and _map_ground != null and mat.shader != null and mat.shader.resource_path != "res://shaders/shadow_blob.gdshader":
+	mat.set_shader_parameter("hell_world", 1.0 if _hell else 0.0)
+	if ((_fire and _map_ground != null) or _hell) and mat.shader != null and mat.shader.resource_path != "res://shaders/shadow_blob.gdshader":
 		mat.set_shader_parameter("heat_rivers", 1.0 if _lava_rivers else 0.0)
-		mat.set_shader_parameter("heat_water", _ground_tex)
+		if _ground_tex != null:
+			mat.set_shader_parameter("heat_water", _ground_tex)
 		mat.set_shader_parameter("heat_shimmer", 1.0 if _want_shimmer else 0.0)
 		if not mat in _shimmering:
 			_shimmering.append(mat)
@@ -332,8 +342,224 @@ func _growth_at(x: float, y: float) -> Color:
 func _growth_rise(x: float, y: float) -> float:
 	if _hive:
 		return _hive_rise(x, y)
+	if _hell:
+		return _hell_rise(x, y)
 	var inside := (_growth_at(x, y).r - 0.5) * 32.0
 	return _growth_height * (1.0 - exp(-inside / 5.0)) if inside > 0.0 else 0.0
+
+
+## The Throne World's land at a ground position, on the scale where lava lies at HELL_LAVA.
+## Must match hell_h() in ground_height.gdshaderinc.
+const HELL_LAVA := -0.25
+static func _hell_h(x: float, y: float) -> float:
+	var broad := sin(x * 0.021 + 1.7) * sin(y * 0.017 + 0.4)
+	var cross := sin((x + y) * 0.033 + 2.1) * 0.5 + sin((x - y * 1.3) * 0.027) * 0.5
+	var crag := 1.0 - absf(sin(x * 0.045 + sin(y * 0.031) * 1.5))
+	return broad * 0.9 + cross * 0.6 + crag * crag * 0.7
+
+
+## How far that land stands above the lava. Must match hell_rise() in ground_height.gdshaderinc.
+static func _hell_rise(x: float, y: float) -> float:
+	return minf(pow(maxf(_hell_h(x, y) - HELL_LAVA, 0.0), 1.3) * 5.5, 13.0)
+
+
+## The Throne World's own buildings and spires, standing on its rock.
+func _setup_hell(look: Dictionary) -> void:
+	var key := "%d,%d" % [int(_offset.x), int(_offset.y)]
+	if not _hell_meshes.has(key):
+		_hell_meshes[key] = _hell_world_meshes()
+	var mat := ShaderMaterial.new()
+	mat.shader = load("res://shaders/hell_building.gdshader")
+	mat.set_shader_parameter("brightness", float(look.get("brightness", 0.5)))
+	if look.has("light_tint"):
+		var lt: Array = look["light_tint"]
+		mat.set_shader_parameter("light_tint", Color(lt[0], lt[1], lt[2]))
+	if look.has("vein_color"):
+		var vc: Array = look["vein_color"]
+		mat.set_shader_parameter("fire", Color(vc[0], vc[1], vc[2]))
+	_put_under_clouds(mat, look)
+	apply_ground_shape(mat)
+	_growth_node = Node3D.new()
+	add_child(_growth_node)
+	for mesh: ArrayMesh in _hell_meshes[key]:
+		var mi := MeshInstance3D.new()
+		mi.mesh = mesh
+		mi.material_override = mat
+		mi.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+		_growth_node.add_child(mi)
+
+
+## Places and builds them: the land is cut into plots; a plot on dry rock may hold a horned tower,
+## a stepped altar with a molten top, a cluster of obsidian spikes or a bare rock needle. They
+## gather in strongholds (a slow pattern decides where) with wasteland between.
+func _hell_world_meshes() -> Array:
+	const PLOT := 13.0
+	var bands := {}
+	var rng := RandomNumberGenerator.new()
+	rng.seed = 6660
+	var y := _offset.y + 260.0
+	var far := _offset.y - 9200.0
+	while y > far:
+		y -= PLOT
+		var x := -84.0
+		while x < 84.0:
+			x += PLOT
+			var px := x + rng.randf_range(-3.5, 3.5) + _offset.x
+			var py := y + rng.randf_range(-3.5, 3.5)
+			var h := _hell_h(px, py)
+			var pick := rng.randf()
+			if h < HELL_LAVA + 0.22:
+				continue                                  # lava, or its very shore
+			var ground := GROUND_Y + _hell_rise(px, py) - 0.3
+			var hold := sin(px * 0.013 + 0.7) * sin(py * 0.009 + 1.9) + sin((px - py) * 0.006) * 0.5      # > 0.25: a stronghold
+			var room := 21.0 - _hell_rise(px, py)           # how tall a thing may be here and stay below the ships
+			var d := _hell_band(bands, py)
+			var at := Vector3(px, ground, py)
+			if hold > 0.25 and pick < 0.2:
+				_hell_tower(d, at, rng, room)
+			elif hold > 0.25 and pick < 0.34:
+				_hell_altar(d, at, rng)
+			elif (hold > 0.1 and pick < 0.62) or pick > 0.93:
+				_hell_spikes(d, at, rng, room, hold > 0.1)
+			elif pick > 0.72:
+				# A bare needle of rock.
+				_hell_cone(d, at, rng.randf_range(0.9, 1.9), 0.0, minf(rng.randf_range(4.0, 11.0), room), 5,
+						Color(0.11, 0.09, 0.085), 0.0, Vector2(rng.randf_range(-0.2, 0.2), rng.randf_range(-0.2, 0.2)))
+	var out := []
+	for band: int in bands:
+		var bd: Dictionary = bands[band]
+		if (bd["i"] as PackedInt32Array).is_empty():
+			continue
+		var arrays := []
+		arrays.resize(Mesh.ARRAY_MAX)
+		arrays[Mesh.ARRAY_VERTEX] = bd["v"]
+		arrays[Mesh.ARRAY_NORMAL] = bd["n"]
+		arrays[Mesh.ARRAY_COLOR] = bd["c"]
+		arrays[Mesh.ARRAY_TEX_UV] = bd["uv"]
+		arrays[Mesh.ARRAY_INDEX] = bd["i"]
+		var mesh := ArrayMesh.new()
+		mesh.add_surface_from_arrays(Mesh.PRIMITIVE_TRIANGLES, arrays)
+		out.append(mesh)
+	return out
+
+
+func _hell_band(bands: Dictionary, y: float) -> Dictionary:
+	var band := floori(y / BAND)
+	if not bands.has(band):
+		bands[band] = {"v": PackedVector3Array(), "n": PackedVector3Array(), "c": PackedColorArray(), "uv": PackedVector2Array(), "i": PackedInt32Array()}
+	return bands[band]
+
+
+## A tapering many-sided post standing on `at`: `bottom` and `top` are its radii (top 0 makes a
+## spike), `lean` tilts its top sideways by that share of its height. `kind` is the shader's code
+## for the piece (0 rock, 0.5 building, 1 molten). With `cap` its top is closed with a flat lid of kind `cap_kind`.
+func _hell_cone(d: Dictionary, at: Vector3, bottom: float, top: float, height: float, sides: int, shade: Color, kind: float,
+		lean: Vector2 = Vector2.ZERO, cap: bool = false, cap_kind: float = 0.0) -> void:
+	var v: PackedVector3Array = d["v"]
+	var nr: PackedVector3Array = d["n"]
+	var col: PackedColorArray = d["c"]
+	var uv: PackedVector2Array = d["uv"]
+	var idx: PackedInt32Array = d["i"]
+	var c := shade.srgb_to_linear()
+	c.a = kind
+	var first := v.size()
+	var off := Vector3(lean.x * height, height, lean.y * height)
+	var slope := (bottom - top) / maxf(height, 0.01)
+	for q in sides + 1:
+		var a := TAU * q / sides
+		var out := Vector3(cos(a), 0.0, sin(a))
+		v.append(at + out * bottom)
+		v.append(at + off + out * top)
+		var n := (out + Vector3(0.0, slope, 0.0)).normalized()
+		nr.append(n)
+		nr.append(n)
+		col.append(c)
+		col.append(c)
+		uv.append(Vector2(float(q) / sides, 0.0))
+		uv.append(Vector2(float(q) / sides, 1.0))
+	for q in sides:
+		var a0 := first + q * 2
+		idx.append_array([a0, a0 + 1, a0 + 2, a0 + 2, a0 + 1, a0 + 3])
+	if cap and top > 0.01:
+		var lid := shade.srgb_to_linear()
+		lid.a = cap_kind
+		var centre := v.size()
+		v.append(at + off)
+		nr.append(Vector3.UP)
+		col.append(lid)
+		uv.append(Vector2(0.5, 1.0))
+		for q in sides:
+			var a := TAU * q / sides
+			v.append(at + off + Vector3(cos(a), 0.0, sin(a)) * top)
+			nr.append(Vector3.UP)
+			col.append(lid)
+			uv.append(Vector2(float(q) / sides, 1.0))
+		for q in sides:
+			idx.append_array([centre, centre + 1 + q, centre + 1 + (q + 1) % sides])
+	d["v"] = v
+	d["n"] = nr
+	d["c"] = col
+	d["uv"] = uv
+	d["i"] = idx
+
+
+## A black tower: a tapering shaft with slits of fire in it, a ring of teeth round its top with
+## fire in the crown, and two great horns curving out and up.
+func _hell_tower(d: Dictionary, at: Vector3, rng: RandomNumberGenerator, room: float) -> void:
+	var stone := Color(0.1, 0.075, 0.075) * rng.randf_range(0.8, 1.2)
+	var wide := rng.randf_range(2.7, 4.0)
+	var tall := minf(rng.randf_range(8.0, 14.0), room - 3.0)
+	if tall < 4.0:
+		return
+	_hell_cone(d, at, wide * 1.35, wide * 1.1, tall * 0.18, 8, stone * 0.9, 0.0)                       # the foot
+	_hell_cone(d, at + Vector3(0.0, tall * 0.18, 0.0), wide, wide * 0.72, tall * 0.82, 8, stone, 0.5, Vector2.ZERO, true, 1.0)
+	var top := at + Vector3(0.0, tall, 0.0)
+	for k in 8:
+		var a := TAU * k / 8.0
+		_hell_cone(d, top + Vector3(cos(a), 0.0, sin(a)) * wide * 0.66, 0.34, 0.0, 1.5, 4, stone * 1.1, 0.0, Vector2(cos(a), sin(a)) * 0.25)
+	# The horns: each in two pieces, out and then up, so that it curves.
+	var turn := rng.randf() * TAU
+	for side: float in [0.0, PI]:
+		var a := turn + side
+		var out := Vector2(cos(a), sin(a))
+		var root := at + Vector3(out.x * wide * 0.7, tall * 0.72, out.y * wide * 0.7)
+		_hell_cone(d, root, 0.75, 0.5, 2.2, 5, stone * 1.25, 0.0, out * 1.1)
+		_hell_cone(d, root + Vector3(out.x * 2.42, 2.2, out.y * 2.42), 0.5, 0.0, 3.0, 5, stone * 1.35, 0.0, out * 0.3)
+
+
+## A stepped altar: square tiers, each smaller than the one below, with a molten pool on top.
+func _hell_altar(d: Dictionary, at: Vector3, rng: RandomNumberGenerator) -> void:
+	var stone := Color(0.115, 0.085, 0.08) * rng.randf_range(0.85, 1.15)
+	var size := rng.randf_range(5.4, 7.6)
+	var tiers := rng.randi_range(3, 4)
+	var step_h := rng.randf_range(0.9, 1.3)
+	var turn := Vector3(0.0, 0.0, 0.0)
+	var base := at
+	for k in tiers:
+		var r0 := size * (1.0 - float(k) / (tiers + 0.6))
+		var r1 := r0 * 0.9
+		var last := k == tiers - 1
+		_hell_cone(d, base, r0, r1, step_h, 4, stone * (1.0 + 0.08 * k), 0.5 if k == 0 else 0.0, Vector2.ZERO, true, 1.0 if last else 0.0)
+		base += Vector3(0.0, step_h, 0.0)
+	# A spike at each corner of the lowest tier.
+	for k in 4:
+		var a := TAU * (k + 0.0) / 4.0
+		_hell_cone(d, at + Vector3(cos(a), 0.0, sin(a)) * size * 0.98, 0.45, 0.0, step_h * tiers + 1.6, 4, stone * 1.2, 0.0)
+
+
+## A cluster of obsidian spikes thrusting out of the rock at all angles; in a stronghold they are
+## worked, with fire in them.
+func _hell_spikes(d: Dictionary, at: Vector3, rng: RandomNumberGenerator, room: float, worked: bool) -> void:
+	var glass := Color(0.07, 0.06, 0.085) * rng.randf_range(0.8, 1.3)
+	for k in rng.randi_range(3, 7):
+		var a := rng.randf() * TAU
+		var out := rng.randf_range(0.0, 2.6)
+		var tall := minf(rng.randf_range(3.0, 12.0) * (1.0 - out * 0.2), room)
+		if tall < 1.5:
+			continue
+		var foot := at + Vector3(cos(a) * out, 0.0, sin(a) * out)
+		_hell_cone(d, foot, rng.randf_range(0.5, 1.1), 0.0, tall, 5, glass, 0.5 if (worked and k == 0) else 0.0,
+				Vector2(cos(a), sin(a)) * rng.randf_range(0.05, 0.4))
 
 
 ## The height of the hive's floor at a ground position. Must match hive_rise() in ground_height.gdshaderinc.
@@ -436,7 +662,7 @@ func _setup_growth(look: Dictionary, stage_map: Dictionary) -> void:
 func set_full_shimmer(on: bool) -> void:
 	_want_shimmer = on
 	for mat: ShaderMaterial in _shimmering:
-		mat.set_shader_parameter("heat_shimmer", 1.0 if (on and _fire) else 0.0)
+		mat.set_shader_parameter("heat_shimmer", 1.0 if (on and (_fire or _hell)) else 0.0)
 
 
 ## Fire along the rifts and the lava flows of a burning world: flames standing at their edges.
@@ -1153,7 +1379,7 @@ func _build_row(j: int) -> void:
 		var u := urban(gx + _offset.x, gz + _offset.y) + _urban_bias
 		var ub := block_urban(gx + _offset.x, gz + _offset.y) + _urban_bias
 		var suburb := ub < 0.93
-		var allowed := ub > 0.75 and not on_highway(gx + _offset.x, gz + _offset.y) \
+		var allowed := not _hell and ub > 0.75 and not on_highway(gx + _offset.x, gz + _offset.y) \
 				and (_ocean or river_distance(gx + _offset.x, gz + _offset.y) > 6.5 + 3.4)
 		if _map_ground != null:
 			# Built-up land on the map, clear of its roads and its water.

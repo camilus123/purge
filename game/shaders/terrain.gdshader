@@ -241,7 +241,7 @@ void vertex() {
 	v_ground = vec2(world.x, world.z - scroll) + map_offset;
 	v_flat = v_ground;
 	if (raised_ground > 0.5) {
-		float rise = (ocean > 0.5 ? island_rise(v_ground) : 0.0) + growth_rise(v_ground) + hive_rise(v_ground);
+		float rise = (ocean > 0.5 ? island_rise(v_ground) : 0.0) + growth_rise(v_ground) + hive_rise(v_ground) + hell_rise(v_ground);
 		VERTEX.y += rise;
 		// Follow the line of sight down to level ground.
 		vec3 eye = CAMERA_POSITION_WORLD;
@@ -758,8 +758,49 @@ void fragment() {
 	}
 	col = mix(col, burnt, scorch_here);
 	ht += scorch_here * lum(burnt / max(vec3(dot(col, vec3(0.33))) * vec3(0.55, 0.42, 0.34), vec3(0.02))) * 0.25 * (1.0 - water_mask);
+	if (hell_world > 0.5) {
+		// The Throne World: nothing of the ordinary land is left. Black rock, paler ash on the high
+		// ground, and lava filling everything below a level.
+		float h = hell_h(p);
+		vec3 basalt = vec3(0.043, 0.035, 0.034);
+		float broad_rock2 = 1.0;
+		if (use_tex) {
+			basalt *= detail2(tex_rock, avg_rock, p, 38.0, dx, dy, broad_rock2) * 1.5;
+		}
+		vec3 ash = vec3(0.12, 0.105, 0.1) * (0.8 + 0.4 * vnoise(p * 0.5));
+		col = mix(basalt, ash, smoothstep(0.5, 1.5, h + (vnoise(p * 0.2) - 0.5) * 0.4));
+		// Layers in the rock show as bands across the slopes.
+		col *= 0.86 + 0.14 * sin(h * 46.0 + vnoise(p * 0.3) * 4.0);
+		ht = hell_rise(p) * 1.9 + broad_rock2 * 1.3;
+		water_mask = 0.0;
+		// Cracks in the rock near the lava glow.
+		float crack = 1.0 - smoothstep(0.0, 0.03, abs(vnoise(p * 0.1 + 17.0) - 0.5));
+		// (Only close to the lava, and broken up, so they read as fissures and not as drawn lines.)
+		glow_add += vec3(1.5, 0.36, 0.03) * crack * smoothstep(HELL_LAVA + 0.42, HELL_LAVA + 0.04, h) * smoothstep(0.4, 0.6, vnoise(p * 0.33)) * 0.7;
+		// The lava: `inside` is how far below its surface the ground is, scaled to units from the shore.
+		float inside = (HELL_LAVA - h) * 26.0 + (vnoise(p * 0.5) - 0.5) * 1.0;
+		float molten = smoothstep(-0.1, 0.25, inside);
+		if (inside > -3.4) {
+			vec4 lv = lava(p, clamp(inside / 2.6, 0.0, 1.0) * mix(1.0, 0.8, smoothstep(3.0, 8.0, inside)));
+			float rim = smoothstep(-1.2, -0.1, inside) * (1.0 - molten);
+			col = mix(col, vec3(0.04, 0.03, 0.027) * (0.7 + 0.6 * vnoise(p * 1.7)), rim * 0.9);
+			ht += rim * 1.0 - molten * 0.8 + molten * lv.w * 0.5;
+			col = mix(col, vec3(0.0), molten);
+			glow_add += lv.rgb * molten;
+			glow_add += vec3(1.0, 0.3, 0.04) * exp(min(inside, 0.0) * 0.55) * (1.0 - molten) * 0.25 * smoothstep(-3.4, -2.2, inside);
+			// Fire along stretches of the shore.
+			float rim_zone = smoothstep(-2.3, -0.4, inside) * (1.0 - molten);
+			float alight = smoothstep(0.42, 0.62, vnoise(p * 0.07 + vec2(TIME * 0.02, 3.0)));
+			float lick = vnoise(p * 0.8 + vec2(TIME * 0.4, -TIME * 2.1)) * 0.6 + vnoise(p * 2.3 + vec2(-TIME * 0.7, -TIME * 3.4)) * 0.4;
+			float tongue = smoothstep(0.5, 0.78, lick + rim_zone * 0.38 - 0.18) * rim_zone * alight;
+			glow_add += mix(vec3(1.2, 0.2, 0.015), vec3(1.8, 0.75, 0.13), smoothstep(0.3, 0.95, tongue)) * tongue * 0.8;
+		}
+		// Sparks on the wind.
+		vec2 on_wind2 = p + vec2(TIME * 2.2, TIME * 3.1);
+		glow_add += vec3(1.6, 0.6, 0.1) * step(0.95, vnoise(on_wind2 * 2.9)) * step(0.5, vnoise(on_wind2 * 0.31)) * (1.0 - molten) * 0.7;
+	}
 	float cn = fbm(p * 0.02 + 300.0);
-	float creep = smoothstep(1.0 - corruption_amount, 1.06 - corruption_amount, cn + vnoise(p * 0.11) * 0.08) * step(0.001, corruption_amount);
+	float creep = smoothstep(1.0 - corruption_amount, 1.06 - corruption_amount, cn + vnoise(p * 0.11) * 0.08) * step(0.001, corruption_amount) * (1.0 - hell_world);
 	if (fire_placed) {
 		// A burning world's rifts and lava flows, where the map puts them. Lava is hottest in the
 		// middle of a rift or flow and cools to a dark, raised rim at its edge.
