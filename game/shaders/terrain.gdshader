@@ -257,6 +257,22 @@ void fragment() {
 	float cloud_hide = 0.0;
 	vec2 dx = dFdx(p);
 	vec2 dy = dFdy(p);
+	if (use_growth_map && growth_fire > 0.5 && use_map) {
+		// Heat shimmer: over molten lava the air is hot and bends what is seen through it. The
+		// ground there is looked up a little to one side, the amount wavering quickly.
+		vec2 huv = (p - map_rect.xy) / map_rect.zw;
+		if (huv.x > 0.0 && huv.x < 1.0 && huv.y > 0.0 && huv.y < 1.0) {
+			vec4 hm = textureLod(map_growth, huv, 0.0);
+			float hot = max(smoothstep(0.44, 0.56, hm.r), smoothstep(0.36, 0.56, hm.g));
+			if (lava_rivers > 0.5) {
+				hot = max(hot, smoothstep(0.46, 0.54, textureLod(map_ground, huv, 0.0).a));
+			}
+			if (hot > 0.001) {
+				float waver = vnoise(p * 0.5 + vec2(TIME * 1.1, -TIME * 0.8));
+				p += vec2(sin(TIME * 7.3 + p.y * 1.5 + waver * 8.0), cos(TIME * 6.1 + p.x * 1.7 + waver * 7.0)) * 0.3 * hot;
+			}
+		}
+	}
 	// The designed map, if this stage has one. `rules` is 1 where the endless rules still apply.
 	// Off either end of the map (a stage that runs longer than its map) the rules take over again,
 	// rather than the map's last row being smeared out.
@@ -780,6 +796,22 @@ void fragment() {
 			glow_add += vec3(1.0, 0.3, 0.04) * exp(min(inside, 0.0) * 0.55) * (1.0 - molten) * 0.22 * smoothstep(-3.4, -2.2, inside);
 			water_mask *= 1.0 - molten;
 		}
+		// Fire along the edge of the lava: tongues of flame that lick out from the rim and die back,
+		// driven by two layers of noise sliding past each other.
+		float rim_zone = smoothstep(-2.3, -0.4, inside) * (1.0 - molten);
+		// Only stretches of the edge are alight at any time, and which ones drifts slowly.
+		float alight = smoothstep(0.42, 0.62, vnoise(p * 0.07 + vec2(TIME * 0.02, 3.0)));
+		float lick = vnoise(p * 0.8 + vec2(TIME * 0.4, -TIME * 2.1)) * 0.6 + vnoise(p * 2.3 + vec2(-TIME * 0.7, -TIME * 3.4)) * 0.4;
+		float tongue = smoothstep(0.5, 0.78, lick + rim_zone * 0.38 - 0.18) * rim_zone * alight;
+		glow_add += mix(vec3(1.2, 0.2, 0.015), vec3(1.8, 0.75, 0.13), smoothstep(0.3, 0.95, tongue)) * tongue * 0.8;
+		// Patches of the scorched ground are still burning, further out.
+		float blaze = gnoise(p * 0.28 + vec2(TIME * 0.1, -TIME * 0.7)) * 0.65 + gnoise(p * 0.85 + vec2(TIME * 0.3, -TIME * 1.6)) * 0.35;
+		float ground_fire = smoothstep(0.57, 0.74, blaze) * smoothstep(0.3, 0.75, fire_map.b) * (1.0 - molten) * (1.0 - rim_zone);
+		glow_add += mix(vec3(1.2, 0.22, 0.02), vec3(1.9, 0.8, 0.15), ground_fire) * ground_fire * 0.55;
+		// Sparks carried on the wind over the burnt land.
+		vec2 on_wind = p + vec2(TIME * 2.2, TIME * 3.1);
+		float spark = step(0.94, vnoise(on_wind * 2.9)) * step(0.5, vnoise(on_wind * 0.31));
+		glow_add += vec3(1.6, 0.6, 0.1) * spark * fire_map.b * (1.0 - molten);
 		// Embers in the scorched ground: specks that come and go.
 		float ember = step(0.9, vnoise(p * 2.6)) * step(0.55, vnoise(p * 0.37 + vec2(TIME * 0.11, 0.0)));
 		glow_add += vec3(1.3, 0.4, 0.05) * ember * fire_map.b * (1.0 - molten) * (0.5 + 0.5 * sin(TIME * 3.0 + p.x * 3.0 + p.y * 2.0));
