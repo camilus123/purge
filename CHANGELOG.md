@@ -1,5 +1,17 @@
 # Changelog
 
+## The Throne World (2026-12-05)
+- Pyre's last stage is a world of its own now, not a burnt city of ordinary blocks. Black rock
+  stands up out of a sea of lava: real raised terrain, as the islands are, with crags and paler
+  ash on the high ground.
+- The low ground is lava: lakes and winding rivers of it, with fire along stretches of the
+  shore, glowing fissures in the rock beside it, sparks on the wind and the heat shimmer.
+- Its buildings are its own: black towers with slits of fire, a ring of teeth round a burning
+  crown and two horns; stepped altars with a molten pool on top and a spike at each corner;
+  clusters of obsidian spikes. They gather into strongholds with wasteland between, and bare
+  rock needles stand everywhere.
+- The ring of scorched ground round a landed fire patch is charred, not purple.
+
 ## Heat shimmer on trees and buildings, with a setting (2026-12-05)
 - The shimmer over molten lava now wavers the trees and buildings standing there as well as the
   ground, all together. Ships and shots are not affected.

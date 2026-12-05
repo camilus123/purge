@@ -73,7 +73,9 @@ void fragment() {
 			// spreads a little way out from the pool, so it belongs to the land it sits on.
 			float reach = 1.18 + 0.12 * sin(ang * 3.0 + v_world.x * 0.3) + 0.08 * sin(ang * 7.0 - v_world.y * 0.4);
 			float blister = smoothstep(0.62, 0.8, vnoise(v_world * 1.9)) * 0.5;
-			vec3 scar = mix(vec3(0.13, 0.025, 0.15), v_col * 0.12, 0.25) * (0.45 + 0.6 * vnoise(v_world * 0.9) + blister);
+			// (Dark tissue round an acid pool; charred ground round a patch of fire.)
+			vec3 scar_base = mix(vec3(0.13, 0.025, 0.15), vec3(0.07, 0.04, 0.03), step(v_col.g * 1.6, v_col.r));
+			vec3 scar = mix(scar_base, v_col * 0.12, 0.25) * (0.45 + 0.6 * vnoise(v_world * 0.9) + blister);
 			float outside = smoothstep(edge - 0.03, edge, d);
 			c = mix(c, scar, outside);
 			alpha = max(alpha, outside * smoothstep(reach, reach - 0.1, d) * 0.92);

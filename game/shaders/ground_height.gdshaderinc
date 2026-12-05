@@ -82,6 +82,28 @@ float hive_rise(vec2 p) {
 	return rib * 3.2 + wall * wall * 17.0 + (swell * 0.5 + 0.8) * 2.6 * (1.0 - wall);
 }
 
+// The Throne World: black rock standing out of a sea of lava. `hell_h` is the height of the land
+// on a scale where the lava's surface is at HELL_LAVA; below it is lake or river, above it the
+// rock climbs to crags. Made of sines only, so that terrain_background.gd can work out exactly
+// the same height for what stands on it.
+uniform float hell_world = 0.0;          // 1 = this is the Throne World
+const float HELL_LAVA = -0.25;
+
+float hell_h(vec2 p) {
+	float broad = sin(p.x * 0.021 + 1.7) * sin(p.y * 0.017 + 0.4);
+	float cross = sin((p.x + p.y) * 0.033 + 2.1) * 0.5 + sin((p.x - p.y * 1.3) * 0.027) * 0.5;
+	float crag = 1.0 - abs(sin(p.x * 0.045 + sin(p.y * 0.031) * 1.5));
+	return broad * 0.9 + cross * 0.6 + crag * crag * 0.7;
+}
+
+float hell_rise(vec2 p) {
+	if (hell_world < 0.5) {
+		return 0.0;
+	}
+	float up = max(hell_h(p) - HELL_LAVA, 0.0);
+	return min(pow(up, 1.3) * 5.5, 13.0);
+}
+
 // Heat shimmer: over molten lava the air is hot and bends what is seen through it. This is how
 // far, and which way, the view of a ground position is shifted just now (in units; it wavers
 // quickly). The ground looks its picture up that far to one side, and trees and buildings are
@@ -91,17 +113,21 @@ uniform float heat_rivers = 0.0;         // 1 = the map's water is lava and shim
 uniform sampler2D heat_water : filter_linear, repeat_disable;     // the map's ground image: a = water (0.5 = the shore)
 
 vec2 heat_bend(vec2 g) {
-	if (heat_shimmer < 0.5 || !use_growth_map) {
+	if (heat_shimmer < 0.5) {
 		return vec2(0.0);
 	}
-	vec2 uv = (g - map_rect.xy) / map_rect.zw;
-	if (uv.x < 0.0 || uv.x > 1.0 || uv.y < 0.0 || uv.y > 1.0) {
-		return vec2(0.0);
-	}
-	vec4 hm = textureLod(map_growth, uv, 0.0);
-	float hot = max(smoothstep(0.44, 0.56, hm.r), smoothstep(0.36, 0.56, hm.g));
-	if (heat_rivers > 0.5) {
-		hot = max(hot, smoothstep(0.46, 0.54, textureLod(heat_water, uv, 0.0).a));
+	float hot = 0.0;
+	if (hell_world > 0.5) {
+		hot = smoothstep(HELL_LAVA + 0.07, HELL_LAVA - 0.06, hell_h(g));
+	} else if (use_growth_map) {
+		vec2 uv = (g - map_rect.xy) / map_rect.zw;
+		if (uv.x > 0.0 && uv.x < 1.0 && uv.y > 0.0 && uv.y < 1.0) {
+			vec4 hm = textureLod(map_growth, uv, 0.0);
+			hot = max(smoothstep(0.44, 0.56, hm.r), smoothstep(0.36, 0.56, hm.g));
+			if (heat_rivers > 0.5) {
+				hot = max(hot, smoothstep(0.46, 0.54, textureLod(heat_water, uv, 0.0).a));
+			}
+		}
 	}
 	if (hot < 0.001) {
 		return vec2(0.0);

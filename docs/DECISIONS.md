@@ -631,3 +631,19 @@ with a 240 cap, tick/frame alignment) before bosses arrive in Milestone 5.
 - Ships are left out on purpose: they and their shots must stay sharp to play, and they fly 34
   units (about 240 m at the map's scale) above the lava.
 - Not wavering: landmarks, flames, and the square shadows of buildings.
+
+## 2026-12-05: The Throne World (owner request: infernal buildings, lava, spires, real terrain)
+- No real place: it is made up, like the hive. Its land is `hell_h` in
+  `ground_height.gdshaderinc`, sines only, mirrored as `_hell_h` in `terrain_background.gd` so
+  buildings can be stood on it. Lava fills everything below one level (about a fifth of the
+  land); rock rises up to 13 units above it.
+- The theme `pyre_throne` has `"hell": 1`. That switches off the rule-made city, river and box
+  buildings and the scattered crust, and draws rock and lava in their place (the `lava()` and
+  shore-fire code of the Aude stages, fed by height instead of by a map).
+- Buildings are generated from a fixed seed for 9,200 units and built into meshes per 64 units
+  once (`_hell_world_meshes`), from one primitive, a tapering many-sided post that can lean and
+  be capped. `hell_building.gdshader` draws them: slits of fire in walls, molten caps, lava
+  light from below, heat shimmer, clouds over them. Nothing is taller than 21 units above the
+  lava, so all stay below the ships.
+- Cost at 3440x1440, 8x MSAA, 150%: 325 fps average, lows 291.
+- Not done: the boss and enemies are unchanged; the fourth stage (inside the rift) is unchanged.
