@@ -2,6 +2,8 @@
   "_comment": "Maps asset ids to files or built-in placeholders. Use {\"file\": \"assets/models/x.glb\"} to swap a model, or override entries in mods/assets.json.",
   "models": {
     "ship.player.default": {
+      "file": "assets/models/player.glb",
+      "surface": "player",
       "placeholder": "player"
     },
     "enemy.frontier.drone": {
