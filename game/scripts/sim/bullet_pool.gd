@@ -8,6 +8,7 @@ extends RefCounted
 
 var capacity: int
 var count: int = 0
+var spawned: int = 0             # every bullet ever put in this pool (the sound of enemy fire follows it)
 var x: PackedFloat32Array
 var y: PackedFloat32Array
 var vx: PackedFloat32Array
@@ -49,6 +50,7 @@ func spawn(px: float, py: float, pvx: float, pvy: float, rad: float, dmg: float,
 	if count >= capacity:
 		return -1
 	var i := count
+	spawned += 1
 	x[i] = px
 	y[i] = py
 	vx[i] = pvx

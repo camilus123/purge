@@ -8,7 +8,7 @@ const FALLBACK_SPRITE := {"color": [1.0, 0.0, 1.0], "intensity": 3.0, "width": 2
 
 var manifest: Dictionary = {}
 var _model_cache: Dictionary = {}   # id -> Mesh or PackedScene-like Node3D template
-var _sound_cache: Dictionary = {}   # id -> AudioStream or String (synth name)
+var _sound_cache: Dictionary = {}   # id -> AudioStream, Array of them, or String (synth name)
 var _warned: Dictionary = {}
 var _texture_cache: Dictionary = {}  # id -> Texture2D or null
 var _texture_average: Dictionary = {}
@@ -181,7 +181,8 @@ func texture_average(id: String) -> Color:
 
 # ---------------------------------------------------------------- sounds
 
-## Returns [stream_or_synth_name, volume]. The first element is null for an unknown id.
+## Returns [sound, volume]. The sound is an AudioStream, an Array of them (several takes of one
+## sound), or a String naming a built-in placeholder; null for an unknown id.
 func sound(id: String) -> Array:
 	var entry: Dictionary = (manifest["sounds"] as Dictionary).get(id, {})
 	if entry.is_empty():
@@ -193,12 +194,38 @@ func sound(id: String) -> Array:
 
 
 func _load_sound(id: String, entry: Dictionary) -> Variant:
+	# "files": several takes of one sound, picked at random each time; "file": just one.
+	var names: Array = entry.get("files", [])
 	if entry.has("file"):
-		var path := _file_path(entry["file"])
+		names = [entry["file"]]
+	var streams: Array = []
+	for rel: Variant in names:
+		var path := _file_path(String(rel))
+		var stream: AudioStream = null
 		if FileAccess.file_exists(path):
 			if path.ends_with(".ogg"):
-				return AudioStreamOggVorbis.load_from_file(path)
-			if path.ends_with(".wav"):
-				return AudioStreamWAV.load_from_file(path)
-		_warn_once("sound:" + id, "Sound file for '%s' could not be loaded (%s)" % [id, path])
+				stream = AudioStreamOggVorbis.load_from_file(path)
+			elif path.ends_with(".wav"):
+				stream = AudioStreamWAV.load_from_file(path)
+		if stream == null:
+			_warn_once("sound:" + id, "Sound file for '%s' could not be loaded (%s)" % [id, path])
+			continue
+		if bool(entry.get("loop", false)):
+			_make_loop(stream)
+		streams.append(stream)
+	if streams.size() == 1:
+		return streams[0]
+	if streams.size() > 1:
+		return streams
 	return String(entry.get("synth", "tick"))
+
+
+## Sets a stream to repeat from end to start.
+func _make_loop(stream: AudioStream) -> void:
+	if stream is AudioStreamOggVorbis:
+		(stream as AudioStreamOggVorbis).loop = true
+	elif stream is AudioStreamWAV:
+		var w := stream as AudioStreamWAV
+		w.loop_mode = AudioStreamWAV.LOOP_FORWARD
+		w.loop_begin = 0
+		w.loop_end = w.data.size() / (2 if w.format == AudioStreamWAV.FORMAT_16_BITS else 1) / (2 if w.stereo else 1)

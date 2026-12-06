@@ -1,5 +1,24 @@
 # Changelog
 
+## Sound effects rebuilt (2026-12-06)
+- Every sound effect is new. Each is built in layers (a hard start, a body, a tail) and most
+  have three to five takes, one picked at random each time, so held fire no longer sounds
+  like one sample repeating. 81 files in `assets/audio/sfx`, made by `toolsender_sfx.ps1`.
+- Each weapon has its own voice: the pulse laser snaps, the scatter emitter fizzes, the chain
+  gun knocks, the flak cannon thumps, the coil rail cracks and rings. The beams and the arc
+  phaser are one held hum for as long as they fire, not a string of blips, and the coil rail
+  whines upward while it charges.
+- Explosions come in four sizes chosen by what blew up: a drone pops, a carrier booms, a boss
+  goes down in a three-second chain of blasts.
+- New sounds: enemy fire (a different one for the Frontier, the Bloom and the Pyre), the
+  shield going down and coming back, a boss arriving, the stage cleared, the player's ship
+  lost, and separate launches for each special weapon.
+- Sounds are heard from where they happen: an explosion on the left is on the left.
+- The game was very quiet and the music was louder than the effects. Effects are about 12 dB
+  louder and the music 4 dB; a limiter keeps the sum from distorting when a lot happens at
+  once. You may want to turn your speakers down a little the first time.
+- The music itself is not changed yet.
+
 ## Balance pass: weapons, missiles and the Pyre (2026-12-06)
 - Phaser: about twice as strong at tier 1 and three times at tier 5 (damage 45/60/78/98/122 to
   95/135/195/275/390). It was the weakest gun by far and could not kill three of the six

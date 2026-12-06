@@ -632,79 +632,304 @@
   },
   "sounds": {
     "sfx.weapon.laser": {
-      "synth": "laser",
-      "volume": 0.35
+      "files": [
+        "assets/audio/sfx/laser_1.wav",
+        "assets/audio/sfx/laser_2.wav",
+        "assets/audio/sfx/laser_3.wav",
+        "assets/audio/sfx/laser_4.wav"
+      ],
+      "volume": 0.4,
+      "synth": "laser"
     },
     "sfx.weapon.chaingun": {
-      "synth": "gun",
-      "volume": 0.35
+      "files": [
+        "assets/audio/sfx/chaingun_1.wav",
+        "assets/audio/sfx/chaingun_2.wav",
+        "assets/audio/sfx/chaingun_3.wav",
+        "assets/audio/sfx/chaingun_4.wav",
+        "assets/audio/sfx/chaingun_5.wav"
+      ],
+      "volume": 0.2,
+      "synth": "gun"
     },
     "sfx.explosion": {
+      "files": [
+        "assets/audio/sfx/explosion_small_1.wav",
+        "assets/audio/sfx/explosion_small_2.wav",
+        "assets/audio/sfx/explosion_small_3.wav",
+        "assets/audio/sfx/explosion_small_4.wav",
+        "assets/audio/sfx/explosion_small_5.wav"
+      ],
+      "volume": 0.5,
       "synth": "explosion"
     },
     "sfx.shield.hit": {
-      "synth": "shield",
-      "volume": 0.7
+      "files": [
+        "assets/audio/sfx/shield_hit_1.wav",
+        "assets/audio/sfx/shield_hit_2.wav",
+        "assets/audio/sfx/shield_hit_3.wav",
+        "assets/audio/sfx/shield_hit_4.wav"
+      ],
+      "volume": 0.9,
+      "synth": "shield"
     },
     "sfx.hull.hit": {
-      "synth": "hull",
-      "volume": 0.9
+      "files": [
+        "assets/audio/sfx/hull_hit_1.wav",
+        "assets/audio/sfx/hull_hit_2.wav",
+        "assets/audio/sfx/hull_hit_3.wav",
+        "assets/audio/sfx/hull_hit_4.wav"
+      ],
+      "volume": 0.7,
+      "synth": "hull"
     },
     "sfx.ui.power": {
-      "synth": "tick",
-      "volume": 0.8
+      "files": [
+        "assets/audio/sfx/ui_power.wav"
+      ],
+      "volume": 0.6,
+      "synth": "tick"
     },
     "sfx.weapon.particle": {
-      "synth": "particle",
-      "volume": 0.3
+      "files": [
+        "assets/audio/sfx/particle_1.wav",
+        "assets/audio/sfx/particle_2.wav",
+        "assets/audio/sfx/particle_3.wav",
+        "assets/audio/sfx/particle_4.wav"
+      ],
+      "volume": 0.32,
+      "synth": "particle"
     },
     "sfx.weapon.beam": {
-      "synth": "beam",
-      "volume": 0.25
+      "files": [
+        "assets/audio/sfx/beam.wav"
+      ],
+      "volume": 0.2,
+      "loop": true,
+      "synth": "beam"
     },
     "sfx.weapon.rail": {
-      "synth": "rail",
-      "volume": 0.6
+      "files": [
+        "assets/audio/sfx/rail_1.wav",
+        "assets/audio/sfx/rail_2.wav",
+        "assets/audio/sfx/rail_3.wav"
+      ],
+      "volume": 0.63,
+      "synth": "rail"
     },
     "sfx.weapon.autocannon": {
-      "synth": "cannon",
-      "volume": 0.45
+      "files": [
+        "assets/audio/sfx/flak_1.wav",
+        "assets/audio/sfx/flak_2.wav",
+        "assets/audio/sfx/flak_3.wav",
+        "assets/audio/sfx/flak_4.wav"
+      ],
+      "volume": 0.24,
+      "synth": "cannon"
     },
     "sfx.special.launch": {
-      "synth": "missile",
-      "volume": 0.6
+      "files": [
+        "assets/audio/sfx/missile_1.wav",
+        "assets/audio/sfx/missile_2.wav",
+        "assets/audio/sfx/missile_3.wav"
+      ],
+      "volume": 0.7,
+      "synth": "missile"
     },
     "sfx.special.empty": {
-      "synth": "empty",
-      "volume": 0.6
+      "files": [
+        "assets/audio/sfx/empty.wav"
+      ],
+      "volume": 1.0,
+      "synth": "empty"
     },
     "sfx.special.shockwave": {
-      "synth": "shockwave",
-      "volume": 0.9
+      "files": [
+        "assets/audio/sfx/shockwave.wav"
+      ],
+      "volume": 1.0,
+      "synth": "shockwave"
     },
     "sfx.ui.click": {
-      "synth": "tick",
-      "volume": 0.5
+      "files": [
+        "assets/audio/sfx/ui_click.wav"
+      ],
+      "volume": 0.5,
+      "synth": "tick"
     },
     "sfx.ui.buy": {
-      "synth": "buy",
-      "volume": 0.6
+      "files": [
+        "assets/audio/sfx/ui_buy.wav"
+      ],
+      "volume": 0.4,
+      "synth": "buy"
     },
     "sfx.ui.deny": {
-      "synth": "empty",
-      "volume": 0.5
+      "files": [
+        "assets/audio/sfx/ui_deny.wav"
+      ],
+      "volume": 0.35,
+      "synth": "empty"
     },
     "sfx.pickup": {
-      "synth": "buy",
-      "volume": 0.5
+      "files": [
+        "assets/audio/sfx/pickup.wav"
+      ],
+      "volume": 0.35,
+      "synth": "buy"
     },
     "sfx.alarm": {
-      "synth": "alarm",
-      "volume": 0.6
+      "files": [
+        "assets/audio/sfx/alarm.wav"
+      ],
+      "volume": 0.3,
+      "synth": "alarm"
     },
     "sfx.boss.phase": {
-      "synth": "shockwave",
-      "volume": 0.7
+      "files": [
+        "assets/audio/sfx/boss_phase.wav"
+      ],
+      "volume": 0.8,
+      "synth": "shockwave"
+    },
+    "sfx.weapon.rail.charge": {
+      "files": [
+        "assets/audio/sfx/rail_charge.wav"
+      ],
+      "volume": 0.14,
+      "loop": true,
+      "synth": "beam"
+    },
+    "sfx.weapon.phaser": {
+      "files": [
+        "assets/audio/sfx/phaser.wav"
+      ],
+      "volume": 0.2,
+      "loop": true,
+      "synth": "beam"
+    },
+    "sfx.special.swarm": {
+      "files": [
+        "assets/audio/sfx/swarm_1.wav",
+        "assets/audio/sfx/swarm_2.wav"
+      ],
+      "volume": 0.5,
+      "synth": "missile"
+    },
+    "sfx.special.torpedo": {
+      "files": [
+        "assets/audio/sfx/torpedo_1.wav",
+        "assets/audio/sfx/torpedo_2.wav"
+      ],
+      "volume": 0.7,
+      "synth": "missile"
+    },
+    "sfx.special.cluster": {
+      "files": [
+        "assets/audio/sfx/cluster_1.wav",
+        "assets/audio/sfx/cluster_2.wav"
+      ],
+      "volume": 0.7,
+      "synth": "missile"
+    },
+    "sfx.special.mine": {
+      "files": [
+        "assets/audio/sfx/mine_1.wav",
+        "assets/audio/sfx/mine_2.wav"
+      ],
+      "volume": 0.8,
+      "synth": "tick"
+    },
+    "sfx.explosion.medium": {
+      "files": [
+        "assets/audio/sfx/explosion_medium_1.wav",
+        "assets/audio/sfx/explosion_medium_2.wav",
+        "assets/audio/sfx/explosion_medium_3.wav",
+        "assets/audio/sfx/explosion_medium_4.wav"
+      ],
+      "volume": 0.6,
+      "synth": "explosion"
+    },
+    "sfx.explosion.large": {
+      "files": [
+        "assets/audio/sfx/explosion_large_1.wav",
+        "assets/audio/sfx/explosion_large_2.wav",
+        "assets/audio/sfx/explosion_large_3.wav"
+      ],
+      "volume": 0.8,
+      "synth": "explosion"
+    },
+    "sfx.explosion.boss": {
+      "files": [
+        "assets/audio/sfx/explosion_boss.wav"
+      ],
+      "volume": 1.0,
+      "synth": "shockwave"
+    },
+    "sfx.player.death": {
+      "files": [
+        "assets/audio/sfx/player_death.wav"
+      ],
+      "volume": 1.0,
+      "synth": "shockwave"
+    },
+    "sfx.shield.down": {
+      "files": [
+        "assets/audio/sfx/shield_down.wav"
+      ],
+      "volume": 0.9,
+      "synth": "empty"
+    },
+    "sfx.shield.up": {
+      "files": [
+        "assets/audio/sfx/shield_up.wav"
+      ],
+      "volume": 0.6,
+      "synth": "buy"
+    },
+    "sfx.enemy.shot.frontier": {
+      "files": [
+        "assets/audio/sfx/enemy_shot_frontier_1.wav",
+        "assets/audio/sfx/enemy_shot_frontier_2.wav",
+        "assets/audio/sfx/enemy_shot_frontier_3.wav",
+        "assets/audio/sfx/enemy_shot_frontier_4.wav"
+      ],
+      "volume": 0.16,
+      "synth": "laser"
+    },
+    "sfx.enemy.shot.bloom": {
+      "files": [
+        "assets/audio/sfx/enemy_shot_bloom_1.wav",
+        "assets/audio/sfx/enemy_shot_bloom_2.wav",
+        "assets/audio/sfx/enemy_shot_bloom_3.wav",
+        "assets/audio/sfx/enemy_shot_bloom_4.wav"
+      ],
+      "volume": 0.16,
+      "synth": "gun"
+    },
+    "sfx.enemy.shot.pyre": {
+      "files": [
+        "assets/audio/sfx/enemy_shot_pyre_1.wav",
+        "assets/audio/sfx/enemy_shot_pyre_2.wav",
+        "assets/audio/sfx/enemy_shot_pyre_3.wav",
+        "assets/audio/sfx/enemy_shot_pyre_4.wav"
+      ],
+      "volume": 0.12,
+      "synth": "gun"
+    },
+    "sfx.boss.warning": {
+      "files": [
+        "assets/audio/sfx/boss_warning.wav"
+      ],
+      "volume": 0.7,
+      "synth": "alarm"
+    },
+    "sfx.stage.clear": {
+      "files": [
+        "assets/audio/sfx/stage_clear.wav"
+      ],
+      "volume": 0.7,
+      "synth": "buy"
     },
     "music.menu": {
       "file": "assets/audio/music_menu.wav",

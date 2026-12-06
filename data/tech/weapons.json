@@ -478,7 +478,7 @@
       "range": 90,
       "beam_width": 1.0,
       "beam_visual": "proj.phaser.beam",
-      "sound": "sfx.weapon.beam",
+      "sound": "sfx.weapon.phaser",
       "fire_rate": 10,
       "power_scaling": {
         "damage": [
@@ -528,7 +528,7 @@
       "range": 90,
       "beam_width": 1.0,
       "beam_visual": "proj.phaser.beam",
-      "sound": "sfx.weapon.beam",
+      "sound": "sfx.weapon.phaser",
       "fire_rate": 10,
       "power_scaling": {
         "damage": [
@@ -578,7 +578,7 @@
       "range": 100,
       "beam_width": 1.0,
       "beam_visual": "proj.phaser.beam",
-      "sound": "sfx.weapon.beam",
+      "sound": "sfx.weapon.phaser",
       "fire_rate": 10,
       "power_scaling": {
         "damage": [
@@ -628,7 +628,7 @@
       "range": 100,
       "beam_width": 1.4,
       "beam_visual": "proj.phaser.beam",
-      "sound": "sfx.weapon.beam",
+      "sound": "sfx.weapon.phaser",
       "fire_rate": 10,
       "power_scaling": {
         "damage": [
@@ -678,7 +678,7 @@
       "range": 110,
       "beam_width": 1.6,
       "beam_visual": "proj.phaser.beam",
-      "sound": "sfx.weapon.beam",
+      "sound": "sfx.weapon.phaser",
       "fire_rate": 10,
       "power_scaling": {
         "damage": [
