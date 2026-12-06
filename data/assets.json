@@ -52,6 +52,8 @@
       "placeholder": "carrier"
     },
     "enemy.frontier.bastion": {
+      "file": "assets/models/bastion.glb",
+      "surface": "plated",
       "placeholder": "bastion"
     },
     "enemy.frontier.bastion_turret": {
@@ -60,6 +62,8 @@
       "placeholder": "bastion_turret"
     },
     "enemy.frontier.halberd": {
+      "file": "assets/models/halberd.glb",
+      "surface": "plated",
       "placeholder": "halberd"
     },
     "enemy.frontier.halberd_turret": {

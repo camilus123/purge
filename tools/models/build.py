@@ -4,6 +4,7 @@
 
 With no names it builds every model. tools/models.ps1 runs this for you.
 """
+import math
 import os
 import sys
 
@@ -240,11 +241,76 @@ def carrier():
     return k.finish(os.path.join(OUT, "carrier.glb"), face_back=True)
 
 
+def bastion():
+    """The first boss, a flying fortress: an eight-sided citadel round a glowing core, on a frame
+    that carries four gun platforms. The platforms sit where the level data puts the turrets
+    (x 11 either side, 5 behind and 6 ahead of the middle); keep them there."""
+    m = _frontier()
+    k.lathe([(8.6, -1.1), (9.6, -0.5), (9.6, 0.5), (8.7, 1.0), (6.4, 1.0)], m["steel"], around=32, bevel=0.08)
+    k.lathe([(6.6, 0.9), (6.2, 1.7), (5.2, 2.5), (3.3, 2.5), (3.1, 1.9)], m["plate"], around=8, bevel=0.08)
+    k.ball((0.0, 0.0, 2.2), (2.9, 2.9, 1.5), m["eye"], around=24, rings=10)
+    k.lathe([(3.5, 2.5), (3.5, 2.75), (3.1, 2.75)], m["dark"], around=24)
+    # The frame: two cross beams, two side beams and braces in to the citadel.
+    for y in (-5.0, 6.0):
+        k.box((0.0, y, -0.25), (24.0, 2.4, 1.0), m["dark"], bevel=0.15)
+        k.box((0.0, y, 0.3), (21.0, 0.7, 0.3), m["steel"], bevel=0.05)
+    k.box((11.0, 0.5, -0.25), (2.4, 12.0, 1.0), m["dark"], bevel=0.15, mirror=True)
+    for (x, y) in ((11.0, -5.0), (11.0, 6.0)):
+        k.lathe([(3.0, -0.9), (3.3, -0.5), (3.3, 0.25), (2.8, 0.55), (0.0, 0.55)], m["steel"], around=8, centre=(x, y), bevel=0.06, mirror=True)
+        k.lathe([(2.3, 0.55), (2.3, 0.75), (1.9, 0.75), (1.9, 0.55)], m["plate"], around=16, centre=(x, y), mirror=True)
+        k.tube((x - 1.5, y * 0.85, 0.2), (5.6, y * 0.55, 0.9), 0.45, 0.55, m["steel"], around=8, mirror=True)
+    k.box((12.9, 0.5, 0.0), (0.8, 5.0, 1.3), m["plate"], bevel=0.1, mirror=True)
+    # Vents on the drum and the ring of lights.
+    for a in range(8):
+        ang = math.radians(a * 45.0 + 22.5)
+        k.ball((math.sin(ang) * 7.6, math.cos(ang) * 7.6, 1.0), (0.45, 0.45, 0.4), m["amber"], around=10, rings=6)
+        ang = math.radians(a * 45.0)
+        k.box((0.0, 0.0, 1.05), (1.6, 0.9, 0.16), m["dark"], bevel=0.03, at=k.turned(rot_z=-math.degrees(ang), move=(math.sin(ang) * 7.6, math.cos(ang) * 7.6, 0.0)))
+    return k.finish(os.path.join(OUT, "bastion.glb"), face_back=True)
+
+
+def halberd():
+    """The Frontier's capital ship: a long armoured hull with a wedge bow, three pairs of wings
+    carrying the guns and the beam emitters, a bridge tower aft and a reactor dome amidships.
+    Gun platforms sit where the level data puts them: (22, 2), (13, -8) and the emitters (14, 9)."""
+    m = _frontier()
+    k.loft([(19.5, 0.25, 0.3, -0.3), (16.5, 3.2, 0.9, -0.1), (12.0, 6.6, 1.5, 0.0), (2.0, 7.0, 1.6, 0.0),
+            (-11.0, 7.0, 1.6, 0.0), (-14.6, 5.8, 1.35, 0.0)], m["steel"], around=20, power=4.5, belly=0.75, subdiv=0)
+    # Raised armour along the spine, the bridge and the reactor dome.
+    k.plate([(0.0, 12.5), (3.6, 9.5), (4.2, 4.5), (4.2, -11.0), (-4.2, -11.0), (-4.2, 4.5), (-3.6, 9.5)], m["plate"], thick=1.5, z=1.6, edge=0.55, bevel=0.1)
+    k.box((0.0, -8.0, 3.3), (4.2, 5.2, 2.2), m["dark"], bevel=0.2, taper=0.75)
+    k.box((0.0, -5.6, 3.7), (2.8, 0.25, 0.5), m["eye"], bevel=0.0)
+    k.box((0.0, -9.5, 4.6), (2.2, 1.6, 0.7), m["steel"], bevel=0.1)
+    k.tube((1.2, -10.2, 4.6), (1.2, -10.2, 6.6), 0.1, 0.05, m["steel"], around=6, mirror=True)
+    k.lathe([(3.0, 2.2), (3.0, 2.6), (2.6, 2.6)], m["dark"], around=24, centre=(0.0, 2.0))
+    k.ball((0.0, 2.0, 2.6), (2.5, 2.5, 1.5), m["eye"], around=24, rings=10)
+    for i in range(6):
+        k.box((-3.0 + i * 1.2, 6.6, 2.38), (0.6, 0.6, 0.2), m["amber"], bevel=0.0)
+    # Wings: the main pair amidships, a shorter pair aft and a swept pair by the bow.
+    k.plate([(5.5, 6.2), (19.0, 5.6), (26.2, 3.6), (26.2, -1.6), (19.0, -2.2), (5.5, -1.8)], m["dark"], thick=1.5, z=-0.2, edge=0.5, bevel=0.1, mirror=True)
+    k.plate([(5.5, -4.6), (14.0, -5.0), (17.2, -6.6), (17.2, -10.6), (5.5, -11.2)], m["dark"], thick=1.5, z=-0.2, edge=0.5, bevel=0.1, mirror=True)
+    k.plate([(5.0, 12.2), (13.0, 11.6), (18.2, 10.2), (18.2, 7.4), (5.0, 6.6)], m["dark"], thick=1.3, z=-0.2, edge=0.5, bevel=0.1, mirror=True)
+    for (x, y, r) in ((22.0, 2.0, 2.9), (13.0, -8.0, 2.9), (14.0, 9.0, 2.5)):
+        k.lathe([(r, -0.6), (r + 0.25, -0.2), (r + 0.25, 0.5), (r - 0.4, 0.8), (0.0, 0.8)], m["steel"], around=8, centre=(x, y), bevel=0.06, mirror=True)
+    # Ribs along the main wing and the armoured tip pods.
+    for x in (9.0, 13.0, 17.0):
+        k.box((x, 2.0, 0.55), (0.5, 6.6, 0.3), m["steel"], bevel=0.06, mirror=True)
+    k.loft([(8.6, 0.5, 0.5, 0.0), (6.5, 1.5, 1.05, 0.0), (-2.5, 1.5, 1.05, 0.0), (-4.4, 1.0, 0.8, 0.0)], m["plate"], around=12, power=3.5,
+           subdiv=0, mirror=True, at=k.turned(move=(25.6, 0.0, 0.1)))
+    k.ball((25.6, -4.35, 0.1), (0.75, 0.3, 0.6), m["amber"], around=10, rings=6, mirror=True)
+    k.tube((25.6, 8.4, 0.1), (25.6, 11.4, 0.1), 0.16, 0.1, m["steel"], around=8, mirror=True)
+    # Engines at the stern.
+    for x in (0.0, 4.4):
+        k.tube((x, -12.5, 0.0), (x, -16.2, 0.0), 1.9, 1.6, m["dark"], around=16, mirror=x > 0.0)
+        k.ball((x, -16.2, 0.0), (1.35, 0.35, 1.35), m["amber"], around=14, rings=6, mirror=x > 0.0)
+    return k.finish(os.path.join(OUT, "halberd.glb"), face_back=True)
+
+
 MODELS = {
     "player": player,
     "drone": drone, "dart": dart, "lancer": lancer, "gunship": gunship, "sower": sower,
     "turret": turret, "big_turret": big_turret, "emitter": emitter, "sentry": sentry,
-    "tender": tender, "carrier": carrier,
+    "tender": tender, "carrier": carrier, "bastion": bastion, "halberd": halberd,
 }
 
 
