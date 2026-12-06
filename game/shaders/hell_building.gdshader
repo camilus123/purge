@@ -9,6 +9,20 @@ render_mode unshaded, cull_disabled, shadows_disabled;
 
 #include "ground_height.gdshaderinc"
 
+uniform float brightness = 0.5;
+uniform vec3 light_tint : source_color = vec3(1.0);
+uniform vec3 fire : source_color = vec3(1.0, 0.3, 0.04);
+// The cloud layer is painted on the ground; anything standing under a cloud is hidden by it too.
+uniform float cloud_cover = 0.0;
+uniform vec3 cloud_color : source_color = vec3(0.14, 0.11, 0.1);
+uniform float scroll = 0.0;
+uniform vec2 map_offset = vec2(0.0);
+uniform float ground_level = -34.0;
+
+varying vec3 v_nrm;
+varying vec3 v_at;
+varying vec3 v_world;
+
 // How much cloud lies over this point (x) and its colour there (yzw). Looked up for every pixel,
 // where the line of sight meets level ground, exactly as the ground does it: a wide roof has
 // only a few corners, and a cloud edge worked out there cuts straight across it.
@@ -24,20 +38,6 @@ vec4 cloud_over(vec3 world, vec3 eye) {
 	float lit = clamp(1.0 - (toward_sun - c) * 1.6 - c * 0.18, 0.0, 1.0);
 	return vec4(c * 0.88, mix(cloud_color * vec3(0.55, 0.6, 0.7), cloud_color * 1.08, lit));
 }
-
-uniform float brightness = 0.5;
-uniform vec3 light_tint : source_color = vec3(1.0);
-uniform vec3 fire : source_color = vec3(1.0, 0.3, 0.04);
-// The cloud layer is painted on the ground; anything standing under a cloud is hidden by it too.
-uniform float cloud_cover = 0.0;
-uniform vec3 cloud_color : source_color = vec3(0.14, 0.11, 0.1);
-uniform float scroll = 0.0;
-uniform vec2 map_offset = vec2(0.0);
-uniform float ground_level = -34.0;
-
-varying vec3 v_nrm;
-varying vec3 v_at;
-varying vec3 v_world;
 
 void vertex() {
 	v_nrm = NORMAL;
