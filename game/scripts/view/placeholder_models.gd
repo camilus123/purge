@@ -123,6 +123,30 @@ static func get_mesh(id: String) -> Mesh:
 	return mesh
 
 
+## The hull surface for a model loaded from a file: `kind` is "player", "plated" (Frontier),
+## "tissue" (Bloom) or "forged" (Pyre); `panel` is the size of its plates (0 = the kind's own).
+static func surface_material(kind: String, color: Color, metallic: float, roughness: float, panel: float = 0.0) -> Material:
+	_style = 0
+	_rim = Color(0.5, 0.7, 1.0)
+	_seam = Color.BLACK
+	_panel = 2.2
+	match kind:
+		"player":
+			_rim = Color(0.3, 0.8, 1.0)
+			_panel = 1.3
+		"tissue":
+			_style = 1
+			_rim = Color(0.3, 0.55, 0.12)
+		"forged":
+			_style = 2
+			_rim = Color(1.0, 0.4, 0.1)
+			_seam = Color(1.6, 0.45, 0.08)
+			_panel = 2.6
+	if panel > 0.0:
+		_panel = panel
+	return _mat(color, metallic, roughness)
+
+
 static func _mat(color: Color, metallic: float = 0.4, roughness: float = 0.45,
 		emission: Color = Color.BLACK, energy: float = 0.0) -> Material:
 	var key := "%s|%s|%s|%s|%s|%d|%s" % [color, metallic, roughness, emission, energy, _style, _panel]

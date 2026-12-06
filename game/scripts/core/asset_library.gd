@@ -89,14 +89,29 @@ func _load_model(id: String) -> Variant:
 			if doc.append_from_file(path, state) == OK:
 				var scene := doc.generate_scene(state)
 				if scene is Node3D:
+					if entry.has("surface"):
+						_dress(scene, String(entry["surface"]), float(entry.get("panel", 0.0)))
 					var holder := Node3D.new()
 					holder.add_child(scene)
 					var sc: float = entry.get("scale", 1.0)
 					(scene as Node3D).scale = Vector3(sc, sc, sc)
 					return holder
 		_warn_once("model:" + id, "Model file for '%s' could not be loaded (%s), using placeholder" % [id, path])
-		return PlaceholderModels.get_mesh("")
+		return PlaceholderModels.get_mesh(String(entry.get("placeholder", "")))
 	return PlaceholderModels.get_mesh(String(entry.get("placeholder", "")))
+
+
+## Gives every material of a loaded model that does not glow the game's own hull surface
+## (panel lines, wear, rim light), keeping its colour, metal and roughness.
+func _dress(node: Node, kind: String, panel: float) -> void:
+	var mi := node as MeshInstance3D
+	if mi != null and mi.mesh != null:
+		for i in mi.mesh.get_surface_count():
+			var m := mi.mesh.surface_get_material(i) as BaseMaterial3D
+			if m != null and not m.emission_enabled:
+				mi.mesh.surface_set_material(i, PlaceholderModels.surface_material(kind, m.albedo_color, m.metallic, m.roughness, panel))
+	for child in node.get_children():
+		_dress(child, kind, panel)
 
 
 # ---------------------------------------------------------------- sprites and colours

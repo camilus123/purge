@@ -21,6 +21,14 @@
             "type": "number",
             "minimum": 0.001
           },
+          "surface": {
+            "type": "string",
+            "enum": ["player", "plated", "tissue", "forged"]
+          },
+          "panel": {
+            "type": "number",
+            "minimum": 0
+          },
           "_comment": {
             "type": "string"
           }

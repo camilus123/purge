@@ -718,3 +718,23 @@ with a 240 cap, tick/frame alignment) before bosses arrive in Milestone 5.
   frames up by the scroll and looking at what was left: a step every 2 units, along the stream.
   After the fix the same stretch has none.
 - The shader's default `grid_cell` stays 2; it is now always set when the mesh is fine.
+
+## 2026-12-06: Real models, built by scripts (owner: "let's start with 1")
+- Choice: models written as Python scripts for Blender, not downloaded packs. Free packs do not
+  cover three factions that must look this different, would not match the sizes and mounts the
+  levels are built on, and bring licences to track. A script per model can be tuned by number
+  and rebuilt in seconds, and everything stays our own work under the game's licence.
+- `tools/models/shipkit.py` holds the part makers (loft, plate, tube, lathe, limb, ball, box);
+  `tools/models/build.py` one function per model. Models are built nose forwards (+Y in
+  Blender) and `finish(face_back=True)` turns enemies to face down the screen.
+- Each model keeps the footprint, colours and glow placement of the placeholder it replaces,
+  so hitboxes, readability and the faction looks carry over. Placeholders stay in the code as
+  the fallback when a file is missing.
+- The hull shader is put on loaded models by `"surface"` in the manifest: materials that do not
+  glow are swapped for the shared hull material with the same colour, metal and roughness.
+  That is why the models need no textures.
+- Boss models put a platform, cup or socket under each mounted part, at the positions in
+  `data/enemies/*.json`. Moving a mount means changing both.
+- Cost: 600 to 3,000 triangles for ordinary enemies, up to 8,700 for a boss. Normal play is
+  unchanged (stage 12 at 3440x1440, 150%, 8x MSAA: 286 fps, lows 266, as before). The debug
+  stress swarm loses about 3% (265 to 257 fps on Frontier 4).

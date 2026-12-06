@@ -147,6 +147,8 @@ Ideas the owner asked to keep in view; none is scheduled.
   game does not need upscaling for speed (about 390 fps at 3440x1440 with 150% scale and 8x MSAA);
   the reason to do it would be image quality or as an option for weaker machines.
 - **Night lights** on the dark side of the planet (`planet_night` is already supported).
-- **Art plan steps 2 and 3:** real models for Frontier as a trial, then Bloom, Pyre and bosses.
+- **Models, next round:** every ship and enemy has a real model since 2026-12-06 (built by
+  scripts, see `MODDING.md`). Still plain: nothing on them moves (turrets do not turn, legs and
+  wings are still), and they have no textures of their own beyond the shared hull surface.
 - Buildings, ground textures and the ground hazards (fire, acid) still use the plain look.
 - Replaying cleared stages pays full credits; a perfect campaign pays about 157,000.
