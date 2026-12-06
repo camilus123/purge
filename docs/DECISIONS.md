@@ -738,3 +738,14 @@ with a 240 cap, tick/frame alignment) before bosses arrive in Milestone 5.
 - Cost: 600 to 3,000 triangles for ordinary enemies, up to 8,700 for a boss. Normal play is
   unchanged (stage 12 at 3440x1440, 150%, 8x MSAA: 286 fps, lows 266, as before). The debug
   stress swarm loses about 3% (265 to 257 fps on Frontier 4).
+
+## 2026-12-06: Clouds over buildings (owner's video of stage 5)
+- The cloud layer is not an object: the ground paints it, and things standing on the ground
+  repeat the same lookup so they are hidden too. Buildings did the lookup at their corners
+  ("clouds are soft"), which fails on a roof 30 units across with four corners: the cloud was
+  cut along the walls. `real_building`, `hell_building` and `landmark` shaders now do it per
+  pixel in `cloud_over()`, from the pixel's world position along the line of sight to level
+  ground, and shade the cloud as the ground does. Trees and growth keep the per-corner lookup:
+  their corners are close together.
+- Landmarks had no cloud at all; their materials are now registered with `_put_under_clouds`.
+- Cost: none measurable (stage 5: 334 to 333 fps; stage 13: 285 to 285).

@@ -15,7 +15,7 @@ uniform vec3 light_tint : source_color = vec3(1.0);
 
 // The cloud layer is painted on the ground; anything standing under a cloud is hidden by it too.
 uniform float cloud_cover = 0.0;
-uniform vec3 cloud_color : source_color = vec3(0.95, 0.96, 0.98);
+uniform vec3 cloud_color : source_color = vec3(0.92, 0.94, 0.97);
 uniform float scroll = 0.0;
 uniform vec2 map_offset = vec2(0.0);
 uniform float ground_level = -34.0;

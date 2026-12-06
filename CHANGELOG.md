@@ -1,5 +1,12 @@
 # Changelog
 
+## Clouds pass over buildings properly (2026-12-06)
+- A cloud used to stop or smear at the edge of a large building: its roof took the cloud only
+  from its corners. Buildings now look the cloud up for every pixel, as the ground does, with
+  the same light and shade on it, so a cloud runs unbroken across streets and roofs.
+- Landmarks (the dome, towers, bridges, the walled city) are under the clouds too; before,
+  they stood out through them.
+
 ## Real models for every ship and enemy (2026-12-06)
 - The player ship, all 33 enemies and boss parts and all six bosses are real models now, not
   shapes put together from boxes, balls and cones. Each keeps the size, colours and glowing

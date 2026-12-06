@@ -9,6 +9,22 @@ render_mode unshaded, cull_disabled, shadows_disabled;
 
 #include "ground_height.gdshaderinc"
 
+// How much cloud lies over this point (x) and its colour there (yzw). Looked up for every pixel,
+// where the line of sight meets level ground, exactly as the ground does it: a wide roof has
+// only a few corners, and a cloud edge worked out there cuts straight across it.
+vec4 cloud_over(vec3 world, vec3 eye) {
+	float k = (eye.y - ground_level) / max(eye.y - world.y, 1.0);
+	vec2 level = eye.xz + (world.xz - eye.xz) * k;
+	vec2 cq = (vec2(level.x, level.y - scroll) + map_offset + vec2(0.0, -scroll * 0.9)) * 0.017 + vec2(TIME * 0.01, 0.0);
+	float c = cloud_density(cq, cloud_cover);
+	if (c <= 0.001) {
+		return vec4(0.0);
+	}
+	float toward_sun = cloud_density(cq + vec2(0.05, 0.075) * 0.35, cloud_cover);
+	float lit = clamp(1.0 - (toward_sun - c) * 1.6 - c * 0.18, 0.0, 1.0);
+	return vec4(c * 0.88, mix(cloud_color * vec3(0.55, 0.6, 0.7), cloud_color * 1.08, lit));
+}
+
 uniform float brightness = 0.5;
 uniform vec3 light_tint : source_color = vec3(1.0);
 uniform vec3 fire : source_color = vec3(1.0, 0.3, 0.04);
@@ -21,22 +37,14 @@ uniform float ground_level = -34.0;
 
 varying vec3 v_nrm;
 varying vec3 v_at;
-varying float v_cloud;
+varying vec3 v_world;
 
 void vertex() {
 	v_nrm = NORMAL;
 	v_at = VERTEX;
 	// Heat shimmer: it wavers with the ground it stands on (its points are in ground units).
 	VERTEX.xz -= heat_bend(VERTEX.xz);
-	v_cloud = 0.0;
-	if (cloud_cover > 0.0) {
-		vec3 world = (MODEL_MATRIX * vec4(VERTEX, 1.0)).xyz;
-		vec3 eye = CAMERA_POSITION_WORLD;
-		float k = (eye.y - ground_level) / max(eye.y - world.y, 1.0);
-		vec2 level = eye.xz + (world.xz - eye.xz) * k;
-		vec2 cq = (vec2(level.x, level.y - scroll) + map_offset + vec2(0.0, -scroll * 0.9)) * 0.017 + vec2(TIME * 0.01, 0.0);
-		v_cloud = cloud_density(cq, cloud_cover);
-	}
+	v_world = (MODEL_MATRIX * vec4(VERTEX, 1.0)).xyz;
 }
 
 void fragment() {
@@ -63,6 +71,7 @@ void fragment() {
 		shine += fire * 1.9 * slit * burning * (0.7 + 0.3 * sin(TIME * 6.0 + floor(column) * 2.0 + floor(row)));
 		col *= 1.0 - 0.5 * slit;
 	}
-	col = mix(col, cloud_color * 0.95, v_cloud * 0.88);
-	ALBEDO = col * light_tint * brightness + shine * (1.0 - v_cloud * 0.88);
+	vec4 cloud = cloud_cover > 0.0 ? cloud_over(v_world, CAMERA_POSITION_WORLD) : vec4(0.0);
+	col = mix(col, cloud.yzw, cloud.x);
+	ALBEDO = col * light_tint * brightness + shine * (1.0 - cloud.x);
 }
