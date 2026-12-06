@@ -1,5 +1,11 @@
 # Changelog
 
+## Raised ground no longer flickers (2026-12-06)
+- On every stage with raised ground except the Aude ones (islands, the Bloom stages, the hive,
+  the rift, the Throne World, and stage 1 since it got hills) the ground near steep slopes
+  jumped a little every few frames, which showed as trees, buildings, growth and lava edges
+  flickering. Fixed.
+
 ## Real hills on every stage with a real map (2026-12-06)
 - Stages 1, 6, 7, 8, 10, 12 and 13 raise their ground from real heights as stage 11 does.
   Gentle country stands lower than the gorge: the tallest ground is 22 units on stages 6 and
