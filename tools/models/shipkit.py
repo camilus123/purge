@@ -1,7 +1,7 @@
 """Helpers for building the game's ship models in Blender, from scripts.
 
 Run by tools/models/build.py inside Blender (blender --background --python ...). A model is a
-list of parts made with loft(), plate(), tube(), ball() and box(); finish() joins them and
+list of parts made with loft(), plate(), tube(), lathe(), limb(), ball() and box(); finish() joins them and
 writes a .glb the game loads through data/assets.json.
 
 Blender's axes while building: X to the right, Y forwards (the nose), Z up. The exporter turns
@@ -191,12 +191,63 @@ def lathe(profile, material, around=24, centre=(0.0, 0.0), bevel=0.0, at=None, m
     return _add(bm, material, bevel=bevel, split=35.0, at=at, mirror=mirror)
 
 
-def ball(centre, size, material, mirror=False, rings=12, around=20, at=None):
-    """A ball stretched to `size` (half widths along x, y and z)."""
+def ball(centre, size, material, mirror=False, rings=12, around=20, at=None, lumps=0.0, seed=1):
+    """A ball stretched to `size` (half widths along x, y and z). `lumps` makes it uneven, like
+    something grown (0.1 is plenty); `seed` picks which way."""
     bm = bmesh.new()
     bmesh.ops.create_uvsphere(bm, u_segments=around, v_segments=rings, radius=1.0)
+    if lumps > 0.0:
+        dirs = [Vector((math.sin(seed * 12.9 + i * 2.4), math.sin(seed * 7.3 + i * 4.1), math.sin(seed * 3.7 + i * 1.3))) for i in range(4)]
+        for v in bm.verts:
+            n = sum(math.sin(v.co.dot(d) * (2.6 + i * 1.1) + seed + i) for i, d in enumerate(dirs)) / 4.0
+            v.co *= 1.0 + lumps * n
     bmesh.ops.scale(bm, vec=Vector(size), verts=bm.verts)
     bmesh.ops.translate(bm, vec=Vector(centre), verts=bm.verts)
+    return _add(bm, material, split=0.0, mirror=mirror, at=at)
+
+
+def limb(points, radii, material, around=8, steps=4, mirror=False, at=None, tip=True):
+    """A bending, tapering limb (a leg, a horn, a root, a vein) drawn smoothly through `points`.
+    `radii` gives its thickness at each point, or just at the two ends. `tip` closes the far end
+    to a point when its radius is small."""
+    pts = [Vector(q) for q in points]
+    if len(radii) != len(pts):
+        radii = [radii[0] + (radii[-1] - radii[0]) * i / (len(pts) - 1) for i in range(len(pts))]
+    path, rads = [], []
+    for i in range(len(pts) - 1):
+        p0, p1, p2, p3 = pts[max(i - 1, 0)], pts[i], pts[i + 1], pts[min(i + 2, len(pts) - 1)]
+        for j in range(steps):
+            t = j / steps
+            path.append(0.5 * ((2 * p1) + (p2 - p0) * t + (2 * p0 - 5 * p1 + 4 * p2 - p3) * t * t + (3 * p1 - p0 - 3 * p2 + p3) * t ** 3))
+            rads.append(radii[i] + (radii[i + 1] - radii[i]) * t)
+    path.append(pts[-1])
+    rads.append(radii[-1])
+    bm = bmesh.new()
+    side = None
+    rings = []
+    for i, q in enumerate(path):
+        axis = (path[min(i + 1, len(path) - 1)] - path[max(i - 1, 0)]).normalized()
+        if side is None:
+            side = axis.cross(Vector((0, 0, 1)))
+            if side.length < 1e-4:
+                side = axis.cross(Vector((1, 0, 0)))
+        side = (side - axis * side.dot(axis)).normalized()
+        up = side.cross(axis)
+        if i == len(path) - 1 and tip and rads[i] < 0.08:
+            rings.append([bm.verts.new(q)])
+        else:
+            rings.append([bm.verts.new(q + (side * math.cos(2 * math.pi * n / around) + up * math.sin(2 * math.pi * n / around)) * rads[i])
+                          for n in range(around)])
+    for r0, r1 in zip(rings, rings[1:]):
+        for n in range(around):
+            j = (n + 1) % around
+            if len(r1) == 1:
+                bm.faces.new((r0[n], r0[j], r1[0]))
+            else:
+                bm.faces.new((r0[n], r0[j], r1[j], r1[n]))
+    bm.faces.new(rings[0])
+    if len(rings[-1]) > 1:
+        bm.faces.new(list(reversed(rings[-1])))
     return _add(bm, material, split=0.0, mirror=mirror, at=at)
 
 

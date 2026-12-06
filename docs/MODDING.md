@@ -176,7 +176,21 @@ screen); the pivot is the centre of the ship at deck height; size the model in m
 ship is about 7 wide) or use `scale`. Emissive materials glow. Named empty nodes for engines
 (`engine_*`), muzzles (`muzzle_*`) and weak points (`weak_*`) are reserved for later milestones.
 Textures: PNG or KTX2 embedded in the `.glb`, 1024 or 2048 square is plenty. If the file is
-missing or broken the game logs a warning and shows a magenta box instead of crashing.
+missing or broken the game logs a warning and shows the entry's `placeholder` shape if it names
+one, otherwise a magenta box, instead of crashing.
+
+Add `"surface"` to give the model the game's own hull surface in place of its plain materials:
+`"player"` (clean panels), `"plated"` (Frontier armour), `"tissue"` (the Bloom) or `"forged"`
+(Pyre iron). The surface keeps each material's colour, metal and roughness; materials that glow
+are left alone. `"panel"` sets the size of the panels in metres (0 picks the usual size).
+
+The game's own models are not drawn by hand: each is a short function in
+`tools/models/build.py` that puts parts together with the helpers in `tools/models/shipkit.py`
+(a body through cross-sections, flat plates, tubes, turned shapes, bending limbs, balls and
+blocks). With Blender installed, `.	ools\models.ps1 drone carapace` builds those two and
+`.	ools\models.ps1` builds all of them into `assets/models/`. To see the result without
+starting a stage: `.	ools\model_sheet.ps1 -Out sheet.png -Ids enemy.frontier.drone,enemy.bloom.carapace`.
+A boss model must keep its mounts where `data/enemies/*.json` puts the boss's `parts`.
 
 ### Change how bullets and effects look
 
@@ -185,8 +199,8 @@ Sprites in the manifest are drawn procedurally: `color` (RGB 0 to 1), `intensity
 rim so they stay readable. `mode` picks how an effect sprite is drawn: `glow` (default), `puff`
 (a ball of fire that swells and breaks up), `ring` (an expanding shock ring) or `smoke`. Explosions
 are built from `fx.flash`, `fx.ring`, `fx.fire`, `fx.smoke` and `fx.spark`; change their colours and
-sizes there. A `.glb` model keeps its own materials; the procedural hull surface (panels, tissue,
-forged iron) applies only to the built-in placeholder models.
+sizes there. A `.glb` model keeps its own materials unless its entry sets `"surface"` (see
+"Replace a model").
 
 ### Replace a sound or the music
 

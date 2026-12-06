@@ -1,5 +1,20 @@
 # Changelog
 
+## Real models for every ship and enemy (2026-12-06)
+- The player ship, all 33 enemies and boss parts and all six bosses are real models now, not
+  shapes put together from boxes, balls and cones. Each keeps the size, colours and glowing
+  marks of the shape it replaces, so hitboxes and the look of each faction are as before:
+  Frontier ships have swept wings, armour plates, nozzles and gun barrels; the Bloom has
+  lumpy bodies, legs, veins, membranes and jaws; the Pyre has curved horns, cages, stacks and
+  toothed drums.
+- Bosses carry their parts where they did: gun platforms, egg cups, tendril sockets, brazier
+  wells and horn seats sit under the parts that mount on them.
+- The models are written as scripts and built by Blender (`tools\models.ps1`), so a shape can
+  be changed by editing a few numbers and building again. `tools\model_sheet.ps1` pictures
+  any set of models side by side.
+- In `data/assets.json` a model entry can take `"surface"` (`player`, `plated`, `tissue` or
+  `forged`) to get the game's own hull surface on a `.glb` file.
+
 ## Raised ground no longer flickers (2026-12-06)
 - On every stage with raised ground except the Aude ones (islands, the Bloom stages, the hive,
   the rift, the Throne World, and stage 1 since it got hills) the ground near steep slopes
