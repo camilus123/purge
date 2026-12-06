@@ -113,5 +113,5 @@ All are credited in `assets\CREDITS.md` and the README. Google and Bing maps mus
 - **The other planet stages** still use the rule-made ground, boxes for buildings and painted woods.
 
 ## Real hills (trial)
-`python tools/osm_to_map.py pyre1 --hills` makes `level_01_map_hills.png` for a map that is
+`python tools/osm_to_map.py all --hills` (or one recipe name) makes `_hills.png` for maps that are
 already built. See the 2026-12-06 entry in DECISIONS.md for how the heights are squeezed.
