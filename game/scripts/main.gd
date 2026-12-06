@@ -56,6 +56,7 @@ var _alarm_timer: float = 0.0
 var _heard_shots: int = 0          # enemy bullets already answered with a sound
 var _shield_was_up: bool = true
 var _boss_was_here: bool = false
+var _rail_ready: Array[bool] = [false, false]
 var _elapsed: float = 0.0
 var _last_usec: int = 0
 var _no_save: bool = false          # settings were overridden on the command line: do not write them back
@@ -1096,7 +1097,17 @@ func _update_sounds(playing: bool) -> void:
 		var w := p.weapons[slot]
 		if w != null and w.behaviour == WeaponState.RAIL and w.charge > 0.0:
 			var full := clampf(w.charge / maxf(w.charge_time, 0.001), 0.0, 1.0)
-			Sfx.hold("charge%d" % slot, "sfx.weapon.rail.charge", 0.4 + 0.6 * full, 0.6 + 0.9 * full, 0.08)
+			# Rising while it fills; once full, a click and then only a quiet hum while it is held.
+			if full >= 1.0:
+				if not _rail_ready[slot]:
+					_rail_ready[slot] = true
+					Sfx.play_asset("sfx.weapon.rail.ready")
+				Sfx.hold("charge%d" % slot, "sfx.weapon.rail.charge", 0.25, 1.0, 0.08)
+			else:
+				_rail_ready[slot] = false
+				Sfx.hold("charge%d" % slot, "sfx.weapon.rail.charge", 0.4 + 0.6 * full, 0.8 + 0.7 * full, 0.08)
+		else:
+			_rail_ready[slot] = false
 
 
 func _drain_events() -> void:
