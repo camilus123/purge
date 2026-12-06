@@ -107,8 +107,8 @@
       "hp": 360,
       "resist": {
         "energy": -0.1,
-        "kinetic": 0.6,
-        "explosive": 0.6
+        "kinetic": 0.45,
+        "explosive": 0.45
       },
       "collision_damage": 50,
       "speed": 30,
@@ -135,8 +135,8 @@
       "hp": 1500,
       "resist": {
         "energy": -0.1,
-        "kinetic": 0.6,
-        "explosive": 0.6
+        "kinetic": 0.45,
+        "explosive": 0.45
       },
       "collision_damage": 80,
       "speed": 16,
@@ -229,8 +229,8 @@
       "hp": 1300,
       "resist": {
         "energy": -0.1,
-        "kinetic": 0.6,
-        "explosive": 0.6
+        "kinetic": 0.45,
+        "explosive": 0.45
       },
       "collision_damage": 80,
       "speed": 24,
@@ -290,8 +290,8 @@
       "hp": 760,
       "resist": {
         "energy": -0.1,
-        "kinetic": 0.6,
-        "explosive": 0.6
+        "kinetic": 0.45,
+        "explosive": 0.45
       },
       "collision_damage": 50,
       "speed": 0,
@@ -311,8 +311,8 @@
       "hp": 8200,
       "resist": {
         "energy": -0.1,
-        "kinetic": 0.6,
-        "explosive": 0.6
+        "kinetic": 0.45,
+        "explosive": 0.45
       },
       "collision_damage": 110,
       "speed": 20,
@@ -422,8 +422,8 @@
       "hp": 1100,
       "resist": {
         "energy": -0.1,
-        "kinetic": 0.6,
-        "explosive": 0.6
+        "kinetic": 0.45,
+        "explosive": 0.45
       },
       "collision_damage": 50,
       "speed": 0,
@@ -443,8 +443,8 @@
       "hp": 1300,
       "resist": {
         "energy": -0.1,
-        "kinetic": 0.6,
-        "explosive": 0.6
+        "kinetic": 0.45,
+        "explosive": 0.45
       },
       "collision_damage": 60,
       "speed": 0,
@@ -485,8 +485,8 @@
       "hp": 18000,
       "resist": {
         "energy": -0.1,
-        "kinetic": 0.6,
-        "explosive": 0.6
+        "kinetic": 0.45,
+        "explosive": 0.45
       },
       "collision_damage": 130,
       "speed": 16,

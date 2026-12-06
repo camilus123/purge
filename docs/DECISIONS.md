@@ -749,3 +749,25 @@ with a 240 cap, tick/frame alignment) before bosses arrive in Milestone 5.
   their corners are close together.
 - Landmarks had no cloud at all; their materials are now registered with `_put_under_clouds`.
 - Cost: none measurable (stage 5: 334 to 333 fps; stage 13: 285 to 285).
+
+## Balance pass (2026-12-06)
+- Measured two ways: `toolsalance.ps1` (arithmetic) and the new `toolsalance_sim.ps1`, which
+  flies the campaign headless with a simple pilot (scores 37 nearby spots by incoming shots,
+  hulls and gun alignment 60 times a second; releases a charged railgun). The pilot is
+  deterministic. Its kills, clear and boss times and credits are trustworthy for comparing
+  equipment; its damage taken is not a measure of how hard a stage is for a person: it looks
+  only half a second ahead, does not know homing shots turn, and wanders into pools.
+- Weapon tiers now grow by about 1.3 to 1.6 times a step in every family. Before, chaingun and
+  autocannon gained their second barrel at tier 4 on top of a damage rise (2.3 and 2.7 times),
+  and the laser's tier 4 beam was below its tier 3 bolts at half power.
+- Phaser set above the plain curve on paper (95 to 390) because its sweeping beam is on any one
+  target only part of the time; flown alone it is still the slowest boss killer, as a crowd
+  weapon should be.
+- Railgun, particle, shields, armor, reactors and prices left alone. Railgun alone is the best
+  boss killer and the worst against swarms, as designed. The shopping pilot reaches tier 3 by
+  the start of the Bloom, tier 4 by its end and tier 5 during the Pyre, and ends with about a
+  third of a full ship's price unspent: prices and pay fit.
+- Pyre resistance 0.6 to 0.45: with 0.6, kinetic and explosive did 0.4 against 1.1 for energy
+  (2.75 times); the Bloom's own spread is 1.7 times. Now 2 times.
+- Not changed, waiting for a person's judgement: how hard the stages are. The pilot takes next
+  to nothing on stages 1 to 6 and by far the most on stage 14.

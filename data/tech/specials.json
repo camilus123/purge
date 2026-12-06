@@ -17,7 +17,7 @@
       "restock_cost": 30,
       "projectile": {
         "speed": 95,
-        "damage": 40,
+        "damage": 55,
         "damage_type": "explosive",
         "radius": 1.2,
         "lifetime": 3.0,
@@ -48,7 +48,7 @@
       "restock_cost": 35,
       "projectile": {
         "speed": 100,
-        "damage": 50,
+        "damage": 68,
         "damage_type": "explosive",
         "radius": 1.2,
         "lifetime": 3.0,
@@ -79,7 +79,7 @@
       "restock_cost": 40,
       "projectile": {
         "speed": 105,
-        "damage": 62,
+        "damage": 82,
         "damage_type": "explosive",
         "radius": 1.2,
         "lifetime": 3.0,
@@ -107,7 +107,7 @@
       "restock_cost": 35,
       "projectile": {
         "speed": 75,
-        "damage": 12,
+        "damage": 16,
         "damage_type": "explosive",
         "radius": 0.9,
         "lifetime": 2.5,
@@ -138,7 +138,7 @@
       "restock_cost": 40,
       "projectile": {
         "speed": 78,
-        "damage": 14,
+        "damage": 18,
         "damage_type": "explosive",
         "radius": 0.9,
         "lifetime": 2.5,
@@ -169,7 +169,7 @@
       "restock_cost": 45,
       "projectile": {
         "speed": 82,
-        "damage": 16,
+        "damage": 21,
         "damage_type": "explosive",
         "radius": 0.9,
         "lifetime": 2.7,
