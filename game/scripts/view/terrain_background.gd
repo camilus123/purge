@@ -77,6 +77,11 @@ var _hive: bool = false
 # The Throne World: raised black rock in a sea of lava, with its own buildings and spires (no map).
 var _hell: bool = false
 static var _hell_meshes: Dictionary = {}     # kept between plays, by where the stage flies
+# A map's real hills (see hill_rise() in ground_height.gdshaderinc): the image, and how high they stand.
+var _hills_img: Image
+var _hills_tex: Texture2D
+const HILL_HEIGHT := 22.0
+var _lifted: Array[ShaderMaterial] = []      # shadows laid over the hills, which need to know the scroll
 # Inside the rift: a sea of lava with slabs of crust and walls (no map, no land).
 var _rift: bool = false
 static var _rift_meshes: Dictionary = {}
@@ -161,7 +166,10 @@ func setup(config: Dictionary) -> void:
 	_rift = float(_theme_look(config).get("rift", 0.0)) > 0.5 and bool(config.get("detail", true))
 	if _hell or _rift:
 		_want_shimmer = bool(config.get("shimmer", true))
-	var fine := raised or (grown and not _fire) or _hive or _hell or _rift
+	if growth_map.has("hills_tex") and bool(config.get("detail", true)) and bool(config.get("hills", true)):
+		_hills_img = growth_map["hills_img"]
+		_hills_tex = growth_map["hills_tex"]
+	var fine := raised or (grown and not _fire) or _hive or _hell or _rift or _hills_img != null
 	if fine:
 		plane.subdivide_width = int(360 / GRID) - 1
 		plane.subdivide_depth = int(420 / GRID) - 1
@@ -328,6 +336,10 @@ func apply_ground_shape(mat: ShaderMaterial) -> void:
 			_shimmering.append(mat)
 	# (Always said one way or the other: the ships' shadow material is kept from stage to stage.)
 	mat.set_shader_parameter("use_growth_map", _map_growth != null)
+	mat.set_shader_parameter("use_hill_map", _hills_img != null)
+	if _hills_img != null:
+		mat.set_shader_parameter("map_hills", _hills_tex)
+		mat.set_shader_parameter("hill_height", HILL_HEIGHT)
 	mat.set_shader_parameter("hive_floor", 1.0 if _hive else 0.0)
 	if _map_growth != null:
 		mat.set_shader_parameter("map_growth", _growth_tex)
@@ -354,7 +366,26 @@ func _growth_rise(x: float, y: float) -> float:
 	if _rift:
 		return _rift_rise(x, y)
 	var inside := (_growth_at(x, y).r - 0.5) * 32.0
-	return _growth_height * (1.0 - exp(-inside / 5.0)) if inside > 0.0 else 0.0
+	return _hill_rise(x, y) + (_growth_height * (1.0 - exp(-inside / 5.0)) if inside > 0.0 else 0.0)
+
+
+## How far the map's real hills stand up at a map position. Must match hill_rise() in ground_height.gdshaderinc.
+func _hill_rise(x: float, y: float) -> float:
+	if _hills_img == null:
+		return 0.0
+	var w := _hills_img.get_width()
+	var h := _hills_img.get_height()
+	var fx := clampf((x - _map_rect.position.x) / _map_rect.size.x, 0.0, 1.0) * w - 0.5
+	var fy := clampf((y - _map_rect.position.y) / _map_rect.size.y, 0.0, 1.0) * h - 0.5
+	var x0 := clampi(floori(fx), 0, w - 1)
+	var y0 := clampi(floori(fy), 0, h - 1)
+	var x1 := mini(x0 + 1, w - 1)
+	var y1 := mini(y0 + 1, h - 1)
+	var tx := clampf(fx - x0, 0.0, 1.0)
+	var ty := clampf(fy - y0, 0.0, 1.0)
+	var top := lerpf(_hills_img.get_pixel(x0, y0).r, _hills_img.get_pixel(x1, y0).r, tx)
+	var bottom := lerpf(_hills_img.get_pixel(x0, y1).r, _hills_img.get_pixel(x1, y1).r, tx)
+	return lerpf(top, bottom, ty) * HILL_HEIGHT
 
 
 ## The rift's shapes at a ground position. Must match rift_f(), rift_wall(), rift_slab() and
@@ -792,13 +823,14 @@ func set_full_shimmer(on: bool) -> void:
 
 ## Fire along the rifts and the lava flows of a burning world: flames standing at their edges.
 func _setup_flames(stage_map: Dictionary) -> void:
-	if not stage_map.has("flame_meshes"):
-		stage_map["flame_meshes"] = _flame_meshes(stage_map["growth"])
+	var flame_key := "flame_meshes" + ("_hills" if _hills_img != null else "")
+	if not stage_map.has(flame_key):
+		stage_map[flame_key] = _flame_meshes(stage_map["growth"])
 	var mat := ShaderMaterial.new()
 	mat.shader = load("res://shaders/flame.gdshader")
 	_growth_node = Node3D.new()
 	add_child(_growth_node)
-	for mesh: ArrayMesh in stage_map["flame_meshes"]:
+	for mesh: ArrayMesh in stage_map[flame_key]:
 		var mi := MeshInstance3D.new()
 		mi.mesh = mesh
 		mi.material_override = mat
@@ -825,7 +857,7 @@ func _flame_meshes(growth: Dictionary) -> Array:
 			var py := y + sin(a) * out_
 			# Tallest in the middle of the fountain.
 			var tall := rng.randf_range(2.4, 5.4) * (1.0 - 0.45 * out_ / spread)
-			_add_flame(_flame_band(bands, py), Vector3(px, GROUND_Y, py), rng.randf_range(0.8, 1.7), tall, rng.randf())
+			_add_flame(_flame_band(bands, py), Vector3(px, GROUND_Y + _hill_rise(px, py), py), rng.randf_range(0.8, 1.7), tall, rng.randf())
 	var out := []
 	for band: int in bands:
 		var d: Dictionary = bands[band]
@@ -1033,8 +1065,9 @@ func _add_pod(d: Dictionary, at: Vector3, radius: float, tall: float, shade: Col
 func _setup_real_buildings(config: Dictionary, look: Dictionary, stage_map: Dictionary) -> void:
 	_map_roofs = stage_map.get("roofs_img")
 	# The meshes are made once and kept with the map, so restarting the stage costs nothing.
-	if not stage_map.has("building_meshes"):
-		stage_map["building_meshes"] = _real_building_meshes(stage_map["buildings"])
+	var building_key := "building_meshes" + ("_hills" if _hills_img != null else "")
+	if not stage_map.has(building_key):
+		stage_map[building_key] = _real_building_meshes(stage_map["buildings"])
 	var mat := ShaderMaterial.new()
 	mat.shader = load("res://shaders/real_building.gdshader")
 	_put_under_clouds(mat, look)
@@ -1051,7 +1084,10 @@ func _setup_real_buildings(config: Dictionary, look: Dictionary, stage_map: Dict
 	shadow_mat.shader = load("res://shaders/flat_shadow.gdshader")
 	_real_node = Node3D.new()
 	add_child(_real_node)
-	for pair: Array in stage_map["building_meshes"]:
+	apply_ground_shape(shadow_mat)
+	shadow_mat.set_shader_parameter("map_offset", _offset)
+	_lifted.append(shadow_mat)
+	for pair: Array in stage_map[building_key]:
 		for n in 2:
 			if pair[n] == null or (n == 1 and not bool(config.get("shadows", true))):
 				continue
@@ -1287,6 +1323,9 @@ func _setup_trees(config: Dictionary, look: Dictionary, stage_map: Dictionary) -
 	quad.size = Vector2(1, 1)
 	var shadow_mat := ShaderMaterial.new()
 	shadow_mat.shader = load("res://shaders/tree_shadow.gdshader")
+	apply_ground_shape(shadow_mat)
+	shadow_mat.set_shader_parameter("map_offset", _offset)
+	_lifted.append(shadow_mat)
 	quad.material = shadow_mat
 	_tree_shadow_mm = MultiMesh.new()
 	_tree_shadow_mm.transform_format = MultiMesh.TRANSFORM_3D
@@ -1474,6 +1513,9 @@ func update(scroll: float) -> void:
 	_first_row = first
 	for mat in _under_clouds:
 		mat.set_shader_parameter("scroll", ground_scroll)
+	if _hills_img != null:
+		for mat in _lifted:
+			mat.set_shader_parameter("scroll", ground_scroll)
 
 	if _growth_node != null:
 		_growth_node.position = Vector3(-_offset.x, 0.0, ground_scroll - _offset.y)

@@ -1,5 +1,12 @@
 # Changelog
 
+## Real hills, as a trial on stage 11 (2026-12-06)
+- The first Aude stage raises its ground into the real hills of the gorge: the valley floor
+  stays level under the ships and the slopes stand up to 22 units above it. Trees, buildings,
+  fire fountains and the shadows of ships, trees and buildings follow the ground.
+- New video option "Real hills (trial, stage 11; from the next stage start)", on by default,
+  off on the Low preset. Only stage 11 has hills so far.
+
 ## Through the Rift, and better lava everywhere (2026-12-05)
 - Molten lava is redrawn for every stage that has it: where it cools, the crust breaks into
   plates, each its own shade, with bright cracks between them that drift and fold slowly; open

@@ -12,7 +12,7 @@ uniform float scroll = 0.0;
 uniform vec2 map_offset = vec2(0.0);
 
 void vertex() {
-	if (raised > 0.5 || use_growth_map || hive_floor > 0.5 || hell_world > 0.5 || rift_world > 0.5) {
+	if (raised > 0.5 || use_growth_map || use_hill_map || hive_floor > 0.5 || hell_world > 0.5 || rift_world > 0.5) {
 		vec3 world = (MODEL_MATRIX * vec4(VERTEX, 1.0)).xyz;
 		vec2 g = vec2(world.x, world.z - scroll) + map_offset;
 		float rise = (raised > 0.5 ? island_rise(g) : 0.0) + growth_rise(g) + hive_rise(g) + hell_rise(g) + rift_rise(g);

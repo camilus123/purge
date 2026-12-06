@@ -48,13 +48,13 @@ void vertex() {
 	VERTEX = vec3(dir.x * r, t, dir.y * r);
 	v_sick = 0.0;
 	v_burn = 0.0;
-	if (use_growth_map) {
-		// Trees caught by the growth stand on its mounds and turn dark and leafless-looking.
+	if (use_growth_map || use_hill_map) {
+		// Trees stand on the hills; those caught by the growth stand on its mounds and turn dark and leafless-looking.
 		vec3 foot_ = MODEL_MATRIX[3].xyz;
 		vec2 g_ = vec2(foot_.x, foot_.z - scroll) + map_offset;
 		VERTEX.y += growth_rise(g_) / max(length(MODEL_MATRIX[1].xyz), 0.01);
 		vec2 guv = (g_ - map_rect.xy) / map_rect.zw;
-		if (guv.x > 0.0 && guv.x < 1.0 && guv.y > 0.0 && guv.y < 1.0) {
+		if (use_growth_map && guv.x > 0.0 && guv.x < 1.0 && guv.y > 0.0 && guv.y < 1.0) {
 			vec4 gw = textureLod(map_growth, guv, 0.0);
 			v_sick = max(gw.b, smoothstep(0.45, 0.55, gw.r));
 			if (fire_trees > 0.5) {

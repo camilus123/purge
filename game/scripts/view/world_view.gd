@@ -206,6 +206,7 @@ func _build_background() -> void:
 		config["brightness_scale"] = float(Settings.values["background_brightness"])
 		config["shadows"] = bool(Settings.values["shadows"])
 		config["shimmer"] = bool(Settings.values["heat_shimmer"])
+		config["hills"] = bool(Settings.values["real_hills"])
 		# Ground photos (skipped with "Buildings, trees and clouds" off, which is the low-detail ground).
 		var ground_tex: Dictionary = {}
 		if config["detail"]:
@@ -271,6 +272,11 @@ func _load_stage_map(config: Dictionary) -> void:
 					_map_cache["growth"] = grown
 					_map_cache["growth_img"] = growth_img
 					_map_cache["growth_tex"] = ImageTexture.create_from_image(growth_img)
+			if FileAccess.file_exists(base + "_hills.png"):
+				var hills := Image.load_from_file(base + "_hills.png")
+				if hills != null and not hills.is_empty():
+					_map_cache["hills_img"] = hills
+					_map_cache["hills_tex"] = ImageTexture.create_from_image(hills)
 			if FileAccess.file_exists(base + "_relief.png"):
 				var relief := Image.load_from_file(base + "_relief.png")
 				if relief != null and not relief.is_empty():
