@@ -319,6 +319,13 @@ yellow, and ground hazards magenta. Give a new enemy bullet sprite an entry ther
 health against each damage type, and what a perfect run pays next to what each tier costs. It
 reads the data files, mods included, so run it after changing numbers.
 
+`toolsalance_sim.ps1` goes further: an automatic pilot flies the whole campaign with nothing
+drawn (about 90 seconds) and prints, per stage, the kills, damage taken, boss time and credits.
+`--plan=weapon1,weapon2,shield,armor,reactor,special` picks the families it buys,
+`--tier=0` skips the shop and gives it gear that grows with the stage, `--difficulty=hard` and
+`--stages=12,13` narrow it down. Use it to compare equipment after changing numbers; its damage
+taken says little about how hard a stage is for a person.
+
 ## Licensing
 
 List every third-party file in `assets/CREDITS.md` with its source and license before committing it.

@@ -178,8 +178,8 @@
       "beam_visual": "proj.laser.beam",
       "fire_rate": 10,
       "cost": 4600,
-      "damage": 195,
-      "energy_per_shot": 70
+      "damage": 285,
+      "energy_per_shot": 85
     },
     {
       "id": "weapon.laser.t5",
@@ -226,8 +226,8 @@
       "beam_visual": "proj.laser.beam.heavy",
       "fire_rate": 10,
       "cost": 7200,
-      "damage": 280,
-      "energy_per_shot": 95
+      "damage": 400,
+      "energy_per_shot": 110
     },
     {
       "id": "weapon.particle.t1",
@@ -493,7 +493,7 @@
       "projectile_visual": "proj.phaser.beam",
       "projectile_speed": 1,
       "cost": 900,
-      "damage": 45,
+      "damage": 95,
       "sweep_deg": 30,
       "sweep_speed": 3.0,
       "energy_per_shot": 50
@@ -543,7 +543,7 @@
       "projectile_visual": "proj.phaser.beam",
       "projectile_speed": 1,
       "cost": 1900,
-      "damage": 60,
+      "damage": 135,
       "sweep_deg": 36,
       "sweep_speed": 3.2,
       "energy_per_shot": 55
@@ -593,7 +593,7 @@
       "projectile_visual": "proj.phaser.beam",
       "projectile_speed": 1,
       "cost": 3300,
-      "damage": 78,
+      "damage": 195,
       "sweep_deg": 44,
       "sweep_speed": 3.4,
       "energy_per_shot": 60
@@ -643,7 +643,7 @@
       "projectile_visual": "proj.phaser.beam",
       "projectile_speed": 1,
       "cost": 5200,
-      "damage": 98,
+      "damage": 275,
       "sweep_deg": 52,
       "sweep_speed": 3.6,
       "energy_per_shot": 66
@@ -693,7 +693,7 @@
       "projectile_visual": "proj.phaser.beam",
       "projectile_speed": 1,
       "cost": 7800,
-      "damage": 122,
+      "damage": 390,
       "sweep_deg": 60,
       "sweep_speed": 3.8,
       "energy_per_shot": 72
@@ -988,7 +988,7 @@
         ]
       },
       "cost": 700,
-      "damage": 5,
+      "damage": 6,
       "fire_rate": 24,
       "energy_per_shot": 0.8
     },
@@ -1033,7 +1033,7 @@
         ]
       },
       "cost": 1600,
-      "damage": 6,
+      "damage": 7,
       "fire_rate": 27,
       "energy_per_shot": 0.8
     },
@@ -1078,7 +1078,7 @@
         ]
       },
       "cost": 2900,
-      "damage": 7,
+      "damage": 10,
       "fire_rate": 30,
       "energy_per_shot": 0.9
     },
@@ -1168,7 +1168,7 @@
         ]
       },
       "cost": 7200,
-      "damage": 8,
+      "damage": 9,
       "fire_rate": 38,
       "energy_per_shot": 1.2
     },
@@ -1210,7 +1210,7 @@
         ]
       },
       "cost": 800,
-      "damage": 22,
+      "damage": 24,
       "fire_rate": 3.5,
       "energy_per_shot": 3
     },
@@ -1255,7 +1255,7 @@
         ]
       },
       "cost": 1700,
-      "damage": 28,
+      "damage": 31,
       "fire_rate": 3.8,
       "energy_per_shot": 3
     },
@@ -1300,7 +1300,7 @@
         ]
       },
       "cost": 3100,
-      "damage": 34,
+      "damage": 41,
       "fire_rate": 4.2,
       "energy_per_shot": 3.5
     },
@@ -1345,7 +1345,7 @@
         ]
       },
       "cost": 5000,
-      "damage": 42,
+      "damage": 29,
       "fire_rate": 4.6,
       "energy_per_shot": 4
     },
@@ -1390,7 +1390,7 @@
         ]
       },
       "cost": 7600,
-      "damage": 52,
+      "damage": 38,
       "fire_rate": 5.0,
       "energy_per_shot": 4.5
     }

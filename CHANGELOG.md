@@ -1,5 +1,21 @@
 # Changelog
 
+## Balance pass: weapons, missiles and the Pyre (2026-12-06)
+- Phaser: about twice as strong at tier 1 and three times at tier 5 (damage 45/60/78/98/122 to
+  95/135/195/275/390). It was the weakest gun by far and could not kill three of the six
+  bosses in time.
+- Chaingun: tiers 1 to 3 and tier 5 hit harder (5/6/7/7/8 a round to 6/7/10/7/9), so the step
+  to tier 4 is no longer a jump of more than double.
+- Autocannon: tiers 1 to 3 slightly up, tiers 4 and 5 down (22/28/34/42/52 a shell to
+  24/31/41/29/38), for the same reason: tier 4 was 2.7 times tier 3.
+- Laser beam (tiers 4 and 5): stronger and thirstier (195 and 280 to 285 and 400; energy 70 and
+  95 to 85 and 110). The tier 4 beam was weaker than the tier 3 bolts it replaces.
+- Seeker and swarm missiles do about a third more damage; they were far behind the others.
+- The Pyre's armoured units resist kinetic and explosive hits by 45%, not 60%. Energy weapons
+  are still the right tool there, but no longer the only one.
+- New tool, `toolsalance_sim.ps1`: an automatic pilot plays the whole campaign with nothing
+  drawn (about 90 seconds) and prints kills, damage taken, boss times and credits per stage.
+
 ## Clouds pass over buildings properly (2026-12-06)
 - A cloud used to stop or smear at the edge of a large building: its roof took the cloud only
   from its corners. Buildings now look the cloud up for every pixel, as the ground does, with
