@@ -9,6 +9,7 @@ var brightness: float = 0.62
 var light_tint: Color = Color.WHITE
 var dusk: float = 0.0            # 0 = day, otherwise the share of windows that are lit
 var _shader: Shader = load("res://shaders/landmark.gdshader")
+var materials: Array[ShaderMaterial] = []   # every material made, so the stage can put them under its clouds
 
 
 func build(kind: String, length: float, width: float) -> Node3D:
@@ -52,6 +53,7 @@ func _mat(color: Color, glow: Color = Color.BLACK, windows: bool = false) -> Sha
 	m.set_shader_parameter("light_tint", light_tint)
 	m.set_shader_parameter("windows", 1.0 if windows else 0.0)
 	m.set_shader_parameter("lit_fraction", dusk)
+	materials.append(m)
 	return m
 
 

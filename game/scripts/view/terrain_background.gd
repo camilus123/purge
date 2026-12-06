@@ -1117,6 +1117,8 @@ func _setup_real_buildings(config: Dictionary, look: Dictionary, stage_map: Dict
 		var wheel := model.get_node_or_null("Turning") as Node3D
 		if wheel != null:
 			_turning.append(wheel)
+	for lm_mat in maker.materials:
+		_put_under_clouds(lm_mat, look)
 
 
 ## One pair of meshes (buildings, their shadows) for each stretch of the stage. Each building is

@@ -21,7 +21,7 @@ uniform float islands = 0.0;
 uniform float fire_trees = 0.0;
 // The cloud layer is painted on the ground; trees standing under a cloud are hidden by it too.
 uniform float cloud_cover = 0.0;
-uniform vec3 cloud_color : source_color = vec3(0.95, 0.96, 0.98);
+uniform vec3 cloud_color : source_color = vec3(0.92, 0.94, 0.97);
 uniform float ground_level = -34.0;
 
 varying vec3 v_col;
