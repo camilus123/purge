@@ -7,45 +7,69 @@
       "placeholder": "player"
     },
     "enemy.frontier.drone": {
+      "file": "assets/models/drone.glb",
+      "surface": "plated",
       "placeholder": "drone"
     },
     "enemy.frontier.gunship": {
+      "file": "assets/models/gunship.glb",
+      "surface": "plated",
       "placeholder": "gunship"
     },
     "enemy.frontier.dart": {
+      "file": "assets/models/dart.glb",
+      "surface": "plated",
       "placeholder": "dart"
     },
     "enemy.frontier.sentry": {
+      "file": "assets/models/sentry.glb",
+      "surface": "plated",
       "placeholder": "sentry"
     },
     "enemy.frontier.lancer": {
+      "file": "assets/models/lancer.glb",
+      "surface": "plated",
       "placeholder": "lancer"
     },
     "enemy.frontier.sower": {
+      "file": "assets/models/sower.glb",
+      "surface": "plated",
       "placeholder": "sower"
     },
     "enemy.frontier.turret": {
+      "file": "assets/models/turret.glb",
+      "surface": "plated",
       "placeholder": "turret"
     },
     "enemy.frontier.tender": {
+      "file": "assets/models/tender.glb",
+      "surface": "plated",
       "placeholder": "tender"
     },
     "enemy.frontier.carrier": {
+      "file": "assets/models/carrier.glb",
+      "surface": "plated",
       "placeholder": "carrier"
     },
     "enemy.frontier.bastion": {
       "placeholder": "bastion"
     },
     "enemy.frontier.bastion_turret": {
+      "file": "assets/models/big_turret.glb",
+      "surface": "plated",
       "placeholder": "bastion_turret"
     },
     "enemy.frontier.halberd": {
       "placeholder": "halberd"
     },
     "enemy.frontier.halberd_turret": {
+      "file": "assets/models/big_turret.glb",
+      "surface": "plated",
       "placeholder": "halberd_turret"
     },
     "enemy.frontier.halberd_emitter": {
+      "file": "assets/models/emitter.glb",
+      "surface": "plated",
       "placeholder": "halberd_emitter"
     },
     "enemy.bloom.skitter": {

@@ -139,7 +139,7 @@ def plate(outline, material, thick=0.15, z=0.0, bevel=0.04, edge=0.35, mirror=Fa
     return _add(bm, material, smooth=True, bevel=bevel, split=30.0, mirror=mirror, at=at)
 
 
-def tube(start, end, r0, r1, material, around=16, mirror=False, cap=True):
+def tube(start, end, r0, r1, material, around=16, mirror=False, cap=True, at=None):
     """A round bar or nozzle from one point to another, of radius r0 at the start and r1 at the end."""
     bm = bmesh.new()
     a, b = Vector(start), Vector(end)
@@ -159,7 +159,36 @@ def tube(start, end, r0, r1, material, around=16, mirror=False, cap=True):
     if cap:
         bm.faces.new(rings[0])
         bm.faces.new(list(reversed(rings[1])))
-    return _add(bm, material, split=50.0, mirror=mirror)
+    return _add(bm, material, split=50.0, mirror=mirror, at=at)
+
+
+def lathe(profile, material, around=24, centre=(0.0, 0.0), bevel=0.0, at=None, mirror=False):
+    """A turned shape standing upright (a drum, a dome, a dish): `profile` is its outline from
+    the bottom up as (radius, z) points. A radius of 0 closes it to a point."""
+    bm = bmesh.new()
+    rings = []
+    for (r, z) in profile:
+        if r <= 1e-5:
+            rings.append([bm.verts.new((centre[0], centre[1], z))])
+        else:
+            rings.append([bm.verts.new((centre[0] + r * math.cos(2 * math.pi * k / around), centre[1] + r * math.sin(2 * math.pi * k / around), z))
+                          for k in range(around)])
+    for r0, r1 in zip(rings, rings[1:]):
+        for k in range(around):
+            j = (k + 1) % around
+            if len(r0) == 1 and len(r1) == 1:
+                continue
+            if len(r0) == 1:
+                bm.faces.new((r0[0], r1[j], r1[k]))
+            elif len(r1) == 1:
+                bm.faces.new((r0[k], r0[j], r1[0]))
+            else:
+                bm.faces.new((r0[k], r0[j], r1[j], r1[k]))
+    if len(rings[0]) > 1:
+        bm.faces.new(list(reversed(rings[0])))
+    if len(rings[-1]) > 1:
+        bm.faces.new(rings[-1])
+    return _add(bm, material, bevel=bevel, split=35.0, at=at, mirror=mirror)
 
 
 def ball(centre, size, material, mirror=False, rings=12, around=20, at=None):

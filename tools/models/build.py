@@ -65,8 +65,186 @@ def player():
     return k.finish(os.path.join(OUT, "player.glb"))
 
 
+# ---------------------------------------------------------------- Frontier: machines of plate and steel
+
+def _frontier():
+    return {
+        "steel": k.mat("steel", (0.26, 0.28, 0.33), 0.65, 0.4),
+        "dark": k.mat("dark", (0.14, 0.15, 0.19), 0.6, 0.5),
+        "plate": k.mat("plate", (0.5, 0.13, 0.1), 0.4, 0.5),
+        "eye": k.mat("eye", (1.0, 0.2, 0.1), 0.0, 0.4, glow=(1.0, 0.18, 0.05), strength=5.0),
+        "amber": k.mat("amber", (1.0, 0.5, 0.15), 0.0, 0.4, glow=(1.0, 0.5, 0.12), strength=5.0),
+        "pink": k.mat("pink", (1.0, 0.15, 0.5), 0.0, 0.4, glow=(1.0, 0.1, 0.5), strength=5.0),
+        "blue": k.mat("blue", (0.3, 0.75, 1.0), 0.0, 0.4, glow=(0.3, 0.75, 1.0), strength=5.0),
+    }
+
+
+def drone():
+    """A small attack drone: a pod with a red eye between two forward-hooked blades."""
+    m = _frontier()
+    k.loft([(1.9, 0.25, 0.2, 0.0), (1.3, 0.95, 0.6, 0.05), (0.0, 1.25, 0.75, 0.08), (-1.3, 0.95, 0.6, 0.05), (-1.9, 0.5, 0.35, 0.0)],
+           m["steel"], around=14, power=2.4, belly=0.7)
+    k.ball((0.0, 1.05, 0.5), (0.5, 0.55, 0.36), m["eye"], around=12, rings=8)
+    blade = [(1.0, 0.5), (2.0, 0.9), (2.5, 2.3), (3.15, 1.6), (3.1, -1.4), (2.4, -2.2), (1.9, -0.7), (1.0, -0.7)]
+    k.plate(blade, m["plate"], thick=0.34, z=0.0, mirror=True)
+    k.plate([(2.3, 1.2), (2.85, 1.2), (2.8, -1.2), (2.3, -1.2)], m["dark"], thick=0.08, z=0.2, edge=1.0, bevel=0.0, mirror=True)
+    k.tube((2.55, 1.6, -0.05), (2.55, 2.9, -0.05), 0.09, 0.07, m["dark"], around=8, mirror=True)
+    k.ball((0.0, -1.8, 0.02), (0.36, 0.22, 0.26), m["amber"], around=10, rings=6)
+    return k.finish(os.path.join(OUT, "drone.glb"), face_back=True)
+
+
+def dart():
+    """A fast needle with a delta wing."""
+    m = _frontier()
+    k.loft([(2.8, 0.03, 0.03, 0.0), (1.6, 0.42, 0.3, 0.02), (0.0, 0.7, 0.45, 0.05), (-1.5, 0.62, 0.4, 0.05), (-2.0, 0.4, 0.28, 0.03)],
+           m["steel"], around=12, power=2.5, belly=0.7)
+    k.plate([(0.45, 0.9), (2.35, -1.5), (2.3, -2.1), (1.0, -1.75), (0.45, -1.9)], m["plate"], thick=0.22, mirror=True)
+    k.ball((0.0, 0.75, 0.36), (0.3, 0.65, 0.2), m["amber"], around=10, rings=6)
+    k.plate([(0.0, 0.0), (0.0, -1.2), (0.7, -1.35), (0.75, -1.0)], m["dark"], thick=0.1, at=k.turned(rot_y=-90.0, move=(0.0, -0.8, 0.3)))
+    k.ball((0.0, -1.95, 0.03), (0.28, 0.18, 0.2), m["amber"], around=10, rings=6)
+    return k.finish(os.path.join(OUT, "dart.glb"), face_back=True)
+
+
+def lancer():
+    """A long lance of a ship that charges: swept wings, a lit spine, one big engine."""
+    m = _frontier()
+    k.loft([(3.2, 0.03, 0.03, 0.0), (2.2, 0.3, 0.24, 0.0), (0.4, 0.62, 0.42, 0.04), (-1.3, 0.7, 0.44, 0.05), (-2.1, 0.5, 0.34, 0.03)],
+           m["steel"], around=12, power=2.5, belly=0.7)
+    k.plate([(0.45, 0.6), (1.2, 0.1), (3.1, -1.9), (2.9, -2.5), (1.5, -1.7), (0.45, -1.9)], m["plate"], thick=0.24, mirror=True)
+    k.tube((2.6, -2.2, 0.0), (2.6, -0.5, 0.0), 0.1, 0.07, m["dark"], around=8, mirror=True)
+    k.ball((0.0, 0.5, 0.36), (0.26, 0.95, 0.16), m["eye"], around=10, rings=6)
+    k.tube((0.0, -1.9, 0.03), (0.0, -2.4, 0.03), 0.48, 0.38, m["dark"], around=12, cap=False)
+    k.ball((0.0, -2.2, 0.03), (0.34, 0.2, 0.34), m["amber"], around=10, rings=6)
+    return k.finish(os.path.join(OUT, "lancer.glb"), face_back=True)
+
+
+def gunship():
+    """A heavy gunship: armoured hull, a gun in a pod on each side and one in the bow."""
+    m = _frontier()
+    k.loft([(4.3, 1.2, 0.5, 0.0), (3.4, 2.2, 0.8, 0.0), (0.5, 2.6, 0.85, 0.0), (-2.8, 2.4, 0.8, 0.0), (-4.1, 1.7, 0.6, 0.0)],
+           m["steel"], around=16, power=4.0, belly=0.7)
+    k.plate([(0.0, 3.0), (1.5, 2.6), (1.8, -0.2), (1.4, -2.2), (0.0, -2.2), (-1.4, -2.2), (-1.8, -0.2), (-1.5, 2.6)],
+            m["plate"], thick=0.5, z=0.95, edge=0.5, bevel=0.06)
+    k.box((0.0, -1.7, 1.45), (1.8, 2.0, 0.9), m["steel"], bevel=0.1, taper=0.7)
+    k.box((0.0, -1.2, 1.55), (1.3, 0.25, 0.3), m["eye"], bevel=0.0)
+    # Gun pods.
+    k.loft([(4.0, 0.5, 0.5, 0.0), (3.3, 0.95, 0.95, 0.0), (-2.2, 0.95, 0.95, 0.0), (-2.9, 0.6, 0.6, 0.0)],
+           m["steel"], around=12, mirror=True, at=k.turned(move=(3.6, 0.3, 0.0)))
+    k.box((2.8, 0.4, 0.0), (1.0, 2.6, 0.5), m["dark"], bevel=0.06, mirror=True)
+    k.tube((3.6, 4.0, 0.0), (3.6, 5.0, 0.0), 0.28, 0.22, m["dark"], around=10, mirror=True)
+    k.ball((3.6, 4.25, 0.0), (0.5, 0.4, 0.5), m["eye"], around=10, rings=6, mirror=True)
+    k.ball((0.0, 4.2, 0.2), (0.85, 0.4, 0.45), m["eye"], around=12, rings=6)
+    # Engine bar across the stern.
+    k.box((0.0, -4.15, 0.0), (3.6, 0.5, 0.7), m["amber"], bevel=0.0)
+    k.box((0.0, -3.9, 0.0), (4.0, 0.6, 0.95), m["dark"], bevel=0.06)
+    return k.finish(os.path.join(OUT, "gunship.glb"), face_back=True)
+
+
+def sower():
+    """A minelayer: a blunt hull with a wide tailplane and three mine racks at the stern."""
+    m = _frontier()
+    k.loft([(3.2, 1.3, 0.4, 0.0), (2.4, 2.1, 0.62, 0.0), (0.0, 2.35, 0.65, 0.0), (-2.5, 2.2, 0.62, 0.0), (-3.1, 1.6, 0.45, 0.0)],
+           m["steel"], around=16, power=3.6, belly=0.7)
+    k.plate([(0.0, -0.3), (2.2, -0.5), (3.3, -1.0), (3.3, -2.4), (2.2, -2.5), (0.0, -2.3), (-2.2, -2.5), (-3.3, -2.4), (-3.3, -1.0), (-2.2, -0.5)],
+            m["plate"], thick=0.5, z=0.1, edge=0.4)
+    k.lathe([(1.0, 0.5), (1.0, 0.8), (0.75, 1.15), (0.0, 1.3)], m["dark"], around=14, centre=(0.0, 1.2))
+    k.box((0.0, 2.4, 0.55), (1.6, 0.25, 0.25), m["eye"], bevel=0.0)
+    for x in (-1.5, 0.0, 1.5):
+        k.tube((x, -2.6, -0.1), (x, -3.3, -0.1), 0.62, 0.62, m["dark"], around=12, cap=False)
+        k.ball((x, -3.05, -0.1), (0.5, 0.5, 0.5), m["amber"], around=10, rings=6)
+    return k.finish(os.path.join(OUT, "sower.glb"), face_back=True)
+
+
+def _turret(name, s):
+    """A gun turret: a ring base, an armoured drum, two barrels, a sensor."""
+    m = _frontier()
+    k.lathe([(3.0 * s, -0.5), (3.0 * s, 0.1), (2.6 * s, 0.5), (2.0 * s, 0.5)], m["dark"], around=20)
+    k.lathe([(2.0 * s, 0.3), (2.0 * s, 1.1), (1.7 * s, 1.5), (0.0, 1.55)], m["plate"], around=8)
+    k.box((0.0, 1.0 * s, 1.0), (2.0 * s, 1.6 * s, 0.7), m["steel"], bevel=0.06, taper=0.8)
+    for x in (-0.6 * s, 0.6 * s):
+        k.tube((x, 1.4 * s, 1.05), (x, 3.7 * s, 1.05), 0.3 * s, 0.26 * s, m["steel"], around=10)
+        k.tube((x, 3.3 * s, 1.05), (x, 3.75 * s, 1.05), 0.38 * s, 0.38 * s, m["dark"], around=10)
+    k.ball((0.0, -0.4 * s, 1.55), (0.5 * s, 0.5 * s, 0.32), m["eye"], around=10, rings=6)
+    return k.finish(os.path.join(OUT, name + ".glb"), face_back=True)
+
+
+def turret():
+    return _turret("turret", 1.0)
+
+
+def big_turret():
+    return _turret("big_turret", 1.15)
+
+
+def emitter():
+    """A beam emitter: a dome with a glowing lens, held by four posts."""
+    m = _frontier()
+    k.lathe([(3.2, -0.5), (3.2, 0.1), (2.8, 0.5), (2.0, 0.5)], m["dark"], around=20)
+    k.lathe([(1.9, 0.4), (1.9, 1.0), (1.6, 1.7), (1.0, 2.1), (0.0, 2.2)], m["steel"], around=16)
+    k.ball((0.0, 0.7, 1.6), (0.95, 0.95, 0.7), m["pink"], around=12, rings=8)
+    for a in (45.0, 135.0, 225.0, 315.0):
+        k.box((0.0, 2.6, 0.8), (0.55, 0.55, 1.5), m["plate"], bevel=0.06, at=k.turned(rot_z=a))
+    return k.finish(os.path.join(OUT, "emitter.glb"), face_back=True)
+
+
+def sentry():
+    """A gun platform: a wide armoured disc with six guns round its rim."""
+    m = _frontier()
+    k.lathe([(4.4, -0.7), (5.2, -0.3), (5.2, 0.3), (4.6, 0.7), (3.2, 0.7)], m["steel"], around=24)
+    k.lathe([(3.2, 0.5), (3.2, 1.2), (2.6, 1.7), (1.4, 1.7)], m["plate"], around=6)
+    k.lathe([(1.35, 1.6), (1.2, 2.2), (0.7, 2.55), (0.0, 2.6)], m["pink"], around=14)
+    for i in range(6):
+        a = 60.0 * i
+        k.box((0.0, 5.3, 0.0), (1.0, 2.2, 0.8), m["steel"], bevel=0.08, taper=0.7, at=k.turned(rot_z=a))
+        k.tube((0.0, 6.0, 0.0), (0.0, 7.0, 0.0), 0.22, 0.18, m["dark"], around=8, at=k.turned(rot_z=a))
+        k.ball((0.0, 6.4, 0.25), (0.34, 0.34, 0.3), m["pink"], around=8, rings=5, at=k.turned(rot_z=a))
+        k.box((0.0, 3.9, 0.72), (0.5, 1.4, 0.12), m["dark"], bevel=0.0, at=k.turned(rot_z=a + 30.0))
+    return k.finish(os.path.join(OUT, "sentry.glb"), face_back=True)
+
+
+def tender():
+    """A shield tender: a drum with a shield dome and four arms carrying projectors."""
+    m = _frontier()
+    k.lathe([(2.6, -0.65), (2.9, -0.3), (2.9, 0.3), (2.4, 0.65), (1.6, 0.65)], m["steel"], around=20)
+    k.lathe([(1.5, 0.6), (1.45, 1.2), (1.0, 1.8), (0.0, 2.0)], m["blue"], around=16)
+    for a in (0.0, 90.0, 180.0, 270.0):
+        k.plate([(-0.38, 2.4), (0.38, 2.4), (0.22, 3.7), (-0.22, 3.7)], m["plate"], thick=0.28, edge=0.6, at=k.turned(rot_z=a))
+        k.lathe([(0.55, -0.3), (0.65, 0.0), (0.55, 0.3), (0.0, 0.4)], m["dark"], around=10, at=k.turned(rot_z=a, move=(0.0, 0.0, 0.0)), centre=(0.0, 3.8))
+        k.ball((0.0, 3.8, 0.4), (0.4, 0.4, 0.34), m["blue"], around=8, rings=5, at=k.turned(rot_z=a))
+    return k.finish(os.path.join(OUT, "tender.glb"), face_back=True)
+
+
+def carrier():
+    """A drone carrier: a broad hull with two lit launch bays in the bow, a wide wing and an offset tower."""
+    m = _frontier()
+    k.loft([(6.2, 3.6, 0.7, 0.0), (5.2, 4.4, 0.92, 0.0), (0.0, 4.6, 0.95, 0.0), (-5.0, 4.3, 0.9, 0.0), (-6.1, 3.2, 0.65, 0.0)],
+           m["steel"], around=16, power=5.0, belly=0.7)
+    k.plate([(0.0, 0.6), (4.4, 0.4), (5.8, -0.6), (5.8, -4.2), (4.4, -4.6), (0.0, -4.4), (-4.4, -4.6), (-5.8, -4.2), (-5.8, -0.6), (-4.4, 0.4)],
+            m["plate"], thick=0.6, z=0.25, edge=0.4, bevel=0.06)
+    # Flight deck markings and the tower.
+    k.box((-1.6, 1.5, 0.96), (0.25, 7.0, 0.06), m["dark"], bevel=0.0)
+    k.box((1.6, 1.5, 0.96), (0.25, 7.0, 0.06), m["dark"], bevel=0.0)
+    k.box((2.4, -2.6, 1.5), (2.8, 3.0, 1.4), m["dark"], bevel=0.12, taper=0.8)
+    k.box((2.4, -1.5, 1.9), (2.0, 0.2, 0.3), m["eye"], bevel=0.0)
+    k.tube((3.2, -3.4, 2.2), (3.2, -3.4, 3.4), 0.08, 0.05, m["steel"], around=6)
+    # Launch bays.
+    for x in (-2.4, 2.4):
+        k.box((x, 6.05, 0.0), (2.9, 0.7, 1.25), m["dark"], bevel=0.08)
+        k.box((x, 6.3, 0.0), (2.4, 0.4, 0.85), m["amber"], bevel=0.0)
+    # Side nacelles and the engines.
+    k.loft([(1.6, 0.6, 0.6, 0.0), (1.0, 1.1, 1.0, 0.0), (-3.2, 1.1, 1.0, 0.0), (-3.7, 0.8, 0.75, 0.0)],
+           m["dark"], around=12, mirror=True, at=k.turned(move=(5.6, 0.0, 0.0)))
+    k.ball((5.6, -3.6, 0.0), (0.6, 0.3, 0.55), m["amber"], around=10, rings=6, mirror=True)
+    k.box((0.0, -6.15, 0.0), (6.0, 0.5, 0.9), m["amber"], bevel=0.0)
+    k.box((0.0, -5.9, 0.0), (6.6, 0.6, 1.2), m["dark"], bevel=0.08)
+    return k.finish(os.path.join(OUT, "carrier.glb"), face_back=True)
+
+
 MODELS = {
     "player": player,
+    "drone": drone, "dart": dart, "lancer": lancer, "gunship": gunship, "sower": sower,
+    "turret": turret, "big_turret": big_turret, "emitter": emitter, "sentry": sentry,
+    "tender": tender, "carrier": carrier,
 }
 
 
