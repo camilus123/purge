@@ -693,3 +693,17 @@ with a 240 cap, tick/frame alignment) before bosses arrive in Milestone 5.
   different speeds as it scrolls, which stills do not show. Tilted shots confirm the shape.
 - Not done: landmarks do not follow the hills (stage 11 has none); fire patches that land on
   the ground are drawn at level ground; other stages have no hills image.
+
+## 2026-12-06: Hills rolled out (owner: "roll it out to the other stages where it's applicable")
+- `python tools/osm_to_map.py all --hills` makes the hills for every map with a relief image;
+  a full build of any recipe writes them too unless it says `"hills": False`.
+- The height is scaled by sqrt(98th percentile / 350 m), at most 1, so the Ljubljana basin and
+  the plain before Carcassonne are not blown up to the height of the Aude gorge.
+- Water is pinned: the first bake lifted lakes and rivers by up to 9 units where they were not
+  the lowest ground of their row. The rise is now multiplied by a smooth ramp over 12 units
+  from the nearest water in the map's ground image.
+- Landmarks are lifted by the hill under their centre. Growth meshes kept with the map are
+  kept apart for hills on and off, as buildings and flames are.
+- Frame rate at 3440x1440, 8x MSAA, 150% (average, lows): stage 1 382/335, 6 353/317,
+  7 313/285, 8 302/271, 10 298/271, 12 287/264, 13 294/269.
+- Checked in tilted stills only, one spot per stage.

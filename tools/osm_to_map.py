@@ -11,6 +11,7 @@ Usage:
   python tools/osm_to_map.py frontier1
   python tools/osm_to_map.py bloom1 --growth [level]    only place the alien growth again (optionally at another level, 0..1)
   python tools/osm_to_map.py pyre1 --hills              only make the map's real hills again (from its relief image)
+  python tools/osm_to_map.py all --hills                the same for every map that has a relief image
 
 Each recipe below names the place. Downloads go to build/osm_cache/ and are reused. The data is
 (c) OpenStreetMap contributors, under the Open Database License; see assets/CREDITS.md.
@@ -113,7 +114,6 @@ RECIPES = {
         "metres_per_unit": 7.0, "width": 144.0, "length": 2600.0, "y_top": 160.0, "lead_in": 420.0,
         "river_width": 2.4,
         "growth": {"kind": "fire", "level": 0.12, "seed": 11},
-        "hills": True,
         "credit": "Map data (c) OpenStreetMap contributors (ODbL): the upper Aude valley, France.",
     },
     # Stage 2: Quillan, Esperaza, Couiza, Alet-les-Bains and Limoux. Forests burn; the river runs with lava.
@@ -699,7 +699,7 @@ def main(recipe_name):
         Image.fromarray((relief[::-1] * 255.0 + 0.5).astype(np.uint8), "RGB").save(relief_path, optimize=True)   # far end on top
         layout["heights"] = {"lowest_m": round(float(high.min())), "highest_m": round(float(high.max())), "source": "SRTM, 1 arc second"}
         print("terrain: %d to %d m above sea level" % (high.min(), high.max()))
-        if rc.get("hills", False):
+        if rc.get("hills", True):
             bake_hills(os.path.join(ROOT, rc["layout"]), high)
 
     path_out = os.path.join(ROOT, rc["layout"])
@@ -984,6 +984,7 @@ def main(recipe_name):
     print("buildings: %d kept of %d mapped (%d moved off a road, %d left out for standing on one)" % (len(out_b), len(rings), moved, dropped_road))
 
 
+HILL_FULL_M = 350.0     # ground this far above the valley floor (or more) gets the full height
 HILL_POWER = 0.7        # below 1 lifts the low slopes and squeezes the heights, so everything stays under the ships
 
 
@@ -998,7 +999,15 @@ def bake_hills(path_out, high):
     above = np.maximum(high - floor[:, None], 0.0)
     top = float(np.percentile(above, 98.0))
     rise = np.clip(above / max(top, 1.0), 0.0, 1.0) ** HILL_POWER
+    rise *= min(1.0, (top / HILL_FULL_M) ** 0.5)          # gentle country does not stand as tall as a gorge
     rise = ndimage.gaussian_filter(rise, 3.0, mode="nearest")
+    # Water lies level: the ground comes down to nothing at every lake and river, over a dozen units.
+    if os.path.exists(path_out[:-5] + "_ground.png"):
+        Image.MAX_IMAGE_PIXELS = None
+        wet = np.asarray(Image.open(path_out[:-5] + "_ground.png").getchannel("A").resize((high.shape[1], high.shape[0]), Image.BILINEAR))[::-1] > 127
+        if wet.any():
+            dry = np.clip((ndimage.distance_transform_edt(~wet) - 1.0) / 12.0, 0.0, 1.0)
+            rise *= dry * dry * (3.0 - 2.0 * dry)
     Image.fromarray((rise[::-1] * 255.0 + 0.5).astype(np.uint8), "L").save(path_out[:-5] + "_hills.png", optimize=True)
     print("hills: up to %d m above the valley floor (98%% of the ground is below %d m)" % (above.max(), top))
 
@@ -1030,6 +1039,11 @@ def regrow(recipe_name, level=None):
 if __name__ == "__main__":
     if len(sys.argv) >= 3 and sys.argv[1] in RECIPES and sys.argv[2] == "--growth":
         regrow(sys.argv[1], float(sys.argv[3]) if len(sys.argv) > 3 else None)
+    elif len(sys.argv) == 3 and sys.argv[1] == "all" and sys.argv[2] == "--hills":
+        for name in RECIPES:
+            if os.path.exists(os.path.join(ROOT, RECIPES[name]["layout"])[:-5] + "_relief.png"):
+                print(name, end=": ")
+                rehill(name)
     elif len(sys.argv) == 3 and sys.argv[1] in RECIPES and sys.argv[2] == "--hills":
         rehill(sys.argv[1])
     elif len(sys.argv) != 2 or sys.argv[1] not in RECIPES:

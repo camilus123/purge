@@ -18,7 +18,7 @@ var values: Dictionary = {
 	"shadows": true,              # ships shade themselves and darken the ground below
 	"background_detail": true,    # 3D buildings and the cloud layer
 	"heat_shimmer": true,         # the ground, trees and buildings waver in the hot air over lava
-	"real_hills": true,           # stages whose map has real heights raise the ground into hills (a trial: stage 11)
+	"real_hills": true,           # stages whose map has real heights raise the ground into hills
 	"effects_density": 1.0,       # 0..1 share of sparks and debris drawn
 	"palette": "default",         # "default" or a palette named in data/assets.json ("colorblind")
 	"background_brightness": 1.0,

@@ -1,5 +1,14 @@
 # Changelog
 
+## Real hills on every stage with a real map (2026-12-06)
+- Stages 1, 6, 7, 8, 10, 12 and 13 raise their ground from real heights as stage 11 does.
+  Gentle country stands lower than the gorge: the tallest ground is 22 units on stages 6 and
+  11, 10 to 18 elsewhere.
+- Lakes and rivers lie level: the ground comes down to the water over a dozen units.
+- Landmarks stand on the hills.
+- The option is now "Real hills (from the next stage start)". London (stage 5) has no height
+  data and stays flat.
+
 ## Real hills, as a trial on stage 11 (2026-12-06)
 - The first Aude stage raises its ground into the real hills of the gorge: the valley floor
   stays level under the ships and the slopes stand up to 22 units above it. Trees, buildings,

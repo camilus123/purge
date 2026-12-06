@@ -786,9 +786,10 @@ func _setup_growth(look: Dictionary, stage_map: Dictionary) -> void:
 			_hive_meshes[key] = _growth_meshes(_hive_growth())
 		made = _hive_meshes[key]
 	else:
-		if not stage_map.has("growth_meshes"):
-			stage_map["growth_meshes"] = _growth_meshes(stage_map["growth"])
-		made = stage_map["growth_meshes"]
+		var growth_key := "growth_meshes" + ("_hills" if _hills_img != null else "")
+		if not stage_map.has(growth_key):
+			stage_map[growth_key] = _growth_meshes(stage_map["growth"])
+		made = stage_map[growth_key]
 	var mat := ShaderMaterial.new()
 	mat.shader = load("res://shaders/growth.gdshader")
 	mat.set_shader_parameter("brightness", float(look.get("brightness", 0.62)))
@@ -1109,7 +1110,7 @@ func _setup_real_buildings(config: Dictionary, look: Dictionary, stage_map: Dict
 		var model := maker.build(String(mark.get("kind", "")), float(mark.get("length", 0.0)), float(mark.get("width", 0.0)))
 		if model == null:
 			continue
-		model.position = Vector3(float(mark["x"]), GROUND_Y, float(mark["y"]))
+		model.position = Vector3(float(mark["x"]), GROUND_Y + _hill_rise(float(mark["x"]), float(mark["y"])), float(mark["y"]))
 		model.rotation.y = -float(mark.get("angle", 0.0))
 		_real_node.add_child(model)
 		var wheel := model.get_node_or_null("Turning") as Node3D
