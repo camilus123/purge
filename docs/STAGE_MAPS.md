@@ -111,3 +111,7 @@ All are credited in `assets\CREDITS.md` and the README. Google and Bing maps mus
 - **Crop rows along real field edges**: the map data has no outline for each field.
 - **Real 3D hills**: to try later, see `DESIGN.md` section 8.
 - **The other planet stages** still use the rule-made ground, boxes for buildings and painted woods.
+
+## Real hills (trial)
+`python tools/osm_to_map.py pyre1 --hills` makes `level_01_map_hills.png` for a map that is
+already built. See the 2026-12-06 entry in DECISIONS.md for how the heights are squeezed.

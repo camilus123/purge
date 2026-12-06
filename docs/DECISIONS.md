@@ -671,3 +671,25 @@ with a 240 cap, tick/frame alignment) before bosses arrive in Milestone 5.
 - Cost at 3440x1440, 8x MSAA, 150%: stage 14 317 fps average, lows 270. The new lava on the
   Aude stage 12: 301, lows 273; Throne World 288, lows 259.
 - Judged from stills only (straight down and tilted); the motion has not been watched.
+
+## 2026-12-06: Real hills, a trial on stage 11 (owner: unsure it is worth the cost; try it)
+- `tools/osm_to_map.py pyre1 --hills` writes `<map>_hills.png` (recipes with `"hills": True` also
+  write it on a full build). The game flies level, so what is kept is the height above the
+  valley floor at each point along the way (lowest ground of each row across the strip,
+  smoothed along it), divided by the 98th percentile and raised to the power 0.7 so low slopes
+  show and the heights are squeezed, then blurred by 3 units because the ground mesh is 6-unit
+  squares. `--hills` rebuilds it from the 8-bit heights in the relief image (about 5 m steps,
+  smoothed away by the blur).
+- `hill_rise()` in `ground_height.gdshaderinc` is added inside `growth_rise()`, so everything
+  that already followed the growth's mounds follows the hills; `_hill_rise()` in
+  `terrain_background.gd` reads the same image for buildings and fire. Tree and building
+  shadows gained a vertex lift. Building and flame meshes kept with the map are kept apart for
+  hills on and off.
+- 22 units at most: the ships fly 34 above level ground.
+- Cost at 3440x1440, 8x MSAA, 150%: 306 fps flat, 302 to 304 with hills (lows 277 and 270 to
+  276): within the noise of the measurement.
+- Result: straight down, a still picture with hills is nearly the same as one without; the
+  slopes were already shaded from the real heights. What hills add is the ground sliding at
+  different speeds as it scrolls, which stills do not show. Tilted shots confirm the shape.
+- Not done: landmarks do not follow the hills (stage 11 has none); fire patches that land on
+  the ground are drawn at level ground; other stages have no hills image.

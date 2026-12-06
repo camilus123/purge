@@ -52,18 +52,33 @@ bool island_tree(vec2 p) {
 	return fbm(p * 0.018 + 90.0) > 0.585 || hash(p * 3.7 + 1.3) > 0.97;
 }
 
+// A map's real hills: how far the ground stands above the valley floor, 0..1 (made by
+// tools/osm_to_map.py from real heights). terrain_background.gd reads the same image.
+uniform bool use_hill_map = false;
+uniform sampler2D map_hills : filter_linear, repeat_disable;
+uniform float hill_height = 22.0;        // how many units the highest ground stands up
+
+float hill_rise(vec2 p) {
+	if (!use_hill_map) {
+		return 0.0;
+	}
+	return textureLod(map_hills, clamp((p - map_rect.xy) / map_rect.zw, 0.0, 1.0), 0.0).r * hill_height;
+}
+
 // How far the ground is pushed up by a growth site at a point: nothing outside it, rising quickly
 // inside its edge to a flattish mound. terrain_background.gd works the same sum out for buildings.
+// (The map's hills are counted in here too, so everything that follows the growth follows them.)
 float growth_rise(vec2 p) {
+	float hills = hill_rise(p);
 	if (!use_growth_map) {
-		return 0.0;
+		return hills;
 	}
 	vec2 uv = (p - map_rect.xy) / map_rect.zw;
 	if (uv.x < 0.0 || uv.x > 1.0 || uv.y < 0.0 || uv.y > 1.0) {
-		return 0.0;
+		return hills;
 	}
 	float inside = (textureLod(map_growth, uv, 0.0).r - 0.5) * 32.0;
-	return inside > 0.0 ? growth_height * (1.0 - exp(-inside / 5.0)) : 0.0;
+	return hills + (inside > 0.0 ? growth_height * (1.0 - exp(-inside / 5.0)) : 0.0);
 }
 
 // Inside the hive there is no land: the floor is all tissue. It has ribs across the way, slow
