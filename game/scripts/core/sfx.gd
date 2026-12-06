@@ -1,24 +1,56 @@
 extends Node
-## Tiny synthesized placeholder sounds, generated at startup. Autoloaded as `Sfx`.
-## Replaced by real audio through the asset manifest in a later milestone.
+## Plays sound effects. Autoloaded as `Sfx`.
+## Sounds are asset ids (data/assets.json, "sounds") pointing at files; most have several
+## takes and one is picked at random each time. The files in assets/audio/sfx are made in code
+## by tools\render_sfx.ps1. If a file is missing, a tiny built-in placeholder plays instead.
+##
+## Short sounds share a pool of voices, the oldest being cut off when all are busy. Long
+## sounds (a boss blowing up) have their own small pool, so a burst of gunfire cannot cut them
+## short. Held sounds (a beam, a railgun charging) play for as long as hold() keeps being called.
+## Everything goes through the "Sfx" bus, which evens out the loudness when many sounds play
+## at once; the master bus has a limiter so the sum never distorts.
 
 const RATE := 22050
-const VOICES := 12
+const VOICES := 20
+const LONG_VOICES := 6
+const LONG_FROM := 0.6          # seconds: longer sounds use the long pool
+const BUS_GAIN_DB := 12.0
+const PAN_WIDTH := 0.8          # how far to the side a sound at the screen edge is heard
 
 var _streams: Dictionary = {}
-var _players: Array[AudioStreamPlayer] = []
+var _players: Array[AudioStreamPlayer2D] = []
+var _long: Array[AudioStreamPlayer2D] = []
 var _next := 0
+var _next_long := 0
 var _last_play: Dictionary = {}
+var _last_take: Dictionary = {}
+var _held: Dictionary = {}      # key -> {"player", "id", "until", "target", "level"}
+var _record: AudioEffectRecord = null   # --record-audio=<file.wav>: everything heard, for measuring
+var _record_path := ""
 
 
 func _ready() -> void:
 	process_mode = Node.PROCESS_MODE_ALWAYS
 	if DisplayServer.get_name() == "headless":
 		return
-	for i in VOICES:
-		var p := AudioStreamPlayer.new()
+	_make_buses()
+	for arg in OS.get_cmdline_user_args():
+		if arg.begins_with("--record-audio="):
+			_record_path = arg.get_slice("=", 1)
+			_record = AudioEffectRecord.new()
+			AudioServer.add_bus_effect(0, _record)
+			_record.set_recording_active(true)
+	for i in VOICES + LONG_VOICES:
+		var p := AudioStreamPlayer2D.new()
+		p.bus = &"Sfx"
+		p.max_distance = 1000000.0
+		p.attenuation = 1.0
+		p.panning_strength = 2.0
 		add_child(p)
-		_players.append(p)
+		if i < VOICES:
+			_players.append(p)
+		else:
+			_long.append(p)
 	_streams["tick"] = _make(0.05, 1.0, func(t: float, _n: float) -> float:
 		return sin(t * TAU * 900.0) * exp(-t * 70.0))
 	_streams["laser"] = _make(0.11, 1.0, func(t: float, _n: float) -> float:
@@ -71,45 +103,147 @@ func _make(length: float, lowpass: float, f: Callable) -> AudioStreamWAV:
 	return w
 
 
-## Plays a sound. `min_gap` (seconds) throttles rapid repeats of the same sound.
-func play(id: String, volume: float = 1.0, pitch: float = 1.0, min_gap: float = 0.0) -> void:
-	if not _streams.has(id):
+## Makes the "Sfx" and "Music" buses once. Sfx has a compressor: with thirty sounds at once
+## the loudest are turned down instead of the sum clipping. The master has a limiter.
+func _make_buses() -> void:
+	if AudioServer.get_bus_index(&"Sfx") >= 0:
 		return
-	var now := Time.get_ticks_msec() / 1000.0
-	if min_gap > 0.0 and now - float(_last_play.get(id, -10.0)) < min_gap:
-		return
-	_last_play[id] = now
-	var v: float = volume * float(Settings.values["volume_master"]) * float(Settings.values["volume_sfx"])
-	if v <= 0.001:
-		return
-	var p := _players[_next]
-	_next = (_next + 1) % VOICES
-	p.stream = _streams[id]
+	for bus_name: StringName in [&"Sfx", &"Music"]:
+		AudioServer.add_bus()
+		var idx := AudioServer.bus_count - 1
+		AudioServer.set_bus_name(idx, bus_name)
+		AudioServer.set_bus_send(idx, &"Master")
+	var comp := AudioEffectCompressor.new()
+	comp.threshold = -22.0
+	comp.ratio = 3.0
+	comp.attack_us = 3000.0
+	comp.release_ms = 150.0
+	AudioServer.add_bus_effect(AudioServer.get_bus_index(&"Sfx"), comp)
+	# Measured on recordings of play: this puts gunfire near -26 dB and explosions near -18 dB at
+	# the default volume settings, a few dB over the music.
+	AudioServer.set_bus_volume_db(AudioServer.get_bus_index(&"Sfx"), BUS_GAIN_DB)
+	var limiter := AudioEffectHardLimiter.new()
+	limiter.ceiling_db = -0.5
+	AudioServer.add_bus_effect(0, limiter)
+
+
+func _level() -> float:
+	return float(Settings.values["volume_master"]) * float(Settings.values["volume_sfx"])
+
+
+func _start(stream: AudioStream, v: float, pitch: float, pan: float) -> void:
+	var p: AudioStreamPlayer2D
+	if stream.get_length() >= LONG_FROM:
+		p = _long[_next_long]
+		_next_long = (_next_long + 1) % LONG_VOICES
+	else:
+		p = _players[_next]
+		_next = (_next + 1) % VOICES
+	var size := get_viewport().get_visible_rect().size
+	p.position = Vector2(size.x * (0.5 + 0.5 * clampf(pan, -1.0, 1.0) * PAN_WIDTH), size.y * 0.5)
+	p.stream = stream
 	p.volume_db = linear_to_db(v)
 	p.pitch_scale = pitch
 	p.play()
 
 
-## Plays a sound by asset id (see data/assets.json): a synthesized placeholder or a loaded file.
-func play_asset(id: String, volume: float = 1.0, pitch: float = 1.0, min_gap: float = 0.0) -> void:
+func _too_soon(id: String, min_gap: float) -> bool:
+	var now := Time.get_ticks_msec() / 1000.0
+	if min_gap > 0.0 and now - float(_last_play.get(id, -10.0)) < min_gap:
+		return true
+	_last_play[id] = now
+	return false
+
+
+## Plays a built-in placeholder by name. `min_gap` (seconds) throttles rapid repeats.
+func play(id: String, volume: float = 1.0, pitch: float = 1.0, min_gap: float = 0.0, pan: float = 0.0) -> void:
+	if not _streams.has(id) or _too_soon(id, min_gap):
+		return
+	var v := volume * _level()
+	if v > 0.001:
+		_start(_streams[id], v, pitch, pan)
+
+
+## Plays a sound by asset id (see data/assets.json). `min_gap` (seconds) throttles rapid
+## repeats of the same sound; `pan` is where it is heard, -1 (left edge) to 1 (right edge).
+func play_asset(id: String, volume: float = 1.0, pitch: float = 1.0, min_gap: float = 0.0, pan: float = 0.0) -> void:
 	if _players.is_empty():
 		return
 	var entry := Assets.sound(id)
 	if entry[0] == null:
 		return
 	if entry[0] is String:
-		play(entry[0], volume * float(entry[1]), pitch, min_gap)
+		play(entry[0], volume * float(entry[1]), pitch, min_gap, pan)
 		return
-	var now := Time.get_ticks_msec() / 1000.0
-	if min_gap > 0.0 and now - float(_last_play.get(id, -10.0)) < min_gap:
+	if _too_soon(id, min_gap):
 		return
-	_last_play[id] = now
-	var v: float = volume * float(entry[1]) * float(Settings.values["volume_master"]) * float(Settings.values["volume_sfx"])
+	var v: float = volume * float(entry[1]) * _level()
 	if v <= 0.001:
 		return
-	var p := _players[_next]
-	_next = (_next + 1) % VOICES
-	p.stream = entry[0]
-	p.volume_db = linear_to_db(v)
-	p.pitch_scale = pitch
-	p.play()
+	_start(_take(id, entry[0]), v, pitch, pan)
+
+
+## One of a sound's takes, never the same one twice running.
+func _take(id: String, sound: Variant) -> AudioStream:
+	if sound is AudioStream:
+		return sound
+	var takes: Array = sound
+	var k := randi() % takes.size()
+	if k == int(_last_take.get(id, -1)):
+		k = (k + 1) % takes.size()
+	_last_take[id] = k
+	return takes[k]
+
+
+## Keeps a held sound going: call it every frame (or at least every `linger` seconds) while
+## the thing is happening. It fades in, and fades out once the calls stop. `key` tells held
+## sounds apart (one per weapon slot); calling with another id on the same key swaps the sound.
+func hold(key: String, id: String, volume: float = 1.0, pitch: float = 1.0, linger: float = 0.15) -> void:
+	if _players.is_empty():
+		return
+	var now := Time.get_ticks_msec() / 1000.0
+	var h: Dictionary = _held.get(key, {})
+	if h.is_empty() or h["id"] != id:
+		var entry := Assets.sound(id)
+		if entry[0] == null or entry[0] is String:
+			return
+		if not h.is_empty():
+			(h["player"] as AudioStreamPlayer).queue_free()
+		var p := AudioStreamPlayer.new()
+		p.bus = &"Sfx"
+		p.stream = _take(id, entry[0])
+		p.volume_db = -60.0
+		add_child(p)
+		p.play(randf() * p.stream.get_length())
+		h = {"player": p, "id": id, "level": 0.0, "gain": float(entry[1])}
+		_held[key] = h
+	h["until"] = now + linger
+	h["target"] = volume * float(h["gain"])
+	(h["player"] as AudioStreamPlayer).pitch_scale = pitch
+
+
+func _process(delta: float) -> void:
+	if _held.is_empty():
+		return
+	var now := Time.get_ticks_msec() / 1000.0
+	var level := _level()
+	for key: String in _held.keys():
+		var h: Dictionary = _held[key]
+		var p := h["player"] as AudioStreamPlayer
+		if now > float(h["until"]):
+			h["level"] = float(h["level"]) - delta / 0.09
+			if float(h["level"]) <= 0.0:
+				p.queue_free()
+				_held.erase(key)
+				continue
+		else:
+			h["level"] = minf(1.0, float(h["level"]) + delta / 0.04)
+		p.volume_db = linear_to_db(maxf(float(h["level"]) * float(h["target"]) * level, 0.0001))
+
+
+func _exit_tree() -> void:
+	if _record != null and _record.is_recording_active():
+		var take := _record.get_recording()
+		_record.set_recording_active(false)
+		if take != null:
+			take.save_to_wav(_record_path)

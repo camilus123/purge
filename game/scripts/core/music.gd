@@ -1,7 +1,7 @@
 extends Node
 ## Plays looping music with a cross-fade between tracks. Autoloaded as `Music`.
 ## Tracks are asset ids (data/assets.json, "sounds") pointing at .wav or .ogg files. The
-## placeholder tracks in assets/audio were composed in code by toolsender_music.ps1.
+## placeholder tracks in assets/audio were composed in code by tools/render_music.ps1.
 
 var _player_a: AudioStreamPlayer
 var _player_b: AudioStreamPlayer
@@ -20,6 +20,9 @@ func _ready() -> void:
 	_player_b = AudioStreamPlayer.new()
 	add_child(_player_a)
 	add_child(_player_b)
+	if AudioServer.get_bus_index(&"Music") >= 0:
+		_player_a.bus = &"Music"
+		_player_b.bus = &"Music"
 	_active = _player_a
 
 
@@ -43,7 +46,7 @@ func _process(delta: float) -> void:
 			_fade = 0.0
 	_fade = minf(1.0, _fade + delta / 1.2)
 	for p: AudioStreamPlayer in [_player_a, _player_b]:
-		var target := (_fade if p == _active else 1.0 - _fade) * volume * 0.5
+		var target := (_fade if p == _active else 1.0 - _fade) * volume * 0.8
 		if p == _active and _playing == "":
 			target = 0.0
 		if target <= 0.001:

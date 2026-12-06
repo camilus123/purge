@@ -205,7 +205,11 @@ sizes there. A `.glb` model keeps its own materials unless its entry sets `"surf
 ### Replace a sound or the music
 
 `"sfx.weapon.laser": { "file": "assets/audio/laser.ogg", "volume": 0.5 }`. OGG Vorbis or WAV.
-Entries with `"synth"` use the built-in placeholder sounds. Music works the same way: `music.menu`, `music.shop`,
+An entry can also list several takes, `"files": ["a_1.wav", "a_2.wav"]`, one of which is picked
+at random each time, and `"loop": true` for a sound that is held (beams, the railgun charge).
+`"synth"` names the built-in placeholder that plays if the file is missing. The shipped
+effects are made in code by `toolsender_sfx.ps1`; to measure a mix, run the game with
+`--record-audio=out.wav` and it writes everything it played. Music works the same way: `music.menu`, `music.shop`,
 `music.stage.frontier` and `music.boss` point at looping `.wav` or `.ogg` files, and a level picks its track with `"music"`.
 
 To use your own music, put the files in `mods/audio/` and add to `mods/assets.json`:

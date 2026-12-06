@@ -6,7 +6,8 @@ extends Node
 ##
 ## Command line (after `--`): --windowed, --level=<set id>/<number> (quick play, no shop),
 ## --bench[=seconds], --light, --demo, --stress, --set=<key>=<value>, --shot=<png path>,
-## --shot-delay=<seconds>, --next-after=<seconds>, --screen=<menu|shop|results|end> (screenshots)
+## --shot-delay=<seconds>, --next-after=<seconds>, --screen=<menu|shop|results|end> (screenshots),
+## --record-audio=<wav path> (writes everything played, see core/sfx.gd)
 
 enum Mode { MENU, SHOP, PLAY, RESULTS, END }
 
@@ -52,6 +53,9 @@ var _numbers: Array[Label] = []      # pooled damage number labels
 var _number_life: PackedFloat32Array
 var _number_next: int = 0
 var _alarm_timer: float = 0.0
+var _heard_shots: int = 0          # enemy bullets already answered with a sound
+var _shield_was_up: bool = true
+var _boss_was_here: bool = false
 var _elapsed: float = 0.0
 var _last_usec: int = 0
 var _no_save: bool = false          # settings were overridden on the command line: do not write them back
@@ -95,7 +99,8 @@ func _ready() -> void:
 	_build_screen()
 	get_viewport().size_changed.connect(_layout)
 	Settings.changed.connect(_on_settings_changed)
-	view.boom.connect(func(volume: float, pitch: float) -> void: Sfx.play_asset("sfx.explosion", volume, pitch, 0.02))
+	view.boom.connect(func(volume: float, pitch: float) -> void:
+		Sfx.play_asset("sfx.explosion.large" if volume >= 0.8 else "sfx.explosion.medium", volume, clampf(pitch, 0.8, 1.2), 0.02, randf_range(-0.4, 0.4)))
 	UiTheme.colorblind = String(Settings.values["palette"]) == "colorblind"
 	_layout()
 	_last_usec = Time.get_ticks_usec()
@@ -1013,6 +1018,7 @@ func _update_overlays(delta: float, playing: bool) -> void:
 			l.position.y -= 40.0 * delta
 			l.modulate.a = clampf(_number_life[i] * 3.0, 0.0, 1.0)
 			l.visible = _number_life[i] > 0.0 and mode == Mode.PLAY
+	_update_sounds(playing)
 	if playing and sim.player.alive and sim.player.armor < sim.player.armor_max * 0.3:
 		_alarm_timer -= delta
 		if _alarm_timer <= 0.0:
@@ -1054,42 +1060,94 @@ func _show_damage_number(x: float, y: float, amount: float) -> void:
 	_number_life[i] = 0.6
 
 
+## Sounds that follow the state of the fight, not single events: enemy fire, the shield going
+## down and coming back, a boss arriving, the railgun charging.
+func _update_sounds(playing: bool) -> void:
+	var p := sim.player
+	var shots := sim.ebul.spawned
+	if not playing or shots < _heard_shots:
+		_heard_shots = shots
+	elif shots > _heard_shots:
+		# One soft sound for a volley, a little louder for a big one; never a machine-gun of them.
+		var fresh := shots - _heard_shots
+		_heard_shots = shots
+		var id := "sfx.enemy.shot.frontier"
+		if sim.music.contains("bloom"):
+			id = "sfx.enemy.shot.bloom"
+		elif sim.music.contains("pyre"):
+			id = "sfx.enemy.shot.pyre"
+		Sfx.play_asset(id, clampf(0.6 + fresh * 0.06, 0.6, 1.2), randf_range(0.92, 1.08), 0.06, randf_range(-0.5, 0.5))
+	if not playing or not p.alive:
+		_shield_was_up = true
+		_boss_was_here = sim.boss != null
+		return
+	if p.shield_max > 0.0:
+		if _shield_was_up and p.shield <= 0.0:
+			_shield_was_up = false
+			Sfx.play_asset("sfx.shield.down")
+		elif not _shield_was_up and p.shield >= p.shield_max * 0.5:
+			_shield_was_up = true
+			Sfx.play_asset("sfx.shield.up")
+	var boss_here := sim.boss != null and sim.boss.alive
+	if boss_here and not _boss_was_here:
+		Sfx.play_asset("sfx.boss.warning")
+	_boss_was_here = boss_here
+	for slot in 2:
+		var w := p.weapons[slot]
+		if w != null and w.behaviour == WeaponState.RAIL and w.charge > 0.0:
+			var full := clampf(w.charge / maxf(w.charge_time, 0.001), 0.0, 1.0)
+			Sfx.hold("charge%d" % slot, "sfx.weapon.rail.charge", 0.4 + 0.6 * full, 0.6 + 0.9 * full, 0.08)
+
+
 func _drain_events() -> void:
 	var ev := sim.events
 	for i in sim.event_count:
 		var o := i * 4
 		var type := int(ev[o])
 		var value := ev[o + 3]
+		var pan := ev[o + 1] / GameSim.HALF_W
 		view.handle_event(type, ev[o + 1], ev[o + 2], value)
 		match type:
 			GameSim.EV_SHOT:
 				var w := sim.player.weapons[int(value)]
-				if w != null:
-					Sfx.play_asset(w.sound, 1.0, randf_range(0.95, 1.05), 0.045)
+				if w != null and w.behaviour == WeaponState.BEAM:
+					# A beam is one held sound, not a string of shots.
+					Sfx.hold("beam%d" % int(value), w.sound, 1.0, 1.0, 0.16)
+				elif w != null:
+					Sfx.play_asset(w.sound, 1.0, randf_range(0.96, 1.04), 0.045, pan * 0.5)
 			GameSim.EV_SPECIAL:
 				if value > 0.5 and sim.player.special != null:
 					Sfx.play_asset(sim.player.special.sound, 1.0, randf_range(0.95, 1.05))
 				else:
 					Sfx.play_asset("sfx.special.empty")
 			GameSim.EV_SPLASH:
-				Sfx.play_asset("sfx.explosion", clampf(value * 0.08, 0.15, 0.5), randf_range(1.2, 1.5), 0.05)
+				Sfx.play_asset("sfx.explosion", clampf(value * 0.08, 0.15, 0.5), randf_range(1.15, 1.4), 0.05, pan)
 			GameSim.EV_EXPLOSION:
-				Sfx.play_asset("sfx.explosion", clampf(value * 0.2, 0.4, 1.0), randf_range(0.8, 1.2), 0.03)
+				# The size of the thing decides which explosion is heard: a drone pops, a carrier booms.
+				if value >= 6.0:
+					Sfx.play_asset("sfx.explosion.large", clampf(value * 0.12, 0.7, 1.0), randf_range(0.9, 1.1), 0.05, pan)
+				elif value >= 3.2:
+					Sfx.play_asset("sfx.explosion.medium", clampf(value * 0.2, 0.6, 1.0), randf_range(0.9, 1.1), 0.04, pan)
+				else:
+					Sfx.play_asset("sfx.explosion", clampf(value * 0.3, 0.5, 1.0), randf_range(0.9, 1.15), 0.03, pan)
 			GameSim.EV_SHIELD_HIT:
-				Sfx.play_asset("sfx.shield.hit", 1.0, 1.0, 0.05)
+				Sfx.play_asset("sfx.shield.hit", clampf(0.6 + value * 0.03, 0.6, 1.0), randf_range(0.95, 1.05), 0.05)
 			GameSim.EV_HULL_HIT:
-				Sfx.play_asset("sfx.hull.hit", 1.0, 1.0, 0.05)
+				Sfx.play_asset("sfx.hull.hit", clampf(0.6 + value * 0.03, 0.6, 1.0), randf_range(0.95, 1.05), 0.05)
 			GameSim.EV_PICKUP:
-				Sfx.play_asset("sfx.pickup", 1.0, 1.0 + value * 0.12, 0.03)
+				Sfx.play_asset("sfx.pickup", 1.0, 1.0 + value * 0.12, 0.03, pan * 0.5)
 			GameSim.EV_DAMAGE:
 				_show_damage_number(ev[o + 1], ev[o + 2], value)
 			GameSim.EV_PHASE:
 				Sfx.play_asset("sfx.boss.phase")
 			GameSim.EV_BOSS_DEATH:
+				Sfx.play_asset("sfx.explosion.boss", 1.0, 1.0, 0.0, pan * 0.5)
 				print("Boss destroyed at %.1f s" % sim.level_time)
 			GameSim.EV_STAGE_CLEAR:
+				Sfx.play_asset("sfx.stage.clear")
 				print("Stage cleared at %.1f s" % sim.level_time)
 			GameSim.EV_PLAYER_DEAD:
+				Sfx.play_asset("sfx.player.death")
 				if run != null:
 					run.stats["deaths"] += 1
 			GameSim.EV_POWER:

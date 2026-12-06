@@ -771,3 +771,23 @@ with a 240 cap, tick/frame alignment) before bosses arrive in Milestone 5.
   (2.75 times); the Bloom's own spread is 1.7 times. Now 2 times.
 - Not changed, waiting for a person's judgement: how hard the stages are. The pilot takes next
   to nothing on stages 1 to 6 and by far the most on stage 14.
+
+## Sound effects (2026-12-06)
+- Made in code and written to files by `game/tools/render_sfx.gd` (3 seconds for all 81),
+  not synthesised at startup as before: richer sounds would have cost seconds of loading, and
+  files can be measured and replaced one by one. The old built-in tones stay as the stand-in
+  for a missing file.
+- Judged by measurement only, since the author cannot listen: per file the peak, loudness of
+  the loudest 50 ms and how the energy is spread over the bands (first versions of the
+  explosions, flak and rail had 85 to 95% of their energy under 120 Hz, which small speakers
+  cannot play; now 35 to 65%), and whole play sessions recorded with `--record-audio=file.wav`
+  under the dummy audio driver (silent). Before: -31 dB RMS overall, music 6 dB over the
+  effects. After: about -24 dB, steady gunfire near -26 dB whatever the weapons, peaks at 0.8,
+  nothing clipped.
+- `Sfx`: 20 short voices and 6 long ones (a boss explosion must not be cut off by gunfire),
+  `AudioStreamPlayer2D` with no distance falloff for left and right placement (measured: up to
+  4 dB between the channels), held sounds through `Sfx.hold()`, a compressor on the "Sfx" bus
+  and a hard limiter on the master.
+- Enemy fire has no event in the simulation; the bullet pool counts every bullet it is given
+  (`spawned`) and the game plays one soft sound per volley, at most every 0.06 s.
+- Music left for a later round, after the effects have been heard.

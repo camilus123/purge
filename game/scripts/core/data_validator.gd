@@ -163,9 +163,13 @@ func _check_assets() -> void:
 			continue
 		for id: String in entries:
 			var entry: Variant = entries[id]
-			if entry is Dictionary and entry.has("file"):
-				var rel: String = entry["file"]
-				if not FileAccess.file_exists(_ds.root_dir.path_join(rel)) and not FileAccess.file_exists(_ds.root_dir.path_join("mods").path_join(rel)):
+			if not (entry is Dictionary):
+				continue
+			var files: Array = (entry as Dictionary).get("files", []) if (entry as Dictionary).get("files", []) is Array else []
+			if entry.has("file"):
+				files = [entry["file"]]
+			for rel: Variant in files:
+				if not FileAccess.file_exists(_ds.root_dir.path_join(String(rel))) and not FileAccess.file_exists(_ds.root_dir.path_join("mods").path_join(String(rel))):
 					warnings.append("assets: %s '%s': file '%s' not found, the built-in stand-in will be used" % [section, id, rel])
 
 
