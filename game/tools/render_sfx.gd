@@ -292,44 +292,56 @@ func _weapons() -> void:
 		_echo(b, _v(0.071), 0.3, 0.22, 0.25)
 		_fade_out(b, 0.25)
 		return b)
-	# Coil rail: a sharp crack, a falling zing and a deep kick, then a long ring.
+	# Coil rail: a hard crack, a very short falling zap and a heavy kick, then air rushing in
+	# behind the shot. No ringing tones: at one or two shots a second they pile up.
 	_variants("rail", 3, 0.9, func() -> PackedFloat32Array:
-		var b := _buf(0.9)
-		var crack := _noise(0.03, 0.0003, 160.0)
-		_filter(crack, HIGH, 2500.0, 2500.0)
+		var b := _buf(0.7)
+		var crack := _noise(0.025, 0.0003, 170.0)
+		_filter(crack, HIGH, 1800.0, 1800.0)
 		_mix(b, crack, 1.0)
-		_tone(b, 0.0, 0.35, SAW, _v(3600.0), 190.0, 0.13, 0.75, 0.001, 11.0)
-		_tone(b, 0.0, 0.4, SINE, 105.0, 42.0, 0.2, 0.5, 0.001, 9.0)
-		_filter(b, LOW, 9000.0, 1900.0)
-		_drive(b, 1.8)
-		_tone(b, 0.02, 0.8, SINE, _v(1480.0), _v(1440.0), 0.8, 0.12, 0.01, 6.0)
-		_tone(b, 0.02, 0.8, SINE, _v(2210.0), _v(2150.0), 0.8, 0.07, 0.01, 8.0)
-		_echo(b, 0.093, 0.42, 0.3, 0.3)
-		_fade_out(b, 0.4)
+		_tone(b, 0.0, 0.1, TRIANGLE, _v(2400.0), 150.0, 0.055, 0.7, 0.0005, 30.0)
+		_tone(b, 0.0, 0.3, SINE, _v(135.0), 50.0, 0.12, 0.45, 0.001, 12.0)
+		_tone(b, 0.0, 0.2, TRIANGLE, _v(300.0), 100.0, 0.09, 0.4, 0.001, 20.0)
+		_drive(b, 2.0)
+		var rush := _noise(0.6, 0.004, 9.0)
+		_filter(rush, BAND, _v(2000.0), 350.0, 1.1)
+		_mix(b, rush, 1.5)
+		_echo(b, _v(0.081), 0.3, 0.18, 0.25)
+		_fade_out(b, 0.3)
 		return b)
-	# Coil rail charging: a steady whine. The game raises its pitch as the charge fills.
+	# Coil rail charging: a soft, low hum of coils filling up. The game raises its pitch as the
+	# charge fills and turns it right down once it is full, so holding a charged shot is quiet.
 	_one_loop("rail_charge", 0.6, func() -> PackedFloat32Array:
-		var b := _buf(0.6)
-		_tone(b, 0.0, 0.6, SAW, 330.0, 330.0, 1.0, 0.3, 0.0, 0.0)
-		_tone(b, 0.0, 0.6, SAW, 335.0, 335.0, 1.0, 0.3, 0.0, 0.0)
-		_tone(b, 0.0, 0.6, SINE, 660.0, 660.0, 1.0, 0.25, 0.0, 0.0, 10.0, 0.01)
-		_filter(b, LOW, 2400.0, 2400.0, 1.4)
-		var air := _noise(0.6, 0.0, 0.0)
-		_filter(air, BAND, 5200.0, 5200.0, 3.0)
-		_mix(b, air, 0.25)
-		return _loop(b, 0.1))
-	# Lance beam: a held, humming tone with a bright edge.
+		var b := _buf(1.2)
+		_tone(b, 0.0, 1.2, TRIANGLE, 165.0, 165.0, 1.0, 0.45, 0.0, 0.0)
+		_tone(b, 0.0, 1.2, SINE, 247.5, 247.5, 1.0, 0.35, 0.0, 0.0)
+		_tone(b, 0.0, 1.2, SINE, 330.5, 330.5, 1.0, 0.3, 0.0, 0.0)
+		_tone(b, 0.0, 1.2, TRIANGLE, 495.0, 495.0, 1.0, 0.15, 0.0, 0.0)
+		_filter(b, LOW, 1200.0, 1200.0)
+		for i in b.size():
+			b[i] *= 0.85 + 0.15 * sin(TAU * 5.0 * i / RATE)
+		return _loop(b, 0.2))
+	# Coil rail fully charged: one small click, so the player knows without looking.
+	_one("rail_ready", 0.6, func() -> PackedFloat32Array:
+		var b := _buf(0.09)
+		_tone(b, 0.0, 0.08, SINE, 880.0, 880.0, 1.0, 0.5, 0.001, 40.0)
+		_tone(b, 0.0, 0.05, SINE, 1320.0, 1320.0, 1.0, 0.3, 0.001, 60.0)
+		return b)
+	# Lance and Sunlance beams: a smooth, steady hum, a fifth over a deep note, slowly
+	# shimmering. No buzz and no fast flutter: it is held for most of a stage.
 	_one_loop("beam", 0.6, func() -> PackedFloat32Array:
 		var b := _buf(1.2)
-		for f: float in [110.0, 110.8, 165.3, 220.5]:
-			_tone(b, 0.0, 1.2, SAW, f * 2.0, f * 2.0, 1.0, 0.25, 0.0, 0.0)
-		_tone(b, 0.0, 1.2, SINE, 55.0, 55.0, 1.0, 0.12, 0.0, 0.0)
-		_filter(b, LOW, 2800.0, 2800.0, 1.6)
+		_tone(b, 0.0, 1.2, TRIANGLE, 147.0, 147.0, 1.0, 0.45, 0.0, 0.0)
+		_tone(b, 0.0, 1.2, SINE, 220.0, 220.0, 1.0, 0.4, 0.0, 0.0)
+		_tone(b, 0.0, 1.2, SINE, 294.5, 294.5, 1.0, 0.35, 0.0, 0.0)
+		_tone(b, 0.0, 1.2, TRIANGLE, 441.0, 441.0, 1.0, 0.25, 0.0, 0.0)
+		_tone(b, 0.0, 1.2, SINE, 882.0, 882.0, 1.0, 0.1, 0.0, 0.0, 5.0, 0.004)
+		_filter(b, LOW, 1800.0, 1800.0)
 		var air := _noise(1.2, 0.0, 0.0)
-		_filter(air, BAND, 3600.0, 3600.0, 2.0)
-		_mix(b, air, 0.3)
+		_filter(air, BAND, 2400.0, 2400.0, 1.2)
+		_mix(b, air, 0.05)
 		for i in b.size():
-			b[i] *= 0.85 + 0.15 * sin(TAU * 31.0 * i / RATE)
+			b[i] *= 0.9 + 0.1 * sin(TAU * 5.0 * i / RATE)
 		return _loop(b, 0.2))
 	# Arc phaser: the same idea, but electric: it buzzes and crackles as it sweeps.
 	_one_loop("phaser", 0.6, func() -> PackedFloat32Array:

@@ -17,6 +17,9 @@
 - The game was very quiet and the music was louder than the effects. Effects are about 12 dB
   louder and the music 4 dB; a limiter keeps the sum from distorting when a lot happens at
   once. You may want to turn your speakers down a little the first time.
+- After a first listen: the Lance and Sunlance beam is a smooth hum instead of a buzz; the Coil
+  Rail's shot has no ringing tail; its charge is a soft low hum that rises, clicks once when
+  full and then drops to a quiet murmur while held (it was a loud whine for as long as held).
 - The music itself is not changed yet.
 
 ## Balance pass: weapons, missiles and the Pyre (2026-12-06)

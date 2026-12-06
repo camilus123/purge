@@ -704,7 +704,7 @@
       "files": [
         "assets/audio/sfx/beam.wav"
       ],
-      "volume": 0.2,
+      "volume": 0.14,
       "loop": true,
       "synth": "beam"
     },
@@ -714,7 +714,7 @@
         "assets/audio/sfx/rail_2.wav",
         "assets/audio/sfx/rail_3.wav"
       ],
-      "volume": 0.63,
+      "volume": 0.85,
       "synth": "rail"
     },
     "sfx.weapon.autocannon": {
@@ -799,6 +799,13 @@
       "volume": 0.14,
       "loop": true,
       "synth": "beam"
+    },
+    "sfx.weapon.rail.ready": {
+      "files": [
+        "assets/audio/sfx/rail_ready.wav"
+      ],
+      "volume": 0.3,
+      "synth": "tick"
     },
     "sfx.weapon.phaser": {
       "files": [
