@@ -18,3 +18,4 @@ Thumbs.db
 !/mods/README.md
 # Temporary engine override written by tools/shot.ps1
 /game/override.cfg
+__pycache__/
