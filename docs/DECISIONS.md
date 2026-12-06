@@ -707,3 +707,14 @@ with a 240 cap, tick/frame alignment) before bosses arrive in Milestone 5.
 - Frame rate at 3440x1440, 8x MSAA, 150% (average, lows): stage 1 382/335, 6 353/317,
   7 313/285, 8 302/271, 10 298/271, 12 287/264, 13 294/269.
 - Checked in tilted stills only, one spot per stage.
+
+## 2026-12-06: Flicker on raised ground (owner's video of stage 6)
+- The ground shader slides the fine mesh by `mod(scroll, grid_cell)` so each corner stays on the
+  same spot of ground. `grid_cell` was only set inside the `if _fire:` block of `setup()` (a
+  slip when the fire stages were added), so everywhere else the shader used its default of 2
+  on a mesh of 6-unit squares: the mesh corners moved to new spots every 2 units of scroll and
+  the surface between them changed shape, most on steep slopes such as stream banks.
+- Found by recording the game with `--write-movie f.png --fixed-fps 120`, lining consecutive
+  frames up by the scroll and looking at what was left: a step every 2 units, along the stream.
+  After the fix the same stretch has none.
+- The shader's default `grid_cell` stays 2; it is now always set when the mesh is fine.

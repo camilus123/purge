@@ -185,12 +185,13 @@ func setup(config: Dictionary) -> void:
 	if fine:
 		apply_ground_shape(_ground_mat)
 		_ground_mat.set_shader_parameter("raised_ground", 1.0)
+		# The shader slides the mesh by one of its squares and jumps back; it must be told their size.
+		_ground_mat.set_shader_parameter("grid_cell", GRID)
 	if _fire:
 		_ground_mat.set_shader_parameter("growth_fire", 1.0)
 		_lava_rivers = _theme_look(config).has("water_color")
 		_want_shimmer = bool(config.get("shimmer", true))
 		_ground_mat.set_shader_parameter("lava_rivers", 1.0 if _lava_rivers else 0.0)
-		_ground_mat.set_shader_parameter("grid_cell", GRID)
 	for key: String in ["ocean", "urban_bias", "cloud_cover", "brightness", "light_tint", "building_tint", "hive", "cloud_color",
 			"scorched", "vein_glow", "corruption_color", "vein_color", "water_color", "tissue_tint",
 			"window_lit", "window_color", "ruin", "growth", "growth_color", "crust", "street_light", "relief"]:
