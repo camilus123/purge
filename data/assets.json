@@ -639,7 +639,11 @@
         "assets/audio/sfx/laser_4.wav"
       ],
       "volume": 0.4,
-      "synth": "laser"
+      "synth": "laser",
+      "classic": {
+        "synth": "laser",
+        "volume": 0.35
+      }
     },
     "sfx.weapon.chaingun": {
       "files": [
@@ -650,7 +654,11 @@
         "assets/audio/sfx/chaingun_5.wav"
       ],
       "volume": 0.2,
-      "synth": "gun"
+      "synth": "gun",
+      "classic": {
+        "synth": "gun",
+        "volume": 0.35
+      }
     },
     "sfx.explosion": {
       "files": [
@@ -661,7 +669,11 @@
         "assets/audio/sfx/explosion_small_5.wav"
       ],
       "volume": 0.5,
-      "synth": "explosion"
+      "synth": "explosion",
+      "classic": {
+        "synth": "explosion",
+        "volume": 1.0
+      }
     },
     "sfx.shield.hit": {
       "files": [
@@ -671,7 +683,11 @@
         "assets/audio/sfx/shield_hit_4.wav"
       ],
       "volume": 0.9,
-      "synth": "shield"
+      "synth": "shield",
+      "classic": {
+        "synth": "shield",
+        "volume": 0.7
+      }
     },
     "sfx.hull.hit": {
       "files": [
@@ -681,14 +697,22 @@
         "assets/audio/sfx/hull_hit_4.wav"
       ],
       "volume": 0.7,
-      "synth": "hull"
+      "synth": "hull",
+      "classic": {
+        "synth": "hull",
+        "volume": 0.9
+      }
     },
     "sfx.ui.power": {
       "files": [
         "assets/audio/sfx/ui_power.wav"
       ],
       "volume": 0.6,
-      "synth": "tick"
+      "synth": "tick",
+      "classic": {
+        "synth": "tick",
+        "volume": 0.8
+      }
     },
     "sfx.weapon.particle": {
       "files": [
@@ -698,7 +722,11 @@
         "assets/audio/sfx/particle_4.wav"
       ],
       "volume": 0.32,
-      "synth": "particle"
+      "synth": "particle",
+      "classic": {
+        "synth": "particle",
+        "volume": 0.3
+      }
     },
     "sfx.weapon.beam": {
       "files": [
@@ -706,7 +734,11 @@
       ],
       "volume": 0.14,
       "loop": true,
-      "synth": "beam"
+      "synth": "beam",
+      "classic": {
+        "synth": "beam",
+        "volume": 0.25
+      }
     },
     "sfx.weapon.rail": {
       "files": [
@@ -715,7 +747,11 @@
         "assets/audio/sfx/rail_3.wav"
       ],
       "volume": 0.85,
-      "synth": "rail"
+      "synth": "rail",
+      "classic": {
+        "synth": "rail",
+        "volume": 0.6
+      }
     },
     "sfx.weapon.autocannon": {
       "files": [
@@ -725,7 +761,11 @@
         "assets/audio/sfx/flak_4.wav"
       ],
       "volume": 0.24,
-      "synth": "cannon"
+      "synth": "cannon",
+      "classic": {
+        "synth": "cannon",
+        "volume": 0.45
+      }
     },
     "sfx.special.launch": {
       "files": [
@@ -734,63 +774,99 @@
         "assets/audio/sfx/missile_3.wav"
       ],
       "volume": 0.7,
-      "synth": "missile"
+      "synth": "missile",
+      "classic": {
+        "synth": "missile",
+        "volume": 0.6
+      }
     },
     "sfx.special.empty": {
       "files": [
         "assets/audio/sfx/empty.wav"
       ],
       "volume": 1.0,
-      "synth": "empty"
+      "synth": "empty",
+      "classic": {
+        "synth": "empty",
+        "volume": 0.6
+      }
     },
     "sfx.special.shockwave": {
       "files": [
         "assets/audio/sfx/shockwave.wav"
       ],
       "volume": 1.0,
-      "synth": "shockwave"
+      "synth": "shockwave",
+      "classic": {
+        "synth": "shockwave",
+        "volume": 0.9
+      }
     },
     "sfx.ui.click": {
       "files": [
         "assets/audio/sfx/ui_click.wav"
       ],
       "volume": 0.5,
-      "synth": "tick"
+      "synth": "tick",
+      "classic": {
+        "synth": "tick",
+        "volume": 0.5
+      }
     },
     "sfx.ui.buy": {
       "files": [
         "assets/audio/sfx/ui_buy.wav"
       ],
       "volume": 0.4,
-      "synth": "buy"
+      "synth": "buy",
+      "classic": {
+        "synth": "buy",
+        "volume": 0.6
+      }
     },
     "sfx.ui.deny": {
       "files": [
         "assets/audio/sfx/ui_deny.wav"
       ],
       "volume": 0.35,
-      "synth": "empty"
+      "synth": "empty",
+      "classic": {
+        "synth": "empty",
+        "volume": 0.5
+      }
     },
     "sfx.pickup": {
       "files": [
         "assets/audio/sfx/pickup.wav"
       ],
       "volume": 0.35,
-      "synth": "buy"
+      "synth": "buy",
+      "classic": {
+        "synth": "buy",
+        "volume": 0.5
+      }
     },
     "sfx.alarm": {
       "files": [
         "assets/audio/sfx/alarm.wav"
       ],
       "volume": 0.3,
-      "synth": "alarm"
+      "synth": "alarm",
+      "classic": {
+        "synth": "alarm",
+        "volume": 0.6
+      }
     },
     "sfx.boss.phase": {
       "files": [
         "assets/audio/sfx/boss_phase.wav"
       ],
       "volume": 0.8,
-      "synth": "shockwave"
+      "synth": "shockwave",
+      "classic": {
+        "synth": "shockwave",
+        "volume": 0.7
+      }
     },
     "sfx.weapon.rail.charge": {
       "files": [
@@ -813,7 +889,11 @@
       ],
       "volume": 0.2,
       "loop": true,
-      "synth": "beam"
+      "synth": "beam",
+      "classic": {
+        "synth": "beam",
+        "volume": 0.25
+      }
     },
     "sfx.special.swarm": {
       "files": [
@@ -821,7 +901,11 @@
         "assets/audio/sfx/swarm_2.wav"
       ],
       "volume": 0.5,
-      "synth": "missile"
+      "synth": "missile",
+      "classic": {
+        "synth": "missile",
+        "volume": 0.6
+      }
     },
     "sfx.special.torpedo": {
       "files": [
@@ -829,7 +913,11 @@
         "assets/audio/sfx/torpedo_2.wav"
       ],
       "volume": 0.7,
-      "synth": "missile"
+      "synth": "missile",
+      "classic": {
+        "synth": "missile",
+        "volume": 0.6
+      }
     },
     "sfx.special.cluster": {
       "files": [
@@ -837,7 +925,11 @@
         "assets/audio/sfx/cluster_2.wav"
       ],
       "volume": 0.7,
-      "synth": "missile"
+      "synth": "missile",
+      "classic": {
+        "synth": "missile",
+        "volume": 0.6
+      }
     },
     "sfx.special.mine": {
       "files": [
@@ -845,7 +937,11 @@
         "assets/audio/sfx/mine_2.wav"
       ],
       "volume": 0.8,
-      "synth": "tick"
+      "synth": "tick",
+      "classic": {
+        "synth": "missile",
+        "volume": 0.6
+      }
     },
     "sfx.explosion.medium": {
       "files": [
@@ -855,7 +951,11 @@
         "assets/audio/sfx/explosion_medium_4.wav"
       ],
       "volume": 0.6,
-      "synth": "explosion"
+      "synth": "explosion",
+      "classic": {
+        "synth": "explosion",
+        "volume": 1.0
+      }
     },
     "sfx.explosion.large": {
       "files": [
@@ -864,7 +964,11 @@
         "assets/audio/sfx/explosion_large_3.wav"
       ],
       "volume": 0.8,
-      "synth": "explosion"
+      "synth": "explosion",
+      "classic": {
+        "synth": "explosion",
+        "volume": 1.0
+      }
     },
     "sfx.explosion.boss": {
       "files": [
@@ -940,27 +1044,51 @@
     },
     "music.menu": {
       "file": "assets/audio/music/synth_wave.ogg",
-      "volume": 0.53
+      "volume": 0.53,
+      "classic": {
+        "file": "assets/audio/music_classic/menu.wav",
+        "volume": 0.8
+      }
     },
     "music.shop": {
       "file": "assets/audio/music/synth_wave.ogg",
-      "volume": 0.53
+      "volume": 0.53,
+      "classic": {
+        "file": "assets/audio/music_classic/menu.wav",
+        "volume": 0.8
+      }
     },
     "music.stage.frontier": {
       "file": "assets/audio/music/space_synth_wave.ogg",
-      "volume": 0.79
+      "volume": 0.79,
+      "classic": {
+        "file": "assets/audio/music_classic/stage.wav",
+        "volume": 0.8
+      }
     },
     "music.boss": {
       "file": "assets/audio/music/heavy_boss_battle_1.ogg",
-      "volume": 0.45
+      "volume": 0.45,
+      "classic": {
+        "file": "assets/audio/music_classic/boss.wav",
+        "volume": 0.8
+      }
     },
     "music.stage.bloom": {
       "file": "assets/audio/music/alien_world_loop.ogg",
-      "volume": 2.04
+      "volume": 2.04,
+      "classic": {
+        "file": "assets/audio/music_classic/bloom.wav",
+        "volume": 0.8
+      }
     },
     "music.stage.pyre": {
       "file": "assets/audio/music/heavy_dungeon.ogg",
-      "volume": 0.49
+      "volume": 0.49,
+      "classic": {
+        "file": "assets/audio/music_classic/pyre.wav",
+        "volume": 0.8
+      }
     }
   },
   "shield_visuals": {

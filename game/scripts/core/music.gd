@@ -34,6 +34,11 @@ func play(asset_id: String) -> void:
 	_wanted = asset_id
 
 
+## Starts the wanted track again from its file: the settings switched between new and classic.
+func reload() -> void:
+	_playing = "(reload)"
+
+
 ## Turns the music down for a moment, so a short jingle (stage cleared) can be heard over it.
 func dip(seconds: float) -> void:
 	_dip = maxf(_dip, seconds)

@@ -121,6 +121,13 @@ func _build_audio() -> void:
 	_slider("Master volume", "volume_master", 0.0, 1.0)
 	_slider("Effects volume", "volume_sfx", 0.0, 1.0)
 	_slider("Music volume", "volume_music", 0.0, 1.0)
+	var styles: Array = [["new", "New"], ["classic", "Classic"]]
+	_option("Sound effects", styles, String(Settings.values["sfx_style"]), func(v: String) -> void:
+		Settings.set_value("sfx_style", v)
+		Sfx.play_asset("sfx.weapon.laser"))
+	_option("Music", styles, String(Settings.values["music_style"]), func(v: String) -> void:
+		Settings.set_value("music_style", v)
+		Music.reload())
 	_page.add_child(UiTheme.label("Music and sounds can be replaced with your own files: see docs/MODDING.md.", 13, UiTheme.DIM))
 
 

@@ -220,7 +220,8 @@ To use your own music, put the files in `mods/audio/` and add to `mods/assets.js
 ```
 
 The music ids are `music.menu`, `music.shop`, `music.boss`, `music.stage.frontier`,
-`music.stage.bloom` and `music.stage.pyre`. Tracks loop from end to start, so cut them to loop. Give each track a `volume` so it is as loud
+`music.stage.bloom` and `music.stage.pyre`. Tracks loop from end to start, so cut them to loop. An entry's `"classic": { "synth" or "file", "volume" }` is what plays when the player picks
+Classic in the settings; a sound or track a mod puts in plays in both styles. Give each track a `volume` so it is as loud
 as the others: the shipped ones are set to play at -18 LUFS (a track measured at -12 LUFS gets 0.5).
 
 ### Put a photograph on the planet

@@ -10,6 +10,7 @@ var manifest: Dictionary = {}
 var _model_cache: Dictionary = {}   # id -> Mesh or PackedScene-like Node3D template
 var _sound_cache: Dictionary = {}   # id -> AudioStream, Array of them, or String (synth name)
 var _warned: Dictionary = {}
+var _modded_sounds: Dictionary = {}   # ids a mod replaced: they play whatever the sound style setting says
 var _texture_cache: Dictionary = {}  # id -> Texture2D or null
 var _texture_average: Dictionary = {}
 
@@ -22,8 +23,13 @@ func reload() -> void:
 	manifest = {"models": {}, "sprites": {}, "sounds": {}, "shield_visuals": {}, "palettes": {}, "textures": {}}
 	_merge(DataStore.read_json(Data.root_dir.path_join("data/assets.json")))
 	var mod_path := Data.root_dir.path_join("mods/assets.json")
+	_modded_sounds.clear()
 	if FileAccess.file_exists(mod_path):
-		_merge(DataStore.read_json(mod_path))
+		var mod: Variant = DataStore.read_json(mod_path)
+		_merge(mod)
+		if mod is Dictionary and (mod as Dictionary).get("sounds") is Dictionary:
+			for id: String in (mod["sounds"] as Dictionary):
+				_modded_sounds[id] = true
 	for node: Variant in _model_cache.values():
 		if node is Node:
 			(node as Node).queue_free()
@@ -188,9 +194,22 @@ func sound(id: String) -> Array:
 	if entry.is_empty():
 		_warn_once("sound:" + id, "No sound entry for asset id '%s'" % id)
 		return [null, 1.0]
-	if not _sound_cache.has(id):
-		_sound_cache[id] = _load_sound(id, entry)
-	return [_sound_cache[id], float(entry.get("volume", 1.0))]
+	# The settings choose between the new sounds and music and the classic ones. In classic
+	# mode a sound the first version did not have stays silent.
+	var style: String = Settings.values["music_style" if id.begins_with("music.") else "sfx_style"]
+	if style == "classic" and not _is_modded(id):
+		if not entry.has("classic"):
+			return [null, 1.0]
+		entry = entry["classic"]
+	var key := id + ":" + style
+	if not _sound_cache.has(key):
+		_sound_cache[key] = _load_sound(id, entry)
+	return [_sound_cache[key], float(entry.get("volume", 1.0))]
+
+
+## A sound a mod has put in is the player's own choice: it plays in both styles.
+func _is_modded(id: String) -> bool:
+	return _modded_sounds.has(id)
 
 
 func _load_sound(id: String, entry: Dictionary) -> Variant:
