@@ -1,5 +1,13 @@
 # Changelog
 
+## Real music (2026-12-09)
+- Five recorded tracks replace the short loops made in code: "Synth Wave" (menu and shop) and
+  "Space Synth Wave" (Frontier) by Alex McCulloch, "Alien World" (Bloom) by Tsorthan Grove,
+  "Heavy Dungeon" (Pyre) and "Heavy Boss Battle 1" (bosses) by MintoDog. All are public
+  domain (CC0) from OpenGameArt; see `assets/CREDITS.md`.
+- All five play at the same loudness in the game. As downloaded they differed by up to 13 dB.
+- The music dips for a moment under the stage-cleared jingle.
+
 ## Sound effects rebuilt (2026-12-06)
 - Every sound effect is new. Each is built in layers (a hard start, a body, a tail) and most
   have three to five takes, one picked at random each time, so held fire no longer sounds

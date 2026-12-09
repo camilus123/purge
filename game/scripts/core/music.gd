@@ -1,7 +1,8 @@
 extends Node
 ## Plays looping music with a cross-fade between tracks. Autoloaded as `Music`.
-## Tracks are asset ids (data/assets.json, "sounds") pointing at .wav or .ogg files. The
-## placeholder tracks in assets/audio were composed in code by tools/render_music.ps1.
+## Tracks are asset ids (data/assets.json, "sounds") pointing at .ogg or .wav files in
+## assets/audio/music (see assets/CREDITS.md for who made them). Each entry's "volume" evens the
+## tracks out: they are set so that every track plays at the same loudness (-18 LUFS).
 
 var _player_a: AudioStreamPlayer
 var _player_b: AudioStreamPlayer
@@ -9,6 +10,8 @@ var _active: AudioStreamPlayer
 var _wanted: String = ""
 var _playing: String = ""
 var _fade: float = 1.0
+var _gain: Dictionary = {}      # player -> its track's own volume from the manifest
+var _dip: float = 0.0           # seconds left of playing quietly under a jingle
 
 
 func _ready() -> void:
@@ -31,6 +34,11 @@ func play(asset_id: String) -> void:
 	_wanted = asset_id
 
 
+## Turns the music down for a moment, so a short jingle (stage cleared) can be heard over it.
+func dip(seconds: float) -> void:
+	_dip = maxf(_dip, seconds)
+
+
 func _process(delta: float) -> void:
 	var volume: float = float(Settings.values["volume_master"]) * float(Settings.values["volume_music"])
 	if _wanted != _playing:
@@ -40,13 +48,16 @@ func _process(delta: float) -> void:
 			var other := _player_b if _active == _player_a else _player_a
 			if stream != null:
 				other.stream = stream
+				_gain[other] = float(Assets.sound(_wanted)[1])
 				other.volume_db = -60.0
 				other.play()
 			_active = other
 			_fade = 0.0
 	_fade = minf(1.0, _fade + delta / 1.2)
+	_dip = maxf(0.0, _dip - delta)
+	volume *= lerpf(1.0, 0.35, clampf(_dip / 0.4, 0.0, 1.0))
 	for p: AudioStreamPlayer in [_player_a, _player_b]:
-		var target := (_fade if p == _active else 1.0 - _fade) * volume * 0.8
+		var target := (_fade if p == _active else 1.0 - _fade) * volume * 0.8 * float(_gain.get(p, 1.0))
 		if p == _active and _playing == "":
 			target = 0.0
 		if target <= 0.001:

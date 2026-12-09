@@ -220,7 +220,8 @@ To use your own music, put the files in `mods/audio/` and add to `mods/assets.js
 ```
 
 The music ids are `music.menu`, `music.shop`, `music.boss`, `music.stage.frontier`,
-`music.stage.bloom` and `music.stage.pyre`. Tracks loop from end to start, so cut them to loop.
+`music.stage.bloom` and `music.stage.pyre`. Tracks loop from end to start, so cut them to loop. Give each track a `volume` so it is as loud
+as the others: the shipped ones are set to play at -18 LUFS (a track measured at -12 LUFS gets 0.5).
 
 ### Put a photograph on the planet
 

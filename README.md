@@ -16,7 +16,7 @@ Built with **Godot 4.7.2** (standard build, GDScript). Windows x64.
 .\tools\validate.ps1         # check all data files against their schemas
 .\tools\run.ps1 --bench      # stress benchmark, prints a BENCH line
 .\tools\shot.ps1 -Out x.png -Delay 20 --demo --level=frontier/5   # screenshot without a window in front of you
-.\tools\render_music.ps1     # re-compose the placeholder music files
+.\tools\render_sfx.ps1       # re-make the sound effect files
 .\tools\balance.ps1          # balance report: weapon dps, stage health and pay, prices
 .\tools\example_mod.ps1 -Check   # install the example mod, validate, fly its stage, remove it
 ```
