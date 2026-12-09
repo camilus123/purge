@@ -109,6 +109,24 @@
           "loop": {
             "type": "boolean"
           },
+          "classic": {
+            "type": "object",
+            "properties": {
+              "file": {
+                "type": "string"
+              },
+              "synth": {
+                "type": "string"
+              },
+              "volume": {
+                "type": "number",
+                "minimum": 0,
+                "maximum": 4
+              }
+            },
+            "required": [],
+            "additionalProperties": false
+          },
           "synth": {
             "type": "string"
           },

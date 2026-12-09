@@ -1,5 +1,12 @@
 # Changelog
 
+## New or classic sound and music (2026-12-09)
+- Two new choices under Settings, Audio: "Sound effects" and "Music", each New or Classic.
+  Classic effects are the first simple tones (beams as a string of blips, one explosion for
+  everything, and no sound for the things that had none: enemy fire, shield down and back,
+  boss arrival, stage cleared). Classic music is the five short loops made in code, set to
+  play as loud as the new tracks. Both switch at once, also in the middle of a stage.
+
 ## Real music (2026-12-09)
 - Five recorded tracks replace the short loops made in code: "Synth Wave" (menu and shop) and
   "Space Synth Wave" (Frontier) by Alex McCulloch, "Alien World" (Bloom) by Tsorthan Grove,

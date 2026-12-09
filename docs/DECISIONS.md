@@ -802,3 +802,8 @@ with a 240 cap, tick/frame alignment) before bosses arrive in Milestone 5.
   -18 LUFS, and `Music` now applies that volume (it ignored it before). Recorded in the game,
   the four that can be reached without a fight measure -27.8 to -28.8 LUFS at default settings.
 - The stage-clear jingle dips the music to about a third for two seconds (`Music.dip`).
+- Same day, at the owner's request: the settings offer New or Classic for effects and for
+  music separately. Classic is data, not code: each manifest entry may carry a `classic` block
+  (a built-in tone or a file, with its volume), and an entry without one is silent in classic
+  mode, as those sounds did not exist. The old loops are back in `assets/audio/music_classic`
+  with `render_music` to remake them.

@@ -205,7 +205,11 @@ func hold(key: String, id: String, volume: float = 1.0, pitch: float = 1.0, ling
 	var h: Dictionary = _held.get(key, {})
 	if h.is_empty() or h["id"] != id:
 		var entry := Assets.sound(id)
-		if entry[0] == null or entry[0] is String:
+		if entry[0] is String:
+			# Classic sounds have no held version: a beam is a string of short blips, as it was.
+			play(entry[0], volume * float(entry[1]), randf_range(0.95, 1.05), 0.045)
+			return
+		if entry[0] == null:
 			return
 		if not h.is_empty():
 			(h["player"] as AudioStreamPlayer).queue_free()

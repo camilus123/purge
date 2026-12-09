@@ -9,6 +9,7 @@ Every third-party asset must be listed here with its source and license before i
 | `assets/audio/music/alien_world_loop.ogg` (Bloom stages) | "Alien World", loop version, https://opengameart.org/content/alien-world | Tsorthan Grove | CC0 1.0 |
 | `assets/audio/music/heavy_dungeon.ogg` (Pyre stages) | "Heavy Dungeon", https://opengameart.org/content/heavy-dungeon | MintoDog | CC0 1.0 |
 | `assets/audio/music/heavy_boss_battle_1.ogg` (bosses) | "Heavy Boss Battle 1", https://opengameart.org/content/heavy-boss-battle-1 | MintoDog | CC0 1.0 |
+| `assets/audio/music_classic/*.wav` (the Classic music setting) | Composed in code by `game/tools/render_music.gd` | This project | Same as the project (GPL-3.0) |
 | `assets/audio/sfx/*.wav` | Made in code by `game/tools/render_sfx.gd` | This project | Same as the project (GPL-3.0) |
 
 ## Planet images

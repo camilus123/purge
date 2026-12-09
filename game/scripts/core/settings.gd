@@ -28,6 +28,8 @@ var values: Dictionary = {
 	"volume_master": 0.8,
 	"volume_sfx": 0.7,
 	"volume_music": 0.5,
+	"sfx_style": "new",           # "new" (recorded files) or "classic" (the first, simple tones)
+	"music_style": "new",         # "new" (recorded tracks) or "classic" (the first loops, made in code)
 }
 
 signal changed
