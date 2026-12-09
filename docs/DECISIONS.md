@@ -791,3 +791,14 @@ with a 240 cap, tick/frame alignment) before bosses arrive in Milestone 5.
 - Enemy fire has no event in the simulation; the bullet pool counts every bullet it is given
   (`spawned`) and the game plays one soft sound per volley, at most every 0.06 s.
 - Music left for a later round, after the effects have been heard.
+
+## Music (2026-12-09)
+- The code-composed loops (15 to 23 seconds, almost all bass) are replaced by five recorded
+  tracks from OpenGameArt, all CC0, chosen by the owner by ear from a shortlist: the author
+  cannot listen, and blind composing was the worse bet. Sources and authors are in
+  `assets/CREDITS.md`. `render_music` and its output are removed.
+- The tracks differ by 13 dB in loudness as downloaded (-11.0 to -24.2 LUFS, measured to
+  BS.1770). They are not re-encoded to fix that; each manifest entry's `volume` brings it to
+  -18 LUFS, and `Music` now applies that volume (it ignored it before). Recorded in the game,
+  the four that can be reached without a fight measure -27.8 to -28.8 LUFS at default settings.
+- The stage-clear jingle dips the music to about a third for two seconds (`Music.dip`).

@@ -939,28 +939,28 @@
       "synth": "buy"
     },
     "music.menu": {
-      "file": "assets/audio/music_menu.wav",
-      "volume": 1.0
+      "file": "assets/audio/music/synth_wave.ogg",
+      "volume": 0.53
     },
     "music.shop": {
-      "file": "assets/audio/music_menu.wav",
-      "volume": 1.0
+      "file": "assets/audio/music/synth_wave.ogg",
+      "volume": 0.53
     },
     "music.stage.frontier": {
-      "file": "assets/audio/music_stage.wav",
-      "volume": 1.0
+      "file": "assets/audio/music/space_synth_wave.ogg",
+      "volume": 0.79
     },
     "music.boss": {
-      "file": "assets/audio/music_boss.wav",
-      "volume": 1.0
+      "file": "assets/audio/music/heavy_boss_battle_1.ogg",
+      "volume": 0.45
     },
     "music.stage.bloom": {
-      "file": "assets/audio/music_bloom.wav",
-      "volume": 1.0
+      "file": "assets/audio/music/alien_world_loop.ogg",
+      "volume": 2.04
     },
     "music.stage.pyre": {
-      "file": "assets/audio/music_pyre.wav",
-      "volume": 1.0
+      "file": "assets/audio/music/heavy_dungeon.ogg",
+      "volume": 0.49
     }
   },
   "shield_visuals": {

@@ -1156,6 +1156,7 @@ func _drain_events() -> void:
 				print("Boss destroyed at %.1f s" % sim.level_time)
 			GameSim.EV_STAGE_CLEAR:
 				Sfx.play_asset("sfx.stage.clear")
+				Music.dip(1.8)
 				print("Stage cleared at %.1f s" % sim.level_time)
 			GameSim.EV_PLAYER_DEAD:
 				Sfx.play_asset("sfx.player.death")
