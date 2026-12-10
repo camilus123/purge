@@ -92,6 +92,7 @@ var _render_alpha: float = 1.0
 var _trail_acc: float = 0.0
 var _shake: float = 0.0
 var _cam_base: Vector3
+var _walls: PassageWalls = null      # the closing walls of a level that has them
 var _rng := RandomNumberGenerator.new()
 
 
@@ -190,6 +191,7 @@ func rebuild_background() -> void:
 		_bg_root.queue_free()
 	_terrain = null
 	_orbit = null
+	_walls = null
 	_build_background()
 
 
@@ -218,6 +220,11 @@ func _build_background() -> void:
 		_load_stage_map(config)
 		config["wave_texture"] = Assets.texture("tex.waves") if config["detail"] and Assets.has("textures", "tex.waves") else null
 		_terrain.setup(config)
+		_walls = null
+		if sim.walls_on:
+			_walls = PassageWalls.new()
+			_bg_root.add_child(_walls)
+			_walls.setup(sim, _terrain._theme_look(config))
 		return
 	_orbit = OrbitBackground.new()
 	_bg_root.add_child(_orbit)
@@ -615,6 +622,8 @@ func render(alpha: float, frame_dt: float, tick_dt: float, running: bool) -> voi
 	# Background
 	if _terrain != null:
 		_terrain.update(sim.scroll)
+		if _walls != null:
+			_walls.update()
 	elif _orbit != null:
 		_orbit.update(sim.scroll, sim.time)
 

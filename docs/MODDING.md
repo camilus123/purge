@@ -127,6 +127,10 @@ automatically and ordered by `order`. The stage ends when every wave has been de
 left. `"loop": true` with `loop_length` makes an endless level like the test range.
 `"exit": "climb"` makes the ship pitch up and accelerate away once the stage is cleared (for a
 stage that is followed by one in orbit).
+`"walls": [{"t": 20, "half_width": 30}, ...]` narrows the way to that half width at that time,
+moving smoothly between the marks (12 to 48: the playfield is 45 either side, and 48 is no wall
+at all). The walls push the ship in without hurting it, and shots end at them. Finish with 48 to
+let them open again.
 Start any level directly with `tools\run.ps1 --level=frontier/1`, or step through all of them with
 PgUp and PgDn.
 

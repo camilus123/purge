@@ -807,3 +807,20 @@ with a 240 cap, tick/frame alignment) before bosses arrive in Milestone 5.
   (a built-in tone or a file, with its volume), and an entry without one is silent in classic
   mode, as those sounds did not exist. The old loops are back in `assets/audio/music_classic`
   with `render_music` to remake them.
+
+## 2026-12-10: Walls that close in (stage 9)
+- A level's `walls` is a list of `{t, half_width}`. The times are turned into distances along
+  the passage at load, with the level's own scroll speed, so the walls are fixed to the passage
+  and come down the screen at the ground's speed: the way is narrower at the top of the screen
+  before it is at the bottom. `GameSim.wall_edge()` is the one formula for both the rules and
+  the picture.
+- The rules read the walls from a table of 48 rows across the screen, filled once a step, so the
+  bullet loops pay one table look-up per shot. A level without walls pays nothing.
+- Walls push and do not hurt. Being crushed against a wall by enemy fire is punishment enough,
+  and the ship is steered by the mouse, where a brush with a wall is too easy.
+- Waves are not rewritten for the narrow part: a spawn's x is scaled by how wide the way is at
+  the top of the screen when it arrives, and enemies are held between the walls after that.
+- `PassageWalls` builds one mesh for the whole stage from `wall_edge()` and only slides it each
+  frame. It uses `growth.gdshader`, as the pods do. It costs nothing: with the walls at their
+  narrowest the stage ran at 392 fps against 360 without (3440x1440, 8x MSAA, 150%), because
+  the walls cover part of the dearer floor.

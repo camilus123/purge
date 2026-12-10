@@ -12,6 +12,40 @@
       "speed": 12
     }
   ],
+  "walls": [
+    {
+      "t": 0,
+      "half_width": 48
+    },
+    {
+      "t": 14,
+      "half_width": 48
+    },
+    {
+      "t": 28,
+      "half_width": 37
+    },
+    {
+      "t": 46,
+      "half_width": 31
+    },
+    {
+      "t": 60,
+      "half_width": 26
+    },
+    {
+      "t": 72,
+      "half_width": 23
+    },
+    {
+      "t": 90,
+      "half_width": 23
+    },
+    {
+      "t": 104,
+      "half_width": 48
+    }
+  ],
   "background": {
     "type": "terrain",
     "theme": "hive",

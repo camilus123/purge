@@ -41,6 +41,7 @@ func _init() -> void:
 	test_bloom_abilities()
 	test_low_power_flag()
 	test_shots_reach_rear_turrets()
+	test_passage_walls()
 	print("\n%d passed, %d failed" % [_passed, _failed])
 	quit(1 if _failed > 0 else 0)
 
@@ -880,3 +881,49 @@ func test_shots_reach_rear_turrets() -> void:
 		first_is_part = 1.0
 	check("a beam on that line hits a turret, not the hull under it", first_is_part, 1.0)
 	boss.type.speed = speed
+
+
+func test_passage_walls() -> void:
+	# A level with "walls" narrows the playfield; one without is as wide as ever.
+	var plain := _make_sim()
+	plain.player.x = 0.0
+	plain.in_target = Vector2(40.0, 30.0)
+	plain.in_absolute = true
+	for i in 600:
+		plain.step(1.0 / 120.0)
+	check("no walls: the ship reaches the edge of the playfield", 1.0 if (plain.player.x > 40.0 and not plain.walls_on) else 0.0, 1.0)
+
+	var level := {"name": "test", "scroll_speed": 12, "walls": [{"t": 0, "half_width": 20}], "waves": []}
+	var sim := _make_sim("shield.bulwark.t1", level)
+	check("walls are read from the level", 1.0 if (sim.walls_on and absf(sim.wall_half(100.0) - 20.0) < 0.001) else 0.0, 1.0)
+	sim.in_target = Vector2(40.0, 30.0)
+	sim.in_absolute = true
+	for i in 600:
+		sim.step(1.0 / 120.0)
+	var row := sim._wall_row(sim.player.y)
+	check("the ship is held inside the wall", 1.0 if (sim.player.x <= sim.wall_right[row] - 1.9 and sim.player.x < 24.0) else 0.0, 1.0)
+	check("the wall does not hurt the ship", 1.0 if (sim.player.shield >= sim.player.shield_max - 0.01 and sim.player.alive) else 0.0, 1.0)
+	# A shot that flies into a wall ends there.
+	var before := sim.pbul.count
+	sim.pbul.spawn(0.0, 0.0, 60.0, 0.0, 1.0, 0.0, 0, 0, 5.0, 0)
+	check("a shot was added", 1.0 if (sim.pbul.count == before + 1) else 0.0, 1.0)
+	for i in 120:
+		sim.step(1.0 / 120.0)
+	check("a shot ends at the wall", 1.0 if (sim.pbul.count <= before) else 0.0, 1.0)
+	# Waves written for the full width are drawn together to fit.
+	var narrow := {"name": "test", "scroll_speed": 12, "walls": [{"t": 0, "half_width": 20}],
+			"waves": [{"t": 0.1, "enemy": "enemy.frontier.drone", "count": 1, "x": 40, "dx": 0, "dt": 0}]}
+	var sim2 := _make_sim("shield.bulwark.t1", narrow)
+	for i in 60:
+		sim2.step(1.0 / 120.0)
+	var inside := false
+	for e in sim2.enemies:
+		if e.alive:
+			inside = absf(e.x) < 24.0
+	check("an enemy from a wide wave arrives inside the walls", 1.0 if (inside) else 0.0, 1.0)
+	# The walls stay fixed to the passage: their marks are distances, found from the scroll speed.
+	var timed := {"name": "test", "scroll_speed": 10, "walls": [{"t": 0, "half_width": 48}, {"t": 10, "half_width": 20}], "waves": []}
+	var sim3 := _make_sim("shield.bulwark.t1", timed)
+	for i in 1200:
+		sim3.step(1.0 / 120.0)
+	check("after ten seconds the narrow mark is at the middle of the screen", 1.0 if (absf(sim3.wall_travel - sim3.wall_keys[1].x) < 1.0) else 0.0, 1.0)
