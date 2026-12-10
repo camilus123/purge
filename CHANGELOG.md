@@ -7,6 +7,8 @@
 - The walls push the ship inward and do not hurt it. Shots from either side end at a wall,
   enemies stay between them, and waves written for the full width are drawn together to fit.
 - Any level can have walls: see "walls" in docs/MODDING.md.
+- Fixed the same day: after the stage was cleared the walls stood still while the floor went
+  on flowing under them. They now move with the floor at all times.
 
 ## New or classic sound and music (2026-12-09)
 - Two new choices under Settings, Audio: "Sound effects" and "Music", each New or Classic.

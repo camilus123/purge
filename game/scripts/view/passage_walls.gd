@@ -105,5 +105,7 @@ func _emit(st: SurfaceTool, points: Array[Vector3], dists: Array[float], cols: i
 				st.add_vertex(points[i])
 
 
+## Follows the ground itself, not the rules' last step: the ground also drifts behind the
+## results screen and the shop, when the rules are standing still.
 func update() -> void:
-	position.z = _sim.wall_travel
+	position.z = _sim.scroll * _sim._ground_rate
