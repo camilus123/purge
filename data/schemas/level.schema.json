@@ -13,6 +13,28 @@
       "type": "number",
       "minimum": 0
     },
+    "walls": {
+      "type": "array",
+      "items": {
+        "type": "object",
+        "properties": {
+          "t": {
+            "type": "number",
+            "minimum": 0
+          },
+          "half_width": {
+            "type": "number",
+            "minimum": 12,
+            "maximum": 48
+          }
+        },
+        "required": [
+          "t",
+          "half_width"
+        ],
+        "additionalProperties": false
+      }
+    },
     "scroll_changes": {
       "type": "array",
       "items": {

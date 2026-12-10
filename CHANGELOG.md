@@ -1,5 +1,13 @@
 # Changelog
 
+## The hive's walls close in (2026-12-10)
+- Bloom stage 4, "Living Hive", now does what its description says. From about 15 seconds in,
+  walls of tissue come in from both sides until the way is half as wide as a normal stage, and
+  they open again at the end. A glowing vein marks each wall's edge.
+- The walls push the ship inward and do not hurt it. Shots from either side end at a wall,
+  enemies stay between them, and waves written for the full width are drawn together to fit.
+- Any level can have walls: see "walls" in docs/MODDING.md.
+
 ## New or classic sound and music (2026-12-09)
 - Two new choices under Settings, Audio: "Sound effects" and "Music", each New or Classic.
   Classic effects are the first simple tones (beams as a string of blips, one explosion for

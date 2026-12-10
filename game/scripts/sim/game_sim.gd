@@ -150,6 +150,18 @@ const POOL_TICK := 0.25                 # seconds between damage ticks of a ling
 # further from the camera than the ships, so it crosses the screen at this share of its own speed
 # (the camera's height over the ships divided by its height over the ground; see world_view.gd).
 const GROUND_PARALLAX := 0.864
+# Walls that narrow the playfield (level "walls": [{"t": seconds, "half_width": units}, ...]).
+# They are fixed to the passage and come down the screen with the ground, so the width differs
+# from the top of the screen to the bottom. The view draws them from the same numbers.
+const WALL_OPEN := 48.0                  # a half width at or beyond this is no wall at all
+const WALL_ROWS := 48
+const WALL_Y0 := HALF_H + 8.0            # the rows cover y from -WALL_Y0 to WALL_Y0
+const WALL_ROW_H := WALL_Y0 * 2.0 / WALL_ROWS
+var walls_on: bool = false
+var wall_keys := PackedVector2Array()    # (distance along the passage, half width), in order
+var wall_travel: float = 0.0             # how far along the passage the middle of the screen is
+var wall_left := PackedFloat32Array()    # the left wall's edge in each row of the screen
+var wall_right := PackedFloat32Array()
 var _ground_rate: float = 2.16           # how fast the ground crosses the playfield, as a multiple of the scroll speed
 var _pickup_radius: float = 3.5
 var _magnet_radius: float = 13.0
@@ -244,6 +256,7 @@ func _load_level(level: Dictionary) -> void:
 	_base_scroll_speed = level.get("scroll_speed", 12.0)
 	background = level.get("background", {})
 	_loop = level.get("loop", false)
+	_load_walls(level)
 	_loop_length = level.get("loop_length", 30.0)
 	_hp_scale_per_loop = level.get("hp_scale_per_loop", 1.0)
 	_scroll_changes.clear()
@@ -270,6 +283,73 @@ func _load_level(level: Dictionary) -> void:
 	level_length = 0.0
 	if not _loop and not _spawns.is_empty():
 		level_length = _spawns[_spawns.size() - 1][0]
+
+
+## Reads the level's walls. Their times are turned into distances along the passage by running
+## the level's scroll speed through the same easing the game uses.
+func _load_walls(level: Dictionary) -> void:
+	wall_keys = PackedVector2Array()
+	wall_left.resize(WALL_ROWS)
+	wall_right.resize(WALL_ROWS)
+	wall_left.fill(-1000.0)
+	wall_right.fill(1000.0)
+	var list: Array = level.get("walls", [])
+	walls_on = not list.is_empty()
+	if not walls_on:
+		return
+	var changes: Array = level.get("scroll_changes", [])
+	var speed := float(level.get("scroll_speed", 12.0))
+	var target := speed
+	var ptr := 0
+	var t := 0.0
+	var travelled := 0.0
+	var dt := 1.0 / 120.0
+	for item: Dictionary in list:
+		var at := float(item.get("t", 0.0))
+		while t < at:
+			while ptr < changes.size() and float(changes[ptr].get("t", 0.0)) <= t:
+				target = float(changes[ptr].get("speed", target))
+				ptr += 1
+			if speed != target:
+				speed = move_toward(speed, target, maxf(absf(target - speed), 2.0) * dt)
+			travelled += speed * dt * _ground_rate
+			t += dt
+		wall_keys.append(Vector2(travelled, float(item.get("half_width", WALL_OPEN))))
+
+
+## Half the width of the passage at a distance along it, before its edges' own waviness.
+func wall_half(dist: float) -> float:
+	var n := wall_keys.size()
+	if n == 0 or dist <= wall_keys[0].x:
+		return WALL_OPEN if n == 0 else wall_keys[0].y
+	for i in range(1, n):
+		if dist < wall_keys[i].x:
+			var a := wall_keys[i - 1]
+			var b := wall_keys[i]
+			return lerpf(a.y, b.y, smoothstep(a.x, b.x, dist))
+	return wall_keys[n - 1].y
+
+
+## Where a wall's edge is at a distance along the passage: side -1 the left wall, 1 the right.
+## The edge wavers a little, more the further the wall has closed in. hive_wall.gdshader
+## draws the walls with the same formula.
+func wall_edge(dist: float, side: float) -> float:
+	var half := wall_half(dist)
+	var closed := clampf((WALL_OPEN - half) / 8.0, 0.0, 1.0)
+	var wave := 1.6 * sin(dist * 0.083 + side * 1.1) + 0.9 * sin(dist * 0.21 + side * 2.3 + 1.7)
+	return side * (half + wave * closed)
+
+
+func _update_walls() -> void:
+	wall_travel = scroll * _ground_rate
+	for row in WALL_ROWS:
+		var dist := wall_travel + WALL_Y0 - (row + 0.5) * WALL_ROW_H
+		wall_left[row] = wall_edge(dist, -1.0)
+		wall_right[row] = wall_edge(dist, 1.0)
+
+
+func _wall_row(y: float) -> int:
+	return clampi(int((y + WALL_Y0) / WALL_ROW_H), 0, WALL_ROWS - 1)
 
 
 func setup_player() -> void:
@@ -476,6 +556,8 @@ func step(dt: float) -> void:
 		if _dead_timer <= 0.0:
 			restart()
 			return
+	if walls_on:
+		_update_walls()
 	_step_player(dt)
 	_step_spawner(dt)
 	_step_enemies(dt)
@@ -513,7 +595,14 @@ func _step_player(dt: float) -> void:
 		p.ty += in_move.y
 	in_move = Vector2.ZERO
 	var margin := 2.0
-	p.tx = clampf(p.tx, -HALF_W + margin, HALF_W - margin)
+	var x_lo := -HALF_W + margin
+	var x_hi := HALF_W - margin
+	if walls_on:
+		# The walls push the ship in; they do not hurt it.
+		var row := _wall_row(p.y)
+		x_lo = maxf(x_lo, wall_left[row] + margin)
+		x_hi = minf(x_hi, wall_right[row] - margin)
+	p.tx = clampf(p.tx, x_lo, x_hi)
 	p.ty = clampf(p.ty, -HALF_H + margin, HALF_H - margin)
 
 	var to_x := p.tx - p.x
@@ -535,7 +624,7 @@ func _step_player(dt: float) -> void:
 		dvy *= k2
 	p.vx += dvx
 	p.vy += dvy
-	p.x = clampf(p.x + p.vx * dt, -HALF_W + margin, HALF_W - margin)
+	p.x = clampf(p.x + p.vx * dt, x_lo, x_hi)
 	p.y = clampf(p.y + p.vy * dt, -HALF_H + margin, HALF_H - margin)
 
 	# Reactor: the shield share recharges shields, the weapon share fills the weapon pool.
@@ -939,7 +1028,11 @@ func _step_spawner(dt: float) -> void:
 		scroll_speed = move_toward(scroll_speed, _scroll_target, maxf(absf(_scroll_target - scroll_speed), 2.0) * dt)
 	while _spawn_ptr < _spawns.size() and _spawns[_spawn_ptr][0] <= level_time:
 		var s: Array = _spawns[_spawn_ptr]
-		var e := spawn_enemy(s[1], s[2], s[3])
+		# Waves are written for the full width; between walls they are drawn together to fit.
+		var sx: float = s[2]
+		if walls_on:
+			sx *= clampf((wall_right[0] - 3.0) / (HALF_W - 5.0), 0.3, 1.0)
+		var e := spawn_enemy(s[1], sx, s[3])
 		if e != null:
 			spawned_total += 1
 			if s[4]:
@@ -1018,6 +1111,14 @@ func _step_enemies(dt: float) -> void:
 			e.y = parent.y + e.off_y
 		else:
 			_move_enemy(e, t, m, p, dt)
+			if walls_on:
+				var row := _wall_row(e.y)
+				var held := clampf(e.x, wall_left[row] + e.radius * 0.8, wall_right[row] - e.radius * 0.8)
+				if held != e.x:
+					e.x = held
+					# A path point inside the wall cannot be reached: go on to the next one.
+					if m.type == MovePattern.PATH and e.path_i < m.points.size() and absf(m.points[e.path_i].y - e.y) < 0.5:
+						e.path_i += 1
 
 		if not t.stays and e.parent_slot < 0 and (e.y > HALF_H + e.radius + 4.0 or absf(e.x) > HALF_W + 30.0):
 			escaped += 1
@@ -1349,6 +1450,9 @@ func _spawn_pickup(x: float, y: float, type: int, value: float) -> void:
 		return
 	var i := pickup_count
 	pickup_x[i] = clampf(x + _rng.randf_range(-2.0, 2.0), -HALF_W + 3.0, HALF_W - 3.0)
+	if walls_on:
+		var row := _wall_row(y)
+		pickup_x[i] = clampf(pickup_x[i], wall_left[row] + 3.0, wall_right[row] - 3.0)
 	pickup_y[i] = y
 	pickup_type[i] = type
 	pickup_value[i] = value
@@ -1420,6 +1524,9 @@ func _step_player_bullets(dt: float) -> void:
 	var y_min := -HALF_H - 4.0
 	var y_max := HALF_H + 4.0
 	var x_max := HALF_W + 8.0
+	var walled := walls_on
+	var wall_l := wall_left
+	var wall_r := wall_right
 	var i := 0
 	var n := b.count
 	while i < n:
@@ -1430,6 +1537,9 @@ func _step_player_bullets(dt: float) -> void:
 		var l := blife[i] - dt
 		blife[i] = l
 		var dead := l <= 0.0 or ny < y_min or ny > y_max or nx < -x_max or nx > x_max
+		if walled and not dead:
+			var row := clampi(int((ny + WALL_Y0) / WALL_ROW_H), 0, WALL_ROWS - 1)
+			dead = nx < wall_l[row] or nx > wall_r[row]
 		if not dead and bextra[i] != 0:
 			dead = _step_extra(i, dt)
 		if not dead:
@@ -1487,6 +1597,9 @@ func _step_enemy_bullets(dt: float) -> void:
 	var can_hit := p.alive
 	var y_max := HALF_H + 4.0
 	var x_max := HALF_W + 8.0
+	var walled := walls_on
+	var wall_l := wall_left
+	var wall_r := wall_right
 	var i := 0
 	var n := b.count
 	while i < n:
@@ -1497,6 +1610,9 @@ func _step_enemy_bullets(dt: float) -> void:
 		var l := blife[i] - dt
 		blife[i] = l
 		var dead := l <= 0.0 or ny < -y_max or ny > y_max or nx < -x_max or nx > x_max
+		if walled and not dead:
+			var row := clampi(int((ny + WALL_Y0) / WALL_ROW_H), 0, WALL_ROWS - 1)
+			dead = nx < wall_l[row] or nx > wall_r[row]
 		if not dead and can_hit:
 			var ddx := nx - px
 			var ddy := ny - py
