@@ -322,7 +322,8 @@ Accessibility. A palette overrides parts of sprites by id:
 ```
 
 The built-in `colorblind` palette makes the player's shots blue or white, enemy shots orange or
-yellow, and ground hazards magenta. Give a new enemy bullet sprite an entry there too.
+yellow, and ground hazards red. Give a new enemy bullet sprite an entry there too, and run
+`python tools/palette_check.py` to see that the groups still stay apart.
 
 ### Balance numbers
 

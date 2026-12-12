@@ -1,5 +1,14 @@
 # Changelog
 
+## Colour-blind palette measured (2026-12-12)
+- The palette had never been checked. Measured now for red-weak, green-weak and blue-weak
+  sight (`tools/palette_check.py`), it had three weak spots, all fixed:
+  ground hazards were magenta, which red-green colour-blind eyes see as nearly the blue of
+  your own shots (now red); the Pyre seeker was near white, like the Coil Rail's trace (now
+  amber); and the ring round a Chorus Node was blue, your colour (now orange).
+- The nearest pair of "yours" and "theirs" is now 20 apart on the usual scale of colour
+  difference, where 2 is just noticeable. With the normal colours it is under 2.
+
 ## London's street lamps (2026-12-12)
 - Frontier stage 5 flies over London at dusk, but only its windows were lit: the real streets
   were dark. Now about 3,900 lamps stand along them, each a soft pool of warm light at the
