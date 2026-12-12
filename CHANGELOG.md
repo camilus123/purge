@@ -1,5 +1,10 @@
 # Changelog
 
+## London's street lamps (2026-12-12)
+- Frontier stage 5 flies over London at dusk, but only its windows were lit: the real streets
+  were dark. Now about 3,900 lamps stand along them, each a soft pool of warm light at the
+  kerb: both sides of streets and main roads, alternate sides of lanes.
+
 ## Fire and acid on hills (2026-12-12)
 - A fire patch or acid pool that lands on a hill now stays on the spot where it landed. Before,
   it was carried along as if the ground were level, so on high ground it slid backwards over
