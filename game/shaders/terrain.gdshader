@@ -82,6 +82,9 @@ uniform float real_buildings = 0.0;
 uniform bool use_cover_map = false;
 uniform sampler2D map_cover : filter_linear, repeat_disable;
 // What the satellite saw, as a multiple of the average colour of that kind of ground (0.5 = equal).
+// Street lamps on a mapped stage at dusk: where each lamp's light falls (tools/make_lamps.py).
+uniform bool use_lamps_map = false;
+uniform sampler2D map_lamps : filter_linear, repeat_disable;
 uniform bool use_colour_map = false;
 uniform sampler2D map_colour : filter_linear, repeat_disable;
 uniform float real_colour = 0.85;        // how much of the real colour variation is applied
@@ -333,11 +336,15 @@ void fragment() {
 	vec4 mr = vec4(1.0, 0.0, 0.0, 0.0);
 	vec4 mo = vec4(1.0, 0.0, 0.0, 0.0);
 	float rules = 1.0;
+	float real_lamp = 0.0;
 	if (mapped) {
 		vec2 muv = clamp((p - map_rect.xy) / map_rect.zw, vec2(0.001), vec2(0.999));
 		mg = textureLod(map_ground, muv, 0.0);
 		mr = textureLod(map_roads, muv, 0.0);
 		mo = textureLod(map_over, muv, 0.0);
+		if (use_lamps_map && street_light > 0.001) {
+			real_lamp = textureLod(map_lamps, muv, 0.0).r;
+		}
 		rules = 0.0;
 	}
 	float u = block_urban(p) + urban_bias;
@@ -1072,6 +1079,7 @@ void fragment() {
 		float lamp = exp(-(sx_ * sx_ + ax * ax) * 0.45) + exp(-(sy_ * sy_ + ay * ay) * 0.45);
 		col += vec3(1.0, 0.72, 0.4) * lamp * 0.5 * street_light * road_near;
 	}
+	col += vec3(1.0, 0.72, 0.4) * real_lamp * 0.62 * street_light;
 
 	// Broad, faint patches of light and shade drifting across the ground.
 	float shade = smoothstep(0.45, 0.7, fbm(p * 0.006 + vec2(TIME * 0.01, 0.0)));

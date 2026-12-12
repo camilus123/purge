@@ -835,3 +835,14 @@ with a 240 cap, tick/frame alignment) before bosses arrive in Milestone 5.
   level as before. The pool's place when it lands, its size and its damage are unchanged; only
   how fast it is carried off differs, by up to about 10 percent.
 - It also holds on growth mounds and on the hive, hell and rift floors, which use the same height.
+
+## 2026-12-12: Lamps on real roads
+- The road image only knows how far a point is from a road, not how far along it, so the
+  ground shader cannot space lamps itself. A first try used the centre-line dashes as the
+  spacing; that gave short orange bars on streets and nothing on lanes.
+- `tools/make_lamps.py` reads `<level>_map_roads.png` and writes `<level>_map_lamps.png`, a grey
+  image of where the light falls. It keeps a centre-line point wherever no lamp is nearer than
+  7 units, finds the way out of the road by trying twelve directions, and puts the spot 0.8
+  units outside the edge. No map data is fetched. The shader adds one texture read where the
+  stage has the image and its look has `street_light`.
+- Cost at 3440x1440, 8x MSAA, 150%: 347 fps with and without.
