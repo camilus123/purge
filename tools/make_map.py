@@ -171,6 +171,9 @@ def bake(layout_path):
         land = np.array(img) > 127
         if land.any():
             sd = np.minimum(sd, -(ndimage.distance_transform_edt(land) - ndimage.distance_transform_edt(~land)) / PX)
+    # The masks above are whole pixels, so the shore runs in steps: round them off.
+    from smooth_shores import smooth_distance
+    sd = np.where(sd > -900.0, smooth_distance(sd * PX) / PX, sd)
     water = sd > 0.0
 
     # ---- towns: whole blocks; a block is built up if its centre is inside the town and on dry land
