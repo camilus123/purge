@@ -9,6 +9,8 @@
 - Any level can have walls: see "walls" in docs/MODDING.md.
 - Fixed the same day: after the stage was cleared the walls stood still while the floor went
   on flowing under them. They now move with the floor at all times.
+- Fixed 2026-12-12: while flying, the foot of each wall slid along the floor (the walls moved
+  a little slower than the floor they stand on). They now move at the floor's own speed.
 
 ## New or classic sound and music (2026-12-09)
 - Two new choices under Settings, Audio: "Sound effects" and "Music", each New or Classic.
