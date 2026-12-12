@@ -823,6 +823,13 @@ func test_bloom_abilities() -> void:
 		pool_sim.step(1.0 / 240.0)
 	check("once landed it no longer moves sideways", pool_sim.ebul.vx[0], 0.0)
 	check("and is carried down the screen with the ground", pool_sim.ebul.vy[0], pool_sim.scroll_speed * pool_sim._ground_rate, 0.01)
+	# On a hill the ground is nearer the camera and passes faster; the pool keeps up with it.
+	pool_sim.ground_rise = func(_x: float, _y: float) -> float: return 0.0
+	pool_sim.step(1.0 / 240.0)
+	check("level ground under a view is the same speed", pool_sim.ebul.vy[0], pool_sim.scroll_speed * pool_sim._ground_rate, 0.01)
+	pool_sim.ground_rise = func(_x: float, _y: float) -> float: return 20.0
+	pool_sim.step(1.0 / 240.0)
+	check("a pool on a hill 20 high is carried faster", pool_sim.ebul.vy[0], pool_sim.scroll_speed * pool_sim.wall_rate * 216.0 / 230.0, 0.01)
 	sim4._free_enemy(thrower)
 	sim4.ebul.vx[0] = 0.0
 	sim4.ebul.vy[0] = 0.0

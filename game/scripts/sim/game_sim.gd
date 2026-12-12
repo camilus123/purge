@@ -150,6 +150,13 @@ const POOL_TICK := 0.25                 # seconds between damage ticks of a ling
 # further from the camera than the ships, so it crosses the screen at this share of its own speed
 # (the camera's height over the ships divided by its height over the ground; see world_view.gd).
 const GROUND_PARALLAX := 0.864
+# The same in units: the camera's height over the ships, and how far below them level ground is.
+const CAMERA_HEIGHT := 216.0
+const GROUND_DEPTH := 34.0
+## Set by the view where the ground has hills: how far the ground stands above level at the place
+## seen under a playfield point. Higher ground is nearer the camera and passes faster, so a pool
+## lying on a hill must too. Without it (no view, hills switched off) the ground is level.
+var ground_rise: Callable = Callable()
 # Walls that narrow the playfield (level "walls": [{"t": seconds, "half_width": units}, ...]).
 # They are fixed to the passage and come down the screen with the ground, so the width differs
 # from the top of the screen to the bottom. The view draws them from the same numbers.
@@ -1644,6 +1651,9 @@ func _step_enemy_bullets(dt: float) -> void:
 					# On the ground: it goes where the ground goes.
 					bvx[i] = 0.0
 					bvy[i] = scroll_speed * _ground_rate
+					if ground_rise.is_valid():
+						var rise := minf(float(ground_rise.call(nx, ny)), GROUND_DEPTH - 4.0)
+						bvy[i] = scroll_speed * wall_rate * CAMERA_HEIGHT / (CAMERA_HEIGHT + GROUND_DEPTH - rise)
 				b.fuse[i] -= dt
 				if b.fuse[i] <= 0.0 and ddx * ddx + ddy * ddy <= rr * rr:
 					b.fuse[i] = POOL_TICK

@@ -1500,6 +1500,21 @@ func map_offset() -> Vector2:
 	return _offset
 
 
+## True where the ground is not level (hills, growth mounds, the hive, hell and rift floors).
+func has_relief() -> bool:
+	return _hills_img != null or _map_growth != null or _hive or _hell or _rift
+
+
+## How far the ground stands above level at the place seen under a playfield point: the point the
+## camera's line of sight through (px, 0, py) meets. `eye` is the camera's position.
+func rise_under(px: float, py: float, eye: Vector3) -> float:
+	var rise := 0.0
+	for pass_no in 2:
+		var t := (eye.y - GROUND_Y - rise) / eye.y
+		rise = _growth_rise(px * t + _offset.x, eye.z + (py - eye.z) * t - ground_scroll + _offset.y)
+	return rise
+
+
 ## scroll: the simulation's scroll distance.
 func update(scroll: float) -> void:
 	ground_scroll = scroll * ground_speed_scale
