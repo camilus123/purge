@@ -162,6 +162,10 @@ var wall_keys := PackedVector2Array()    # (distance along the passage, half wid
 var wall_travel: float = 0.0             # how far along the passage the middle of the screen is
 var wall_left := PackedFloat32Array()    # the left wall's edge in each row of the screen
 var wall_right := PackedFloat32Array()
+# The walls stand on the floor, so they move as fast as the floor really does. That is faster
+# than the floor seems to cross the playfield (it lies deeper, so it looks slower): a wall's top
+# edge passes quicker than its foot, and the foot does not slide on the floor.
+var wall_rate: float = 2.5
 var _ground_rate: float = 2.16           # how fast the ground crosses the playfield, as a multiple of the scroll speed
 var _pickup_radius: float = 3.5
 var _magnet_radius: float = 13.0
@@ -250,7 +254,8 @@ func set_power_step(step: float) -> void:
 func _load_level(level: Dictionary) -> void:
 	level_name = level.get("name", "")
 	exit_style = level.get("exit", "")
-	_ground_rate = float((level.get("background", {}) as Dictionary).get("ground_speed_scale", 2.5)) * GROUND_PARALLAX
+	wall_rate = float((level.get("background", {}) as Dictionary).get("ground_speed_scale", 2.5))
+	_ground_rate = wall_rate * GROUND_PARALLAX
 	music = level.get("music", "")
 	boss_par_time = level.get("boss_par_time", 0.0)
 	_base_scroll_speed = level.get("scroll_speed", 12.0)
@@ -312,7 +317,7 @@ func _load_walls(level: Dictionary) -> void:
 				ptr += 1
 			if speed != target:
 				speed = move_toward(speed, target, maxf(absf(target - speed), 2.0) * dt)
-			travelled += speed * dt * _ground_rate
+			travelled += speed * dt * wall_rate
 			t += dt
 		wall_keys.append(Vector2(travelled, float(item.get("half_width", WALL_OPEN))))
 
@@ -341,7 +346,7 @@ func wall_edge(dist: float, side: float) -> float:
 
 
 func _update_walls() -> void:
-	wall_travel = scroll * _ground_rate
+	wall_travel = scroll * wall_rate
 	for row in WALL_ROWS:
 		var dist := wall_travel + WALL_Y0 - (row + 0.5) * WALL_ROW_H
 		wall_left[row] = wall_edge(dist, -1.0)
