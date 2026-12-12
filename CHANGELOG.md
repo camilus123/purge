@@ -1,5 +1,9 @@
 # Changelog
 
+## Smooth water edges (2026-12-12)
+- River banks, quays, lake and sea shores and the edges of lava rivers ran in small steps, most
+  plainly along the Thames. They are smooth now on every stage that has a map.
+
 ## Colour-blind palette measured (2026-12-12)
 - The palette had never been checked. Measured now for red-weak, green-weak and blue-weak
   sight (`tools/palette_check.py`), it had three weak spots, all fixed:

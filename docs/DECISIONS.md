@@ -857,3 +857,13 @@ with a 240 cap, tick/frame alignment) before bosses arrive in Milestone 5.
   its shape and edge.
 - Pickups were left alone: each has its own symbol on a dark tile.
 - A test fails if an enemy shot sprite has no entry in the palette.
+
+## 2026-12-12: Stepped shores (owner: "can we make this look smooth?")
+- A map's ground image keeps the distance to the shore in its alpha. `make_map.py` made it from
+  a mask of whole pixels as (distance inside) - (distance outside), which jumps by a whole pixel
+  across the shore and follows the mask's staircase. Quays and banks are drawn at a set distance
+  from the shore, so they showed the steps, three or four screen pixels each at 3440x1440.
+- `tools/smooth_shores.py` closes the jump (half a pixel off each side) and blurs the distance by
+  1.6 pixels. It was run on the nine existing ground images, so no map data had to be fetched
+  again, and `make_map.py` now does the same for new maps. Sharp corners of docks are rounded by
+  about half a unit; very narrow streams are a touch narrower.
