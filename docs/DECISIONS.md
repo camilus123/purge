@@ -824,3 +824,14 @@ with a 240 cap, tick/frame alignment) before bosses arrive in Milestone 5.
   frame. It uses `growth.gdshader`, as the pods do. It costs nothing: with the walls at their
   narrowest the stage ran at 392 fps against 360 without (3440x1440, 8x MSAA, 150%), because
   the walls cover part of the dearer floor.
+
+## 2026-12-12: Landed pools on hills
+- What "ignores the hills" meant: a landed pool moved at the speed level ground crosses the
+  playfield. A hill is nearer the camera and crosses faster (216 / (250 - rise) of the ground's
+  own speed), so the pool slipped back over it.
+- The rules still do not read the map. The view hands them `ground_rise`, a function that
+  follows the line of sight through a playfield point down to the ground and returns its height
+  there (`TerrainBackground.rise_under`). With no view, or with "Real hills" off, the ground is
+  level as before. The pool's place when it lands, its size and its damage are unchanged; only
+  how fast it is carried off differs, by up to about 10 percent.
+- It also holds on growth mounds and on the hive, hell and rift floors, which use the same height.

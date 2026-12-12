@@ -1,5 +1,10 @@
 # Changelog
 
+## Fire and acid on hills (2026-12-12)
+- A fire patch or acid pool that lands on a hill now stays on the spot where it landed. Before,
+  it was carried along as if the ground were level, so on high ground it slid backwards over
+  the hillside (by up to five units in its life on the highest hills).
+
 ## The hive's walls close in (2026-12-10)
 - Bloom stage 4, "Living Hive", now does what its description says. From about 15 seconds in,
   walls of tissue come in from both sides until the way is half as wide as a normal stage, and

@@ -199,6 +199,7 @@ func _build_background() -> void:
 	_bg_root = Node3D.new()
 	add_child(_bg_root)
 	_bg_type = String(sim.background.get("type", "orbit"))
+	sim.ground_rise = Callable()
 	_apply_light_mood()
 	if _bg_type == "terrain":
 		_terrain = TerrainBackground.new()
@@ -220,6 +221,9 @@ func _build_background() -> void:
 		_load_stage_map(config)
 		config["wave_texture"] = Assets.texture("tex.waves") if config["detail"] and Assets.has("textures", "tex.waves") else null
 		_terrain.setup(config)
+		# Pools and fire that land on a hill are carried along at the hill's speed.
+		if _terrain.has_relief():
+			sim.ground_rise = func(px: float, py: float) -> float: return _terrain.rise_under(px, py, _cam_base) if _terrain != null else 0.0
 		_walls = null
 		if sim.walls_on:
 			_walls = PassageWalls.new()
