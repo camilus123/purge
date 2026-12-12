@@ -940,7 +940,7 @@ func test_passage_walls() -> void:
 func test_palette_covers_enemy_shots() -> void:
 	# Every enemy shot must have a colour in the colour-blind palette, or it keeps a colour that
 	# may look like the player's own.
-	var manifest := DataStore.read_json(_root_dir.path_join("data").path_join("assets.json"))
+	var manifest: Dictionary = DataStore.read_json(_root_dir.path_join("data").path_join("assets.json"))
 	var swap: Dictionary = manifest["palettes"]["colorblind"]["sprites"]
 	var missing := 0
 	for id: String in manifest["sprites"]:
