@@ -1116,7 +1116,7 @@
   },
   "palettes": {
     "colorblind": {
-      "_comment": "Blue and white for the player's shots, orange and yellow for enemy shots, magenta for ground hazards. These pairs stay apart for the common kinds of colour blindness.",
+      "_comment": "Blue and white for the player's shots, orange and yellow for enemy shots and enemy auras, red for ground hazards. Measured with tools/palette_check.py: these groups stay apart for red-weak, green-weak and blue-weak sight.",
       "sprites": {
         "proj.chaingun": {
           "color": [
@@ -1219,15 +1219,15 @@
         "proj.bloom.glob": {
           "color": [
             1.0,
-            0.9,
-            0.3
+            0.7,
+            0.1
           ]
         },
         "proj.bloom.pool": {
           "color": [
             1.0,
-            0.3,
-            0.75
+            0.2,
+            0.2
           ]
         },
         "proj.pyre.bolt": {
@@ -1240,15 +1240,22 @@
         "proj.pyre.seeker": {
           "color": [
             1.0,
-            1.0,
-            0.85
+            0.8,
+            0.2
           ]
         },
         "proj.pyre.fire": {
           "color": [
             1.0,
-            0.3,
-            0.7
+            0.22,
+            0.15
+          ]
+        },
+        "fx.aura": {
+          "color": [
+            1.0,
+            0.6,
+            0.1
           ]
         }
       }

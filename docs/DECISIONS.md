@@ -846,3 +846,14 @@ with a 240 cap, tick/frame alignment) before bosses arrive in Milestone 5.
   units outside the edge. No map data is fetched. The shader adds one texture read where the
   stage has the image and its look has `street_light`.
 - Cost at 3440x1440, 8x MSAA, 150%: 347 fps with and without.
+
+## 2026-12-12: The colour-blind palette, measured
+- Still not checked by a colour-blind person, but no longer unchecked: `tools/palette_check.py`
+  simulates protan, deutan and tritan sight (Machado et al. 2009, full severity) and prints the
+  Lab distance of the nearest pair between the player's shots, enemy shots and ground hazards.
+- A third hue cannot be had for red-green blindness, which leaves one colour axis (blue to
+  yellow) and lightness. Hazards are therefore red: it reads as a dark yellow-brown, apart from
+  blue by hue and from the bright orange and yellow shots by lightness. A pool is also told by
+  its shape and edge.
+- Pickups were left alone: each has its own symbol on a dark tile.
+- A test fails if an enemy shot sprite has no entry in the palette.

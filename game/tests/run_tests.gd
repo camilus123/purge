@@ -42,6 +42,7 @@ func _init() -> void:
 	test_low_power_flag()
 	test_shots_reach_rear_turrets()
 	test_passage_walls()
+	test_palette_covers_enemy_shots()
 	print("\n%d passed, %d failed" % [_passed, _failed])
 	quit(1 if _failed > 0 else 0)
 
@@ -934,3 +935,16 @@ func test_passage_walls() -> void:
 	for i in 1200:
 		sim3.step(1.0 / 120.0)
 	check("after ten seconds the narrow mark is at the middle of the screen", 1.0 if (absf(sim3.wall_travel - sim3.wall_keys[1].x) < 1.0) else 0.0, 1.0)
+
+
+func test_palette_covers_enemy_shots() -> void:
+	# Every enemy shot must have a colour in the colour-blind palette, or it keeps a colour that
+	# may look like the player's own.
+	var manifest := DataStore.read_json(_root_dir.path_join("data").path_join("assets.json"))
+	var swap: Dictionary = manifest["palettes"]["colorblind"]["sprites"]
+	var missing := 0
+	for id: String in manifest["sprites"]:
+		if (id.begins_with("proj.enemy") or id.begins_with("proj.bloom") or id.begins_with("proj.pyre")) and not swap.has(id):
+			missing += 1
+			print("  no colour-blind colour for ", id)
+	check("every enemy shot has a colour in the colour-blind palette", float(missing), 0.0)
