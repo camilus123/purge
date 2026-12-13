@@ -82,3 +82,22 @@ static func mark_set_completed(set_id: String) -> void:
 	var f := FileAccess.open(PROFILE, FileAccess.WRITE)
 	if f:
 		f.store_string(JSON.stringify(profile, "\t"))
+
+
+## The best endless run so far: {"score", "round", "kills", "time"}, or empty.
+static func endless_best() -> Dictionary:
+	var best: Variant = load_profile().get("endless_best", {})
+	return best if best is Dictionary else {}
+
+
+## Keeps an endless run if it beat the best score. Returns true if it did.
+static func record_endless(result: Dictionary) -> bool:
+	var profile := load_profile()
+	var best: Variant = profile.get("endless_best", {})
+	if best is Dictionary and int((best as Dictionary).get("score", -1)) >= int(result.get("score", 0)):
+		return false
+	profile["endless_best"] = result
+	var f := FileAccess.open(PROFILE, FileAccess.WRITE)
+	if f:
+		f.store_string(JSON.stringify(profile, "\t"))
+	return true

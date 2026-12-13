@@ -130,6 +130,11 @@
       "type": "number",
       "minimum": 1
     },
+    "damage_scale_per_loop": {
+      "type": "number",
+      "minimum": 1,
+      "maximum": 3
+    },
     "hp_scale_per_loop": {
       "type": "number",
       "minimum": 0.1

@@ -63,6 +63,8 @@ var escaped: int = 0
 var shots_fired: int = 0
 var shots_hit: int = 0
 var loop_index: int = 0
+## False in endless mode: the run is over when the ship is lost, and the game shows the result.
+var restart_on_death: bool = true
 var level_name: String = ""
 var music: String = ""           # asset id of the stage music
 var level_time: float = 0.0
@@ -123,6 +125,8 @@ var _spawn_ptr: int = 0
 var _loop_length: float = 30.0
 var _hp_scale: float = 1.0
 var _hp_scale_per_loop: float = 1.0
+var _dmg_scale: float = 1.0              # endless levels: enemy damage grows each time round too
+var _dmg_scale_per_loop: float = 1.0
 var _free: PackedInt32Array
 var _free_count: int = 0
 var _uid: int = 0
@@ -271,6 +275,7 @@ func _load_level(level: Dictionary) -> void:
 	_load_walls(level)
 	_loop_length = level.get("loop_length", 30.0)
 	_hp_scale_per_loop = level.get("hp_scale_per_loop", 1.0)
+	_dmg_scale_per_loop = level.get("damage_scale_per_loop", 1.0)
 	_scroll_changes.clear()
 	for c: Dictionary in level.get("scroll_changes", []):
 		_scroll_changes.append([float(c["t"]), float(c["speed"])])
@@ -350,6 +355,11 @@ func wall_edge(dist: float, side: float) -> float:
 	var closed := clampf((WALL_OPEN - half) / 8.0, 0.0, 1.0)
 	var wave := 1.6 * sin(dist * 0.083 + side * 1.1) + 0.9 * sin(dist * 0.21 + side * 2.3 + 1.7)
 	return side * (half + wave * closed)
+
+
+## Seconds flown since the stage began; on a looping level, over all its rounds.
+func run_time() -> float:
+	return level_time + (loop_index * _loop_length if _loop else 0.0)
 
 
 func _update_walls() -> void:
@@ -466,6 +476,7 @@ func restart() -> void:
 	_scroll_ptr = 0
 	_spawn_ptr = 0
 	_hp_scale = 1.0
+	_dmg_scale = 1.0
 	spawned_total = 0
 	hull_damage_taken = 0.0
 	boss_spawned = false
@@ -565,7 +576,7 @@ func step(dt: float) -> void:
 	scroll += scroll_speed * dt * (1.0 + climb * climb * 5.0)     # the ground streams past as the ship accelerates
 	if state == STATE_DEAD:
 		_dead_timer -= dt
-		if _dead_timer <= 0.0:
+		if _dead_timer <= 0.0 and restart_on_death:
 			restart()
 			return
 	if walls_on:
@@ -1059,6 +1070,7 @@ func _step_spawner(dt: float) -> void:
 			_scroll_ptr = 0
 			loop_index += 1
 			_hp_scale *= _hp_scale_per_loop
+			_dmg_scale *= _dmg_scale_per_loop
 	elif state == STATE_PLAYING and _spawn_ptr >= _spawns.size() and enemy_count == 0 and not _spawns.is_empty():
 		# Every wave has been destroyed or has left: the stage is over.
 		state = STATE_CLEAR
@@ -1156,7 +1168,7 @@ func _step_enemies(dt: float) -> void:
 		# Body collision with the player
 		if p.alive:
 			if _touches(e, p.x, p.y, p.radius):
-				damage_player(t.collision_damage * _d_damage, 1, e.slot)
+				damage_player(t.collision_damage * _d_damage * _dmg_scale, 1, e.slot)
 				_damage_enemy(e, p.ram_damage, 1)
 				if not e.alive:
 					continue
@@ -1283,7 +1295,7 @@ func _enemy_fire(e: Enemy, a: AttackPattern, k: int) -> void:
 		count = 10
 		step = TAU / 10.0
 	var spd := a.bullet_speed * _d_bullet_speed
-	var dmg := a.damage * _d_damage
+	var dmg := a.damage * _d_damage * _dmg_scale
 	for i in count:
 		var ang := base + step * i
 		var bi := ebul.spawn(e.x, e.y, cos(ang) * spd, sin(ang) * spd, a.bullet_radius, dmg, a.dtype, a.bullet_kind, a.bullet_lifetime, e.slot)

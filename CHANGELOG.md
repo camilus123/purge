@@ -1,5 +1,15 @@
 # Changelog
 
+## Endless mode (2026-12-13)
+- "Endless mode" is in the main menu. It is flown with the ship of your newest save, repaired
+  and with full special ammunition, or with a basic ship if there is no save yet.
+- Waves of all three factions come round and round: 38 seconds each of Frontier, Bloom and
+  Pyre. Each round the enemies have 30 percent more health and hit 12 percent harder.
+- The run ends when the ship is lost. A summary shows the round reached, kills, time and
+  score; the best score is kept and shown under the menu button.
+- Nothing from an endless run touches the save: no credits, no damage, no spent ammunition.
+- This replaces the debug-only test range.
+
 ## Smooth water edges (2026-12-12)
 - River banks, quays, lake and sea shores and the edges of lava rivers ran in small steps, most
   plainly along the Thames. They are smooth now on every stage that has a map.

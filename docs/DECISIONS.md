@@ -176,7 +176,7 @@ with a 240 cap, tick/frame alignment) before bosses arrive in Milestone 5.
 - **Unlocks:** completing a set is remembered in `user://profile.json`; single-set play offers a set once
   the one before it is completed, all sets in debug builds or when `unlock_all_sets` is true.
 - **Every way into play still starts from a click** (Launch in the shop), keeping the cursor fix.
-- **Quick play** (`--level`, the debug "Test range" button, benchmarks) skips the shop and saving.
+- **Quick play** (`--level`, endless mode, benchmarks) skips the shop and saving.
 
 ## 2026-11-28: Owner feedback and Milestone 5 decisions (Set 1 "Frontier")
 
@@ -867,3 +867,16 @@ with a 240 cap, tick/frame alignment) before bosses arrive in Milestone 5.
   1.6 pixels. It was run on the nine existing ground images, so no map data had to be fetched
   again, and `make_map.py` now does the same for new maps. Sharp corners of docks are rounded by
   about half a unit; very narrow streams are a touch narrower.
+
+## 2026-12-13: Endless mode (owner: "keep it and make it available to the player")
+- The hidden `sandbox` set stays the endless level; `--demo` and the benchmarks still use it.
+- Whose ship: the newest save's, loaded as a copy and never saved back (it runs as quick play).
+  No credits are earned, so endless mode cannot be used to buy the campaign's gear early.
+  Without a save the ship is the quick-play one (Pulse Laser I, Chain Gun I, Bulwark I).
+- Waves are copied from Shipyard, Spore Storm and Burning Continents (their first 38 seconds,
+  bosses left out) instead of written anew: they are known to work.
+- Health alone growing per round made late rounds long but not dangerous, so damage grows too
+  (`damage_scale_per_loop`, new). 1.3 and 1.12 are first guesses, not tuned by play.
+- Death: `GameSim.restart_on_death` is false in endless mode; the game shows the summary when
+  the 2.5 second death pause is over. The best run lives in the profile file (`endless_best`),
+  not in a save slot. Test runs (`--endless`) never write it.

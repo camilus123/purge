@@ -49,6 +49,8 @@ var _weapon_rows: Array = []   # per weapon: [name Label, status Label, bar Colo
 var _weapon_box: VBoxContainer
 var _special_name: Label
 var _special_val: Label
+var endless: bool = false
+var _credits_key: Label
 var bank_credits: int = 0      # credits already banked in the run, shown with the stage's kill credits
 
 # Right panel widgets
@@ -248,6 +250,8 @@ func _build_right() -> void:
 	for key: String in ["SCORE", "CREDITS", "KILLS", "ACCURACY", "TIME"]:
 		var r := _row(key, "0", null, 24, C_TEXT)
 		(r[0] as Label).add_theme_color_override("font_color", C_DIM)
+		if key == "CREDITS":
+			_credits_key = r[0]
 		_stat_values[key] = r[1]
 		var line := ColorRect.new()
 		line.color = Color(1, 1, 1, 0.08)
@@ -420,17 +424,19 @@ func _update_left(delta: float, update_text: bool) -> void:
 
 func _update_right() -> void:
 	_set_text(_stat_values["SCORE"], str(sim.score))
-	_set_text(_stat_values["CREDITS"], str(bank_credits + sim.credits))
+	# Endless mode earns nothing: the row shows which round it is instead.
+	_set_text(_credits_key, "ROUND" if endless else "CREDITS")
+	_set_text(_stat_values["CREDITS"], str(sim.loop_index + 1) if endless else str(bank_credits + sim.credits))
 	_set_text(_stat_values["KILLS"], str(sim.kills))
 	var acc := 0.0
 	if sim.shots_fired > 0:
 		acc = 100.0 * sim.shots_hit / sim.shots_fired
 	_set_text(_stat_values["ACCURACY"], "%d%%" % roundi(acc))
-	var secs := int(sim.level_time + sim.loop_index * 1000.0) % 1000
+	var secs := int(sim.run_time())
 	_set_text(_stat_values["TIME"], "%d:%02d" % [secs / 60, secs % 60])
 	var status := ""
 	if sim.state == GameSim.STATE_DEAD:
-		status = "SHIP DESTROYED\nrestarting stage..."
+		status = "SHIP DESTROYED" if endless else "SHIP DESTROYED\nrestarting stage..."
 	elif sim.state == GameSim.STATE_CLEAR:
 		status = "STAGE CLEAR"
 	if data_errors > 0:
