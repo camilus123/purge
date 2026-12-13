@@ -43,6 +43,7 @@ func _init() -> void:
 	test_shots_reach_rear_turrets()
 	test_passage_walls()
 	test_palette_covers_enemy_shots()
+	test_endless_rules()
 	print("\n%d passed, %d failed" % [_passed, _failed])
 	quit(1 if _failed > 0 else 0)
 
@@ -948,3 +949,41 @@ func test_palette_covers_enemy_shots() -> void:
 			missing += 1
 			print("  no colour-blind colour for ", id)
 	check("every enemy shot has a colour in the colour-blind palette", float(missing), 0.0)
+
+
+func test_endless_rules() -> void:
+	print("endless mode")
+	# The ship is not given back when it is lost.
+	var sim := _make_sim()
+	sim.restart_on_death = false
+	sim.damage_player(10000.0, 0)
+	for i in 240 * 4:
+		sim.step(1.0 / 240.0)
+	check("endless: a lost ship stays lost", float(sim.state), float(GameSim.STATE_DEAD))
+	# Each time round, enemies are tougher and hit harder.
+	var level := {"name": "t", "loop": true, "loop_length": 2.0, "hp_scale_per_loop": 1.5, "damage_scale_per_loop": 1.2,
+			"waves": [{"t": 0.5, "enemy": "enemy.frontier.drone", "count": 1, "x": 30, "dx": 0, "dt": 0}]}
+	var loop_sim := _make_sim("shield.bulwark.t1", level)
+	loop_sim.invincible = true
+	var first_hp := -1.0
+	var later_hp := -1.0
+	for i in 240 * 5:
+		loop_sim.step(1.0 / 240.0)
+		for e in loop_sim.enemies:
+			if e.alive and e.t < 0.02:
+				if loop_sim.loop_index == 0:
+					first_hp = e.max_hp
+				elif loop_sim.loop_index == 2:
+					later_hp = e.max_hp
+	check("endless: round 3 has begun after five seconds of two-second rounds", float(loop_sim.loop_index), 2.0)
+	check("endless: an enemy of round 3 has 1.5 x 1.5 the health", later_hp / first_hp, 2.25, 0.01)
+	check("endless: and its hits are 1.2 x 1.2 as hard", loop_sim._dmg_scale, 1.44, 0.001)
+	check("endless: the clock counts over all rounds", loop_sim.run_time(), 5.0, 0.05)
+	# The shipped endless level: looping, with all three factions.
+	var shipped := _json("levels/sandbox/level_01.json")
+	var factions := {}
+	for w: Dictionary in shipped["waves"]:
+		factions[String(w["enemy"]).get_slice(".", 1)] = true
+		if float(w["t"]) >= float(shipped["loop_length"]):
+			factions["late"] = true
+	check("endless level: loops, has three factions and no wave after the loop ends", 1.0 if bool(shipped.get("loop", false)) and factions.size() == 3 and not factions.has("late") else 0.0, 1.0)

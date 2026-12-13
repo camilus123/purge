@@ -1,17 +1,19 @@
 class_name MainMenu
 extends Control
 ## Title screen: continue, new game (campaign or a single set, difficulty, save slot),
-## load, settings, and in debug builds the endless test range.
+## load, endless mode and settings.
 
 signal new_game_requested(mode: String, set_id: String, difficulty: String, slot: int)
 signal load_requested(slot: int)
-signal test_range_requested
+signal endless_requested(slot: int)      # slot -1: no save yet, fly a basic ship
 signal quit_requested
 signal display_changed
 
 var _pages: Dictionary = {}
 var _continue: Button
 var _continue_slot: int = -1
+var _endless: Button
+var _endless_note: Label
 # New game choices
 var _mode: String = "campaign"
 var _set_id: String = ""
@@ -76,8 +78,11 @@ func _page_home() -> Control:
 	box.add_child(UiTheme.button("New game", func() -> void: show_page("new"), 48))
 	box.add_child(UiTheme.button("Load game", func() -> void: show_page("load"), 48))
 	box.add_child(UiTheme.button("Options", func() -> void: show_page("settings"), 48))
-	if OS.is_debug_build():
-		box.add_child(UiTheme.button("Test range (debug)", func() -> void: test_range_requested.emit(), 40))
+	_endless = UiTheme.button("Endless mode", func() -> void: endless_requested.emit(_continue_slot), 48)
+	box.add_child(_endless)
+	_endless_note = UiTheme.label("", 13, UiTheme.DIM)
+	_endless_note.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+	box.add_child(_endless_note)
 	box.add_child(UiTheme.button("Quit", func() -> void: quit_requested.emit(), 44))
 	return p[0]
 
@@ -100,6 +105,12 @@ func _refresh_home() -> void:
 				String(d.get("saved_at", "")).replace("T", " ").right(8)]
 	if _continue.visible:
 		_continue.grab_focus.call_deferred()
+	# Endless mode is flown with the ship of the newest save, or the starter ship before there is one.
+	var note := ("With your ship from slot %d." % (_continue_slot + 1)) if _continue_slot >= 0 else "With a basic ship. Start a game to bring your own."
+	var best := SaveSystem.endless_best()
+	if not best.is_empty():
+		note += "  Best: round %d, %s points." % [int(best.get("round", 1)), UiTheme.format_int(int(best.get("score", 0)))]
+	_endless_note.text = note
 
 
 func _page_new() -> Control:

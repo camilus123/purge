@@ -5,7 +5,7 @@ extends Node
 ## Every way into play starts from a click or key press (see docs/DECISIONS.md, cursor).
 ##
 ## Command line (after `--`): --windowed, --level=<set id>/<number> (quick play, no shop),
-## --bench[=seconds], --light, --demo, --stress, --set=<key>=<value>, --shot=<png path>,
+## --bench[=seconds], --light, --demo, --stress, --endless (endless mode, automatic pilot), --set=<key>=<value>, --shot=<png path>,
 ## --shot-delay=<seconds>, --next-after=<seconds>, --screen=<menu|shop|results|end> (screenshots),
 ## --record-audio=<wav path> (writes everything played, see core/sfx.gd)
 
@@ -37,6 +37,9 @@ var run: RunState
 var economy: Dictionary = {}
 
 var _quick: bool = false            # quick play: no shop, no saving
+var _endless: bool = false          # endless mode: quick play that ends when the ship is lost
+var _endless_round: int = 0
+var _endless_arg: bool = false
 var _mouse_accum: Vector2 = Vector2.ZERO
 var _field_rect: Rect2
 var _data_errors: int = 0
@@ -112,6 +115,9 @@ func _ready() -> void:
 		Engine.time_scale = 4.0
 		_on_new_game("campaign", "", "normal", -1)
 		print("FLOW shop opened: ", _stage_title(), " credits ", run.credits)
+	elif _endless_arg:
+		# --endless: endless mode with the starter ship and the automatic pilot, which can die.
+		_start_endless(-1)
 	elif _bench != null or _demo or _level_arg != "":
 		var set_id := "sandbox" if _level_arg == "" else _level_arg.get_slice("/", 0)
 		_start_quick(set_id, maxi(int(_level_arg.get_slice("/", 1)) - 1, 0) if _level_arg.contains("/") else 0)
@@ -170,6 +176,11 @@ func _parse_args() -> void:
 			_no_save = true
 		if arg == "--windowed":
 			_force_windowed = true
+		elif arg == "--endless":
+			_endless_arg = true
+			_demo = true
+			_test_run = true
+			_no_save = true
 		elif arg == "--demo":
 			_demo = true
 		elif arg == "--stress":
@@ -359,7 +370,7 @@ func _build_screen() -> void:
 	main_menu = MainMenu.new()
 	main_menu.new_game_requested.connect(_on_new_game)
 	main_menu.load_requested.connect(_on_load)
-	main_menu.test_range_requested.connect(func() -> void: _start_quick("sandbox", 0))
+	main_menu.endless_requested.connect(_start_endless)
 	main_menu.quit_requested.connect(_quit)
 	main_menu.display_changed.connect(_apply_display)
 	ui.add_child(main_menu)
@@ -368,6 +379,7 @@ func _build_screen() -> void:
 	pause_menu.resume_requested.connect(func() -> void: _set_paused(false))
 	pause_menu.restart_requested.connect(func() -> void:
 		sim.restart()
+		_endless_round = 0
 		_set_paused(false))
 	pause_menu.menu_requested.connect(_go_menu)
 	pause_menu.quit_requested.connect(_quit)
@@ -491,6 +503,7 @@ func _go_menu() -> void:
 	_save()
 	run = null
 	_quick = false
+	_endless = false
 	_show_backdrop(_first_set(), 0)
 	_set_mode(Mode.MENU)
 	main_menu.show_page("home")
@@ -534,6 +547,7 @@ func _on_new_game(p_mode: String, set_id: String, difficulty: String, slot: int)
 				float(single.get("credits", economy.get("starting_credits", 3000))), single.get("loadout", {}))
 	run.slot = slot
 	_quick = false
+	_endless = false
 	_open_shop()
 
 
@@ -544,6 +558,7 @@ func _on_load(slot: int) -> void:
 		return
 	run = r
 	_quick = false
+	_endless = false
 	_normalise_run()
 	_open_shop()
 
@@ -575,7 +590,49 @@ func _start_quick(set_id: String, index: int) -> void:
 			run.ammo[id] = int(item.get("ammo", 0))
 		run.equipped[slot] = id
 	_quick = true
+	_endless = false
 	_start_stage()
+
+
+## Endless mode: the newest save's ship (repaired and rearmed), or a basic ship, against
+## waves that never stop. Nothing is saved to the run; only the best score is kept.
+func _start_endless(slot: int) -> void:
+	var ship: RunState = SaveSystem.load_slot(slot) if slot >= 0 else null
+	if ship == null:
+		ship = RunState.create("single", ["sandbox"], "normal", economy, StageConfig.difficulty_def(Data, "normal"), 0.0, QUICK_LOADOUT)
+	run = ship
+	run.set_ids = ["sandbox"]
+	run.set_pos = 0
+	run.level_index = 0
+	run.hull_damage = 0.0
+	var special := String(run.equipped.get("special", ""))
+	if special != "" and Data.items.has(special):
+		run.ammo[special] = int((Data.items[special] as Dictionary).get("ammo", 0))
+	_quick = true
+	_endless = true
+	_endless_round = 0
+	_start_stage()
+	sim.restart_on_death = false
+	hud_right.endless = true
+	_banner.text = "ENDLESS\nROUND 1"
+
+
+## The ship is lost in endless mode: show how the run went and keep it if it is the best.
+func _finish_endless() -> void:
+	var result := {"score": sim.score, "round": sim.loop_index + 1, "kills": sim.kills, "time": roundi(sim.run_time())}
+	var best := SaveSystem.endless_best()
+	var is_best := false
+	if not _test_run:
+		is_best = SaveSystem.record_endless(result)
+	var lines: Array = [["Round reached", "", int(result["round"])], ["Enemies destroyed", "", int(result["kills"])],
+			["Time", "", "%d:%02d" % [int(result["time"]) / 60, int(result["time"]) % 60]]]
+	if is_best:
+		lines.append(["New best", "", "yes"])
+	elif not best.is_empty():
+		lines.append(["Best so far", "round %d" % int(best.get("round", 1)), int(best.get("score", 0))])
+	print("ENDLESS over: ", result, " best: ", is_best)
+	_set_mode(Mode.RESULTS)
+	results.open("ENDLESS  -  SHIP LOST", {"lines": lines, "total": int(result["score"]), "total_label": "Score", "plain": true})
 
 
 func _current_set() -> Dictionary:
@@ -609,12 +666,14 @@ func _start_stage() -> void:
 	var was_invincible := sim.invincible
 	var s := _current_set()
 	sim.setup(StageConfig.build(run, Data, Data.load_level(s, run.level_index)))
+	sim.restart_on_death = true
 	sim.set_power_step(float(Settings.values["power_step"]))
 	sim.stress = was_stress
 	sim.invincible = was_invincible
 	_refresh_stage_views()
 	hud_left.bank_credits = run.credits
 	hud_right.bank_credits = run.credits
+	hud_right.endless = false
 	hud_right.set_title(sim.level_name.to_upper())
 	hud_right.data_errors = _data_errors
 	_banner.text = "%s  -  STAGE %d\n%s" % [String(s.get("name", "")).to_upper(), run.level_index + 1, sim.level_name.to_upper()]
@@ -679,6 +738,9 @@ func _finish_stage() -> void:
 
 
 func _on_results_continue() -> void:
+	if _endless:
+		_go_menu()
+		return
 	if _show_end_after_results:
 		_show_end_after_results = false
 		_set_mode(Mode.END)
@@ -828,6 +890,7 @@ func _debug_screen(which: String) -> void:
 	run = RunState.create("campaign", _visible_set_ids(), "normal", economy, {})
 	run.slot = -1   # never saved
 	_quick = false
+	_endless = false
 	run.furthest = 6
 	_goto_stage(6)
 	ShopRules.buy(run, Data.items, "shield.bulwark.t1")
@@ -904,7 +967,7 @@ func _physics_process(delta: float) -> void:
 	if mode != Mode.PLAY or paused:
 		return
 	if _demo:
-		sim.invincible = true
+		sim.invincible = not _endless_arg
 		sim.in_absolute = true
 		sim.in_target = Vector2(sin(sim.time * 0.9) * 30.0, 34.0 + sin(sim.time * 0.37) * 10.0)
 		sim.in_fire_1 = fmod(sim.time, 0.7) < 0.6   # lets go now and then so charged weapons fire
@@ -956,6 +1019,13 @@ func _process(delta: float) -> void:
 	if mode == Mode.PLAY and sim.state == GameSim.STATE_CLEAR \
 			and sim.clear_time > CLEAR_DELAY + (2.4 if sim.boss_killed else 0.0) + (2.0 if sim.exit_style == "climb" else 0.0):
 		_finish_stage()
+	if _endless and mode == Mode.PLAY:
+		if sim.loop_index != _endless_round:
+			_endless_round = sim.loop_index
+			_banner.text = "ROUND %d" % (_endless_round + 1)
+			_banner_time = 3.0
+		if sim.state == GameSim.STATE_DEAD and sim._dead_timer <= 0.0:
+			_finish_endless()
 	if mode != Mode.PLAY:
 		# Keep the scenery drifting behind the menus.
 		sim.scroll += delta * 8.0
