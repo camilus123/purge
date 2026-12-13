@@ -143,6 +143,13 @@ static func _cell_random(i: int, j: int, salt: int) -> float:
 	return float((h ^ (h >> 16)) & 0xFFFF) / 65535.0
 
 
+## Drops the meshes kept between plays (the game is closing).
+static func release_all() -> void:
+	_hell_meshes.clear()
+	_rift_meshes.clear()
+	_hive_meshes.clear()
+
+
 func setup(config: Dictionary) -> void:
 	ground_speed_scale = config.get("ground_speed_scale", 2.5)
 	var off: Array = config.get("map_offset", [0, 0])
