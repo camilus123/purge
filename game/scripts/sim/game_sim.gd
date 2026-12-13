@@ -127,6 +127,10 @@ var _hp_scale: float = 1.0
 var _hp_scale_per_loop: float = 1.0
 var _dmg_scale: float = 1.0              # endless levels: enemy damage grows each time round too
 var _dmg_scale_per_loop: float = 1.0
+var pace: float = 1.0                    # endless levels: how fast the enemy side of the game runs (waves, enemies, their shots)
+var _pace_per_loop: float = 1.0
+const PACE_MAX := 2.5
+var _clock: float = 0.0                  # seconds flown since the stage began, whatever the pace
 var _free: PackedInt32Array
 var _free_count: int = 0
 var _uid: int = 0
@@ -276,6 +280,7 @@ func _load_level(level: Dictionary) -> void:
 	_loop_length = level.get("loop_length", 30.0)
 	_hp_scale_per_loop = level.get("hp_scale_per_loop", 1.0)
 	_dmg_scale_per_loop = level.get("damage_scale_per_loop", 1.0)
+	_pace_per_loop = level.get("speed_scale_per_loop", 1.0)
 	_scroll_changes.clear()
 	for c: Dictionary in level.get("scroll_changes", []):
 		_scroll_changes.append([float(c["t"]), float(c["speed"])])
@@ -359,7 +364,7 @@ func wall_edge(dist: float, side: float) -> float:
 
 ## Seconds flown since the stage began; on a looping level, over all its rounds.
 func run_time() -> float:
-	return level_time + (loop_index * _loop_length if _loop else 0.0)
+	return _clock
 
 
 func _update_walls() -> void:
@@ -477,6 +482,8 @@ func restart() -> void:
 	_spawn_ptr = 0
 	_hp_scale = 1.0
 	_dmg_scale = 1.0
+	pace = 1.0
+	_clock = 0.0
 	spawned_total = 0
 	hull_damage_taken = 0.0
 	boss_spawned = false
@@ -573,7 +580,10 @@ func fire_special() -> void:
 
 func step(dt: float) -> void:
 	time += dt
-	scroll += scroll_speed * dt * (1.0 + climb * climb * 5.0)     # the ground streams past as the ship accelerates
+	# The enemy side runs on its own clock, which an endless level winds up each round. The
+	# ground goes with it, so things lying on it (fire patches) still move with the ground.
+	var edt := dt * pace
+	scroll += scroll_speed * edt * (1.0 + climb * climb * 5.0)     # the ground streams past as the ship accelerates
 	if state == STATE_DEAD:
 		_dead_timer -= dt
 		if _dead_timer <= 0.0 and restart_on_death:
@@ -581,12 +591,14 @@ func step(dt: float) -> void:
 			return
 	if walls_on:
 		_update_walls()
+	if state == STATE_PLAYING:
+		_clock += dt
 	_step_player(dt)
-	_step_spawner(dt)
-	_step_enemies(dt)
+	_step_spawner(edt)
+	_step_enemies(edt)
 	_step_pickups(dt)
 	_step_player_bullets(dt)
-	_step_enemy_bullets(dt)
+	_step_enemy_bullets(edt)
 	if not _pending_spawns.is_empty():
 		_release_pending_spawns()
 
@@ -1071,6 +1083,7 @@ func _step_spawner(dt: float) -> void:
 			loop_index += 1
 			_hp_scale *= _hp_scale_per_loop
 			_dmg_scale *= _dmg_scale_per_loop
+			pace = minf(pace * _pace_per_loop, PACE_MAX)
 	elif state == STATE_PLAYING and _spawn_ptr >= _spawns.size() and enemy_count == 0 and not _spawns.is_empty():
 		# Every wave has been destroyed or has left: the stage is over.
 		state = STATE_CLEAR

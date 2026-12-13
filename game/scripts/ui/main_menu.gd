@@ -14,6 +14,7 @@ var _continue: Button
 var _continue_slot: int = -1
 var _endless: Button
 var _endless_note: Label
+var _endless_box: VBoxContainer
 # New game choices
 var _mode: String = "campaign"
 var _set_id: String = ""
@@ -37,6 +38,7 @@ func _ready() -> void:
 	_pages["new"] = _page_new()
 	_pages["load"] = _page_load()
 	_pages["settings"] = _page_settings()
+	_pages["endless"] = _page_endless()
 	for p: Control in _pages.values():
 		center.add_child(p)
 	show_page("home")
@@ -61,6 +63,8 @@ func show_page(name: String) -> void:
 			_refresh_new()
 		"load":
 			_refresh_load()
+		"endless":
+			_refresh_endless()
 
 
 func _page_home() -> Control:
@@ -78,7 +82,7 @@ func _page_home() -> Control:
 	box.add_child(UiTheme.button("New game", func() -> void: show_page("new"), 48))
 	box.add_child(UiTheme.button("Load game", func() -> void: show_page("load"), 48))
 	box.add_child(UiTheme.button("Options", func() -> void: show_page("settings"), 48))
-	_endless = UiTheme.button("Endless mode", func() -> void: endless_requested.emit(_continue_slot), 48)
+	_endless = UiTheme.button("Endless mode", func() -> void: show_page("endless"), 48)
 	box.add_child(_endless)
 	_endless_note = UiTheme.label("", 13, UiTheme.DIM)
 	_endless_note.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
@@ -231,6 +235,54 @@ func _refresh_load() -> void:
 		_load_box.add_child(b)
 	_load_box.add_child(HSeparator.new())
 	_load_box.add_child(UiTheme.button("Back", func() -> void: show_page("home"), 48))
+
+
+func _page_endless() -> Control:
+	var p := _panel(680.0)
+	_endless_box = p[1]
+	return p[0]
+
+
+## Endless mode: what it is, the high score list, and the start button.
+func _refresh_endless() -> void:
+	for c in _endless_box.get_children():
+		c.queue_free()
+	_endless_box.add_child(UiTheme.label("ENDLESS MODE", 30, UiTheme.ACCENT))
+	var about := UiTheme.label("All three factions, round after round. Each round is faster, and the enemies are tougher and hit harder. "
+			+ "The run ends when your ship is lost. Nothing here changes your save.", 15, UiTheme.DIM)
+	about.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
+	_endless_box.add_child(about)
+	_endless_box.add_child(UiTheme.label(("You fly your ship from slot %d, repaired and rearmed." % (_continue_slot + 1)) if _continue_slot >= 0
+			else "You fly a basic ship. Start a game to bring your own.", 15))
+	_endless_box.add_child(HSeparator.new())
+	_endless_box.add_child(UiTheme.label("HIGH SCORES", 20, UiTheme.ACCENT))
+	var scores := SaveSystem.endless_scores()
+	if scores.is_empty():
+		_endless_box.add_child(UiTheme.label("No runs yet.", 15, UiTheme.DIM))
+	else:
+		var grid := GridContainer.new()
+		grid.columns = 6
+		grid.add_theme_constant_override("h_separation", 26)
+		grid.add_theme_constant_override("v_separation", 5)
+		for head: String in ["", "Score", "Round", "Kills", "Time", "Date"]:
+			grid.add_child(UiTheme.label(head, 13, UiTheme.DIM))
+		for i in scores.size():
+			var r: Dictionary = scores[i]
+			var secs := int(r.get("time", 0))
+			var cells: Array = ["%d." % (i + 1), UiTheme.format_int(int(r.get("score", 0))), str(int(r.get("round", 1))),
+					UiTheme.format_int(int(r.get("kills", 0))), "%d:%02d" % [secs / 60, secs % 60], String(r.get("date", ""))]
+			for k in cells.size():
+				var cell := UiTheme.label(cells[k], 16, UiTheme.good() if k == 1 else (UiTheme.DIM if k == 0 or k == 5 else UiTheme.TEXT))
+				if k >= 1 and k <= 4:
+					cell.horizontal_alignment = HORIZONTAL_ALIGNMENT_RIGHT
+					cell.custom_minimum_size = Vector2(70, 0)
+				grid.add_child(cell)
+		_endless_box.add_child(grid)
+	_endless_box.add_child(HSeparator.new())
+	var start := UiTheme.button("Start", func() -> void: endless_requested.emit(_continue_slot), 52)
+	_endless_box.add_child(start)
+	_endless_box.add_child(UiTheme.button("Back", func() -> void: show_page("home"), 48))
+	start.grab_focus.call_deferred()
 
 
 func _page_settings() -> Control:

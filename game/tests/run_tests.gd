@@ -979,6 +979,53 @@ func test_endless_rules() -> void:
 	check("endless: an enemy of round 3 has 1.5 x 1.5 the health", later_hp / first_hp, 2.25, 0.01)
 	check("endless: and its hits are 1.2 x 1.2 as hard", loop_sim._dmg_scale, 1.44, 0.001)
 	check("endless: the clock counts over all rounds", loop_sim.run_time(), 5.0, 0.05)
+	# Each round is faster: the enemy side's clock is wound up, the player's is not.
+	var fast_level := level.duplicate()
+	fast_level["speed_scale_per_loop"] = 1.5
+	var fast := _make_sim("shield.bulwark.t1", fast_level)
+	fast.invincible = true
+	var rounds_at_3s := -1
+	var shot_speed := 0.0
+	for i in 240 * 4:
+		fast.step(1.0 / 240.0)
+		if i == 240 * 3:
+			rounds_at_3s = fast.loop_index
+	check("endless: with rounds 1.5 times faster each time, round 3 starts after 2 + 1.33 seconds, not 4", 1.0 if rounds_at_3s == 1 and fast.loop_index == 2 else 0.0, 1.0)
+	check("endless: the pace is then 1.5 x 1.5", fast.pace, 2.25, 0.001)
+	check("endless: the run clock still counts real seconds", fast.run_time(), 4.0, 0.05)
+	for i in 40:
+		fast._step_spawner(100.0)
+	check("endless: the pace stops growing at its limit", fast.pace, GameSim.PACE_MAX, 0.001)
+	# The high score list: best first, ten kept, and a run that is not among them is not kept.
+	SaveSystem.base_dir = "user://test_saves"
+	DirAccess.remove_absolute(SaveSystem.profile_path())
+	check("high scores: empty to begin with", float(SaveSystem.endless_scores().size()), 0.0)
+	check("high scores: the first run is the best", float(SaveSystem.record_endless({"score": 500, "round": 1})), 1.0)
+	check("high scores: a better run goes above it", float(SaveSystem.record_endless({"score": 900, "round": 2})), 1.0)
+	check("high scores: a worse run goes below", float(SaveSystem.record_endless({"score": 100, "round": 1})), 3.0)
+	for i in 9:
+		SaveSystem.record_endless({"score": 1000 + i, "round": 3})
+	var kept := SaveSystem.endless_scores()
+	check("high scores: ten are kept", float(kept.size()), 10.0)
+	check("high scores: the best is first", float(int((kept[0] as Dictionary)["score"])), 1008.0)
+	check("high scores: the weakest kept is the 900 run, the 500 and 100 runs fell off", float(int((kept[9] as Dictionary)["score"])), 900.0)
+	check("high scores: a run below all ten is not kept", float(SaveSystem.record_endless({"score": 50, "round": 1})), 0.0)
+	check("high scores: the best run is still reported", float(int(SaveSystem.endless_best().get("score", 0))), 1008.0)
+	# A profile from the first version, which kept one run only, is read as a list of one.
+	var f := FileAccess.open(SaveSystem.profile_path(), FileAccess.WRITE)
+	f.store_string(JSON.stringify({"version": 1, "completed_sets": ["frontier"], "endless_best": {"score": 777, "round": 2}}))
+	f.close()
+	check("high scores: an old single best run is carried over", float(int(SaveSystem.endless_best().get("score", 0))), 777.0)
+	SaveSystem.record_endless({"score": 800, "round": 2})
+	check("high scores: and stays on the list beside a new run", float(SaveSystem.endless_scores().size()), 2.0)
+	check("high scores: the rest of the profile is untouched", float((SaveSystem.load_profile()["completed_sets"] as Array).size()), 1.0)
+	DirAccess.remove_absolute(SaveSystem.profile_path())
+	SaveSystem.base_dir = SaveSystem.DIR
+	# Closing the game: every kept model template is freed (left alone, the release build crashed on exit).
+	PlaceholderModels.get_mesh("player")
+	PlaceholderModels.release_all()
+	TerrainBackground.release_all()
+	check("closing: kept meshes and materials are let go", float(PlaceholderModels._cache.size() + PlaceholderModels._mats.size()), 0.0)
 	# The shipped endless level: looping, with all three factions.
 	var shipped := _json("levels/sandbox/level_01.json")
 	var factions := {}

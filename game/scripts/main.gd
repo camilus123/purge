@@ -617,20 +617,26 @@ func _start_endless(slot: int) -> void:
 	_banner.text = "ENDLESS\nROUND 1"
 
 
-## The ship is lost in endless mode: show how the run went and keep it if it is the best.
+## The ship is lost in endless mode: show how the run went and put it on the high score list
+## if it is among the best.
 func _finish_endless() -> void:
-	var result := {"score": sim.score, "round": sim.loop_index + 1, "kills": sim.kills, "time": roundi(sim.run_time())}
-	var best := SaveSystem.endless_best()
-	var is_best := false
-	if not _test_run:
-		is_best = SaveSystem.record_endless(result)
+	var now := Time.get_datetime_dict_from_system()
+	var result := {"score": sim.score, "round": sim.loop_index + 1, "kills": sim.kills, "time": roundi(sim.run_time()),
+			"date": "%04d-%02d-%02d %02d:%02d" % [now["year"], now["month"], now["day"], now["hour"], now["minute"]]}
+	var before := SaveSystem.endless_scores()
+	# Test runs are placed but never written down.
+	var place := SaveSystem.endless_place(int(result["score"]), before) if _test_run else SaveSystem.record_endless(result)
 	var lines: Array = [["Round reached", "", int(result["round"])], ["Enemies destroyed", "", int(result["kills"])],
 			["Time", "", "%d:%02d" % [int(result["time"]) / 60, int(result["time"]) % 60]]]
-	if is_best:
-		lines.append(["New best", "", "yes"])
-	elif not best.is_empty():
-		lines.append(["Best so far", "round %d" % int(best.get("round", 1)), int(best.get("score", 0))])
-	print("ENDLESS over: ", result, " best: ", is_best)
+	if place == 1:
+		lines.append(["High scores", "", "new best"])
+	elif place > 1:
+		lines.append(["High scores", "", "place %d" % place])
+	else:
+		lines.append(["High scores", "not among the best %d" % SaveSystem.ENDLESS_KEPT, "-"])
+	if place != 1 and not before.is_empty():
+		lines.append(["Best so far", "round %d" % int((before[0] as Dictionary).get("round", 1)), int((before[0] as Dictionary).get("score", 0))])
+	print("ENDLESS over: ", result, " place: ", place)
 	_set_mode(Mode.RESULTS)
 	results.open("ENDLESS  -  SHIP LOST", {"lines": lines, "total": int(result["score"]), "total_label": "Score", "plain": true})
 
@@ -740,6 +746,7 @@ func _finish_stage() -> void:
 func _on_results_continue() -> void:
 	if _endless:
 		_go_menu()
+		main_menu.show_page("endless")   # back to the high score list
 		return
 	if _show_end_after_results:
 		_show_end_after_results = false
@@ -904,6 +911,17 @@ func _debug_screen(which: String) -> void:
 		main_menu.show_page("settings")
 		for panel: Node in main_menu.find_children("", "SettingsPanel", true, false):
 			(panel as SettingsPanel)._show_tab(int(which.trim_prefix("options")))
+		return
+	if which == "endless":
+		# --screen=endless: the endless page with a made-up high score list, kept in the test folder.
+		SaveSystem.base_dir = "user://test_saves"
+		DirAccess.remove_absolute(SaveSystem.profile_path())
+		for i in 12:
+			SaveSystem.record_endless({"score": 4200 + ((i * 7919) % 13) * 3650, "round": 1 + ((i * 7919) % 13) / 3, "kills": 30 + ((i * 7919) % 13) * 21,
+					"time": 70 + ((i * 7919) % 13) * 33, "date": "2026-12-%02d 21:%02d" % [1 + i, 5 + i * 4]})
+		run = null
+		_set_mode(Mode.MENU)
+		main_menu.show_page("endless")
 		return
 	match which:
 		"shop":

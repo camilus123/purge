@@ -17,6 +17,7 @@
   "loop_length": 116.0,
   "hp_scale_per_loop": 1.3,
   "damage_scale_per_loop": 1.12,
+  "speed_scale_per_loop": 1.1,
   "waves": [
     {
       "t": 3.0,

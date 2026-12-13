@@ -880,3 +880,18 @@ with a 240 cap, tick/frame alignment) before bosses arrive in Milestone 5.
 - Death: `GameSim.restart_on_death` is false in endless mode; the game shows the summary when
   the 2.5 second death pause is over. The best run lives in the profile file (`endless_best`),
   not in a save slot. Test runs (`--endless`) never write it.
+
+## 2026-12-13: Endless pace, high scores, exit crash
+- "Faster each round" (owner) is read as: each round runs faster than the one before. Only the
+  enemy side's clock is wound up (`GameSim.pace`, level key `speed_scale_per_loop`): waves,
+  enemy movement, enemy fire and enemy shots, and the ground with them so fire patches still
+  lie still on it. The player's ship, weapons and recharge keep real time, otherwise speed
+  would help the player as much as it hurts. 1.1 per round, capped at 2.5, is a first guess.
+- High scores live in the profile (`endless_scores`, ten kept), not in a save slot: they are
+  about the player, not about one campaign. The old single `endless_best` is read as a list of one.
+- Exit crash: `AssetLibrary` keeps model templates as nodes outside the scene tree, so the
+  engine never freed them; in the release build they outlived the renderer and the process
+  died with an access violation (or heap corruption) on the way out. Windows Error Reporting
+  then held the process for 3 to 5 seconds. `AssetLibrary._exit_tree` now frees them and the
+  static mesh and material lists. How to check: time the exit of `build\purge.exe`, and look
+  for "Application Error" entries for purge.exe in the Windows event log.
