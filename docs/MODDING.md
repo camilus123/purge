@@ -125,7 +125,7 @@ Add the file name to `levels` in the set's `set.json`. For a new set, make a fol
 `data/levels/` with its own `set.json` (`id`, `name`, `order`, `levels`); it is picked up
 automatically and ordered by `order`. The stage ends when every wave has been destroyed or has
 left. `"loop": true` with `loop_length` makes an endless level like endless mode's
-(`data/levels/sandbox`); `hp_scale_per_loop` and `damage_scale_per_loop` make each round harder.
+(`data/levels/sandbox`); `hp_scale_per_loop`, `damage_scale_per_loop` and `speed_scale_per_loop` make each round harder.
 `"exit": "climb"` makes the ship pitch up and accelerate away once the stage is cleared (for a
 stage that is followed by one in orbit).
 `"walls": [{"t": 20, "half_width": 30}, ...]` narrows the way to that half width at that time,

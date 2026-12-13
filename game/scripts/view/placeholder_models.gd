@@ -14,6 +14,13 @@ static var _seam: Color = Color.BLACK
 static var _panel: float = 2.2
 
 
+## Drops every kept mesh and material (the game is closing).
+static func release_all() -> void:
+	_cache.clear()
+	_mats.clear()
+	_hull_shader = null
+
+
 static func get_mesh(id: String) -> Mesh:
 	if _cache.has(id):
 		return _cache[id]

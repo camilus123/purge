@@ -67,8 +67,8 @@ static func list_slots() -> Array:
 
 static func load_profile() -> Dictionary:
 	var profile := {"version": 1, "completed_sets": []}
-	if FileAccess.file_exists(PROFILE):
-		var d: Variant = JSON.parse_string(FileAccess.get_file_as_string(PROFILE))
+	if FileAccess.file_exists(profile_path()):
+		var d: Variant = JSON.parse_string(FileAccess.get_file_as_string(profile_path()))
 		if d is Dictionary:
 			profile.merge(d, true)
 	return profile
@@ -79,25 +79,63 @@ static func mark_set_completed(set_id: String) -> void:
 	var done: Array = profile["completed_sets"]
 	if not set_id in done:
 		done.append(set_id)
-	var f := FileAccess.open(PROFILE, FileAccess.WRITE)
+	var f := FileAccess.open(profile_path(), FileAccess.WRITE)
 	if f:
 		f.store_string(JSON.stringify(profile, "\t"))
 
 
-## The best endless run so far: {"score", "round", "kills", "time"}, or empty.
-static func endless_best() -> Dictionary:
-	var best: Variant = load_profile().get("endless_best", {})
-	return best if best is Dictionary else {}
+## The endless runs kept on the high score list, best first. Each is
+## {"score", "round", "kills", "time", "date"}.
+const ENDLESS_KEPT := 10
 
-
-## Keeps an endless run if it beat the best score. Returns true if it did.
-static func record_endless(result: Dictionary) -> bool:
+static func endless_scores() -> Array:
 	var profile := load_profile()
-	var best: Variant = profile.get("endless_best", {})
-	if best is Dictionary and int((best as Dictionary).get("score", -1)) >= int(result.get("score", 0)):
-		return false
-	profile["endless_best"] = result
-	var f := FileAccess.open(PROFILE, FileAccess.WRITE)
+	var out: Array = []
+	var list: Variant = profile.get("endless_scores", [])
+	if list is Array:
+		for r: Variant in list:
+			if r is Dictionary:
+				out.append(r)
+	# The first version of endless mode kept only the best run.
+	var old: Variant = profile.get("endless_best", {})
+	if out.is_empty() and old is Dictionary and not (old as Dictionary).is_empty():
+		out.append(old)
+	out.sort_custom(func(a: Dictionary, b: Dictionary) -> bool: return int(a.get("score", 0)) > int(b.get("score", 0)))
+	return out.slice(0, ENDLESS_KEPT)
+
+
+## The best endless run so far, or empty.
+static func endless_best() -> Dictionary:
+	var list := endless_scores()
+	return list[0] if not list.is_empty() else {}
+
+
+## Where a run with this score would stand on the list (1 is the best), or 0 if it would not be kept.
+static func endless_place(score: int, list: Array) -> int:
+	var place := 1
+	for r: Dictionary in list:
+		if int(r.get("score", 0)) >= score:
+			place += 1
+	return place if place <= ENDLESS_KEPT else 0
+
+
+## Puts an endless run on the high score list if it is among the best. Returns its place
+## (1 is the best), or 0 if it was not kept.
+static func record_endless(result: Dictionary) -> int:
+	var list := endless_scores()
+	var place := endless_place(int(result.get("score", 0)), list)
+	if place == 0:
+		return 0
+	list.insert(place - 1, result)
+	var profile := load_profile()
+	profile["endless_scores"] = list.slice(0, ENDLESS_KEPT)
+	profile.erase("endless_best")
+	var f := FileAccess.open(profile_path(), FileAccess.WRITE)
 	if f:
 		f.store_string(JSON.stringify(profile, "\t"))
-	return true
+	return place
+
+
+## The profile lives beside the save folder, so tests that point the saves elsewhere get their own.
+static func profile_path() -> String:
+	return PROFILE if base_dir == DIR else base_dir.path_join("profile.json")

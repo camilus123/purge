@@ -1,5 +1,15 @@
 # Changelog
 
+## Faster endless rounds, high scores, crash on quit (2026-12-13)
+- Fixed: the game crashed while closing, which made Windows hold it for several seconds to
+  write a crash report. The model templates added on 6 December were never freed. Closing
+  takes about a tenth of a second again.
+- Endless mode: each round runs 10 percent faster than the last (waves, enemies and their
+  shots; your own ship and weapons keep their speed), up to 2.5 times.
+- Endless mode: the ten best runs are kept as a high score list with score, round, kills,
+  time and date. "Endless mode" in the menu now opens a page with the list and a Start
+  button, and the end of a run says where it placed.
+
 ## Endless mode (2026-12-13)
 - "Endless mode" is in the main menu. It is flown with the ship of your newest save, repaired
   and with full special ammunition, or with a basic ship if there is no save yet.

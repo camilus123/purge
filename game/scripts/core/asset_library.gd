@@ -71,6 +71,25 @@ func _file_path(rel: String) -> String:
 
 ## Returns a new node showing the model: a MeshInstance3D for placeholders, or an
 ## instance of the loaded glTF scene. The caller owns the node.
+## The model templates are never in the scene tree, so nothing frees them when the game
+## closes. Left alone they outlive the renderer, and the release build then crashes on the
+## way out, which Windows answers by holding the closed game for seconds to write a report.
+func _exit_tree() -> void:
+	release_all()
+
+
+## Frees everything kept between stages: model templates, meshes and materials.
+func release_all() -> void:
+	for node: Variant in _model_cache.values():
+		if node is Node and is_instance_valid(node):
+			(node as Node).free()
+	_model_cache.clear()
+	_sound_cache.clear()
+	_texture_cache.clear()
+	PlaceholderModels.release_all()
+	TerrainBackground.release_all()
+
+
 func instantiate_model(id: String) -> Node3D:
 	if not _model_cache.has(id):
 		_model_cache[id] = _load_model(id)
